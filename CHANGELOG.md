@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-02
+
 Diachronic now needs Obsidian 1.15.1; the review view has a title of its own and its command is called after it.
 
 ### Changed
