@@ -4,7 +4,7 @@
 
 **Track changes for Markdown: versions per note, word-level suggestions you accept or reject, comments, and a review sidebar.**
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/diachronic?label=release)](https://github.com/johannes-kaindl/diachronic/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.12.4%2B%20·%20desktop%20and%20mobile-7c3aed)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/diachronic?label=release)](https://github.com/johannes-kaindl/diachronic/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.15.1%2B%20·%20desktop%20and%20mobile-7c3aed)
 
 <p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/hero.png" width="820" alt="A letter in the editor with word-level suggestions marked in the text and the review sidebar showing one card per change"></p>
 
@@ -23,7 +23,7 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 
 ## Requirements
 
-- **Obsidian 1.12.4+**, desktop and mobile (iPhone and iPad).
+- **Obsidian 1.15.1+**, desktop and mobile (iPhone and iPad).
 - No other plugin and no network access. Diachronic writes only the notes you work on and its own folders of stands and stand notes.
 
 ## Install
@@ -55,7 +55,7 @@ npm run build   # produces main.js
 2. Open the note you received and run **Hold as incoming** (command palette). The note gets a document id in its properties and a first stand.
 3. Rework the text as you like, without any special mode.
 4. Run **Mark changes**. Your changes appear as suggestions in the text.
-5. Run **Open review sidebar** to see them as cards; accept, reject or comment.
+5. Run **Open review** to see them as cards; accept, reject or comment.
 6. **Send back** counts the round up and opens the share sheet for the file.
 
 ## Usage
@@ -67,7 +67,7 @@ npm run build   # produces main.js
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Word-level comparison in one column: the deleted word struck through, the inserted words underlined">
 
-- **Commands:** Hold as incoming, Mark changes, Open review sidebar, Comment on selection, Accept next change, Reject next change, Send back, Take over this file as the next round, Release. Assign hotkeys under Settings → Hotkeys; none are set.
+- **Commands:** Hold as incoming, Mark changes, Open review, Comment on selection, Accept next change, Reject next change, Send back, Take over this file as the next round, Release. Assign hotkeys under Settings → Hotkeys; none are set.
 - **Colour by author:** a setting, off by default. The kind of a change always shows by form.
 
 ## Configuration

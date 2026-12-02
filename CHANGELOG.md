@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Diachronic now needs Obsidian 1.15.1; the review view has a title of its own and its command is called after it.
+
+### Changed
+
+- **Obsidian 1.15.1 or newer is required** (`minAppVersion` 1.12.4 → 1.15.1); older versions keep the last compatible release.
+- The side panel is titled **Review** (German **Prüfung**) instead of the plugin name, and its command is **Open review** / **Prüfung öffnen** (command id unchanged, bound hotkeys keep working).
+- The note picker for taking over a returned file names itself (“Pick a note…” / „Notiz wählen …“); notes with the same name stem still come first.
+- A note in a pop-out window now counts as “the note you are working on”, and the commands act on it.
+- Kit pins move to obsidian-kit 0.116.0 and code-kit 0.97.0; the settings tab is drawn from its definitions only (no `display()`), and opening the review view, the settings and the note picker use the Kit building blocks.
+
 ## [0.3.2] — 2026-11-24
 
 ### Fixed

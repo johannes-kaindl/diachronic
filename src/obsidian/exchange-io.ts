@@ -1,4 +1,4 @@
-import { FuzzySuggestModal, Notice, type App, type TFile } from "obsidian";
+import { Notice, type App, type TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
 import { classifyIncoming, planTakeOver, prepareSend, unmarkedChanges } from "../core/exchange";
@@ -6,6 +6,7 @@ import { markRound } from "../core/marking";
 import { splitDoc } from "../core/meta-zone";
 import { findStand } from "../core/stand-plan";
 import { FM_KEYS } from "../core/types";
+import { pickNote } from "../vendor/kit-obsidian/pick-note";
 import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN, shareExport } from "../vendor/kit-obsidian/share-export";
 import { isInFolder } from "../vendor/kit/folder-scope";
 import { getLang, t } from "../vendor/kit/i18n";
@@ -46,23 +47,10 @@ function findNoteById(deps: CommandDeps, id: string, except: TFile): TFile | nul
   return null;
 }
 
-class NotePicker extends FuzzySuggestModal<TFile> {
-  private chosen = false;
-  constructor(app: App, private readonly files: TFile[], private readonly stem: string, private readonly done: (f: TFile | null) => void) {
-    super(app);
-  }
-  getItems(): TFile[] {
-    // „Brief (1)“ gehört vermutlich zu „Brief“: Notizen mit gleichem Namensstamm stehen vorn.
-    const same = (f: TFile): number => (f.basename === this.stem ? 0 : 1);
-    return [...this.files].sort((a, b) => same(a) - same(b));
-  }
-  getItemText(f: TFile): string { return f.path; }
-  onChooseItem(f: TFile): void { this.chosen = true; this.done(f); }
-  onClose(): void { super.onClose(); window.setTimeout(() => { if (!this.chosen) this.done(null); }, 0); }
-}
-
-export function pickNote(app: App, files: TFile[], preferredStem: string): Promise<TFile | null> {
-  return new Promise((resolve) => { new NotePicker(app, files, preferredStem, resolve).open(); });
+/** Eine Notiz aus der Liste wählen; „Brief (1)“ gehört vermutlich zu „Brief“, deshalb stehen Notizen mit gleichem Namensstamm vorn. */
+export function pickTarget(app: App, files: TFile[], preferredStem: string): Promise<TFile | null> {
+  const same = (f: TFile): number => (f.basename === preferredStem ? 0 : 1);
+  return pickNote(app, { files, sort: (a, b) => same(a) - same(b), strings: { lang: getLang() } });
 }
 
 /** Eine neu angekommene Datei: bekannte Kennung → Übernehmen anbieten, fremde Kennung → in Notiz übernehmen oder als neues Dokument führen. Nie von selbst. */

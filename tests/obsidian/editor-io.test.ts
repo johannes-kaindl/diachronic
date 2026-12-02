@@ -84,4 +84,14 @@ describe("activeDoc", () => {
   it("returns null without a note", () => {
     expect(activeDoc(appWithLeaf(null))).toBeNull();
   });
+
+  it("takes the active note view before the most recent one (focus in a note)", () => {
+    const app = appWithLeaf("source");
+    const active = new MarkdownView();
+    active.file = new TFile("aktiv.md");
+    active.getMode = () => "preview";
+    (app.workspace.getActiveViewOfType as ReturnType<typeof vi.fn>).mockReturnValue(active);
+    expect(activeDoc(app)).toMatchObject({ editor: null });
+    expect(activeDoc(app)?.file.path).toBe("aktiv.md");
+  });
 });

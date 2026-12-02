@@ -5,7 +5,8 @@ import { DEFAULT_SETTINGS, loadSettings } from "../../src/core/settings";
 import { commitFolderOf } from "../../src/core/commit-note";
 import { DiachronicSettingTab, type SettingsHost } from "../../src/obsidian/settings";
 import { installFolderHide } from "../../src/vendor/kit-obsidian/folder-hide";
-import { makeFakeApp } from "../vendor/kit/obsidian-mock";
+import { renderSettingDefinitions } from "../../src/vendor/kit-obsidian/settings_walker";
+import { makeFakeApp, makeFakeEl } from "../vendor/kit/obsidian-mock";
 
 function tab() {
   const host = { manifest: { id: "diachronic" }, settings: { ...DEFAULT_SETTINGS }, saveSettings: vi.fn().mockResolvedValue(undefined) } as unknown as Plugin & SettingsHost;
@@ -73,22 +74,32 @@ describe("settings", () => {
     expect(update).toHaveBeenCalledWith("Diachronic", false);
   });
 
-  it("re-renders when the tab opens again after hide (Obsidian 1.13: open calls renderTab)", () => {
+  it("re-reads the definitions when the tab is shown again, and detaches the hook on dispose", () => {
     const proto = PluginSettingTab.prototype as unknown as { renderTab?: () => void };
     let native = 0;
     proto.renderTab = () => { native++; };
     try {
-      const rebuild = vi.spyOn(DiachronicSettingTab.prototype as unknown as { renderImperative(): void }, "renderImperative").mockImplementation(() => {});
       const { tab: t } = tab();
+      const update = vi.spyOn(t, "update").mockImplementation(() => {});
       const x = t as unknown as { renderTab(): void; hide(): void };
       x.renderTab();
       x.hide();
       x.renderTab();
-      expect(rebuild).toHaveBeenCalledTimes(2);
-      expect(native).toBe(0);
-      rebuild.mockRestore();
+      expect(update).toHaveBeenCalledTimes(2);
+      expect(native).toBe(2);
+      t.dispose();
+      x.renderTab();
+      expect(update).toHaveBeenCalledTimes(2);
+      expect(native).toBe(3);
     } finally {
       delete proto.renderTab;
     }
+  });
+
+  it("draws every definition without display(): the host reads the list", () => {
+    const { tab: t } = tab();
+    const el = makeFakeEl();
+    expect(() => renderSettingDefinitions(el as never, t.getSettingDefinitions(), t, makeFakeApp() as App)).not.toThrow();
+    expect("display" in DiachronicSettingTab.prototype && Object.prototype.hasOwnProperty.call(DiachronicSettingTab.prototype, "display")).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { PluginSettingTab, type App, type Plugin, type SettingDefinitionItem } f
 import { commitFolderOf } from "../core/commit-note";
 import { DEFAULT_SETTINGS, type DiachronicSettings } from "../core/settings";
 import { githubHelpUrls, helpSettingDefinition } from "../vendor/kit-obsidian/help-setting";
-import { installTabRefreshOnOpen, renderSettingDefinitions } from "../vendor/kit-obsidian/settings_walker";
+import { installUpdateOnShow } from "../vendor/kit-obsidian/settings_walker";
 import { t } from "../vendor/kit/i18n";
 
 /** Was der Tab vom Plugin braucht: die Werte und das Speichern (das auch den Ordner-Schalter und den Editor nachzieht). */
@@ -11,24 +11,20 @@ export interface SettingsHost {
   saveSettings(): Promise<void>;
 }
 
-/** Deklarative Einstellungen (ab Obsidian 1.13 fragt der Host `getSettingDefinitions()` selbst, darunter zeichnet `display()` dieselbe Struktur). */
+/** Deklarative Einstellungen: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`). */
 export class DiachronicSettingTab extends PluginSettingTab {
-  private cleanup: () => void = () => {};
-  private uninstallRefresh: () => void = () => {};
+  private readonly uninstallRefresh: () => void;
+  private readonly host: SettingsHost;
 
   constructor(app: App, plugin: Plugin & SettingsHost) {
     super(app, plugin);
     this.host = plugin;
-    this.installRefresh();
+    // Der Platzhalter des Commit-Ordners hängt vom Stände-Ordner ab: beim erneuten Zeigen die Definitionen neu lesen.
+    this.uninstallRefresh = installUpdateOnShow(this);
   }
 
-  private readonly host: SettingsHost;
-
-  /** Ab 1.13 ruft das Öffnen `renderTab()` statt `display()`; ohne den Hook bliebe der Tab beim zweiten Öffnen veraltet. */
-  private installRefresh(): void {
-    this.uninstallRefresh();
-    this.uninstallRefresh = installTabRefreshOnOpen(this, () => { this.renderImperative(); });
-  }
+  /** Beim Entladen den Haken wieder lösen. */
+  dispose(): void { this.uninstallRefresh(); }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
     const help = helpSettingDefinition({
@@ -70,13 +66,5 @@ export class DiachronicSettingTab extends PluginSettingTab {
       default: return Promise.resolve();
     }
     return this.host.saveSettings();
-  }
-
-  display(): void { this.installRefresh(); this.renderImperative(); }
-
-  private renderImperative(): void {
-    this.cleanup();
-    this.containerEl.empty();
-    this.cleanup = renderSettingDefinitions(this.containerEl, this.getSettingDefinitions(), this, this.app);
   }
 }

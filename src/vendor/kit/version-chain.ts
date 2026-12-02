@@ -1,4 +1,4 @@
-// vendored from code-kit@0.88.0, src/ts/pure/version-chain.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.97.0, src/ts/pure/version-chain.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** The versions of one note as a chain: the newest stand in full, older ones as backward deltas, anchors kept in full, every stand
  *  carrying a SHA-256 of its text. Storing, files and the clock belong to the caller.
  *
@@ -30,6 +30,7 @@
 
 import { sha256HexUtf8 } from "./sha256";
 import { diffWords } from "./word-diff";
+import { isRecord } from "./is-record";
 
 export interface StandMeta {
   id: string; docId: string; time: string;   // ISO 8601 UTC with Z, supplied by the caller
@@ -138,7 +139,6 @@ export function serializeStand(stand: StoredStand): string {
   return JSON.stringify(stand.form === "full" ? { meta, form: "full", text: stand.text } : { meta, form: "delta", base: stand.base, ops: stand.ops });
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 
 function parseOps(v: unknown): DeltaOp[] | null {
@@ -159,7 +159,7 @@ function parseOps(v: unknown): DeltaOp[] | null {
 export function parseStand(raw: string): StoredStand | null {
   let v: unknown;
   try { v = JSON.parse(raw); } catch { return null; }
-  if (!isObject(v) || !isObject(v.meta)) return null;
+  if (!isRecord(v) || !isRecord(v.meta)) return null;
   const m = v.meta;
   const { id, docId, time, author, parent, name, anchor, hash } = m;
   if (typeof id !== "string" || typeof docId !== "string" || typeof time !== "string" || typeof author !== "string") return null;

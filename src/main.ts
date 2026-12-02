@@ -12,11 +12,13 @@ import { commentSelection, decideNext, holdIncoming, markChangesCommand, release
 import { promptText } from "./vendor/kit-obsidian/prompt-text";
 import { showDiff } from "./obsidian/diff-modal";
 import { activeDoc } from "./obsidian/editor-io";
-import { handleArrival, pickNote, sendBack } from "./obsidian/exchange-io";
+import { handleArrival, pickTarget, sendBack } from "./obsidian/exchange-io";
 import { DiachronicSettingTab } from "./obsidian/settings";
 import { DiachronicView, VIEW_TYPE } from "./obsidian/view";
 import { installFolderHide, type FolderHideHandle } from "./vendor/kit-obsidian/folder-hide";
 import { confirmAction } from "./vendor/kit-obsidian/confirm";
+import { openPluginSettings } from "./vendor/kit-obsidian/plugin-settings";
+import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
 import { criticEditorExtension, criticRefresh } from "./vendor/kit-obsidian/critic-editor";
 import { parseCritic, type CriticMark } from "./vendor/kit/critic-markup";
 import { getLang, pickLang, setLang, t } from "./vendor/kit/i18n";
@@ -67,12 +69,14 @@ export default class DiachronicPlugin extends Plugin {
         confirm: (opts) => confirmAction(this.app, opts),
         askComment: (opts) => promptText(this.app, { title: opts.title, placeholder: opts.placeholder, okLabel: opts.send, cancelLabel: opts.cancel, multiline: (opts.rows ?? 5) > 1, rows: opts.rows, allowEmpty: opts.optional === true }),
         showDiff: (opts) => { showDiff(this.app, opts); },
-        pickNote: (files, stem) => pickNote(this.app, files, stem),
+        pickNote: (files, stem) => pickTarget(this.app, files, stem),
       },
     };
     const deps = this.deps;
 
-    this.addSettingTab(new DiachronicSettingTab(this.app, this));
+    const settingTab = new DiachronicSettingTab(this.app, this);
+    this.addSettingTab(settingTab);
+    this.register(() => { settingTab.dispose(); });
     // Der Ordner der Stände bleibt im Vault und wird nur im Datei-Explorer ausgeblendet; das Hauptfenster, nicht `activeDocument` (beim Laden ungewiss).
     this.app.workspace.onLayoutReady(() => {
       this.folderHide = installFolderHide(this.app.workspace.rootSplit.doc, this.settings.standFolder, this.settings.hideStandFolder, () => {});
@@ -144,9 +148,7 @@ export default class DiachronicPlugin extends Plugin {
 
   /** Öffnet einen Einstellungs-Tab (Standard: den dieses Plugins; der Name fehlt noch, bevor etwas geschrieben werden kann). */
   private openSettings(tabId: string = this.manifest.id): void {
-    const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting;
-    setting?.open();
-    setting?.openTabById(tabId);
+    openPluginSettings(this.app, tabId);
   }
 
   /** Einmalig beim ersten Anlegen des Stände-Ordners: anbieten, ihn aus Suche und Graph auszunehmen (siehe `exclusion.ts`). */
@@ -166,16 +168,8 @@ export default class DiachronicPlugin extends Plugin {
   }
 
   async activateView(): Promise<DiachronicView | null> {
-    let leaf = this.app.workspace.getLeavesOfType(VIEW_TYPE)[0];
-    if (!leaf) {
-      const right = this.app.workspace.getRightLeaf(false);
-      if (!right) return null;
-      await right.setViewState({ type: VIEW_TYPE, active: true });
-      leaf = right;
-    }
-    // Eine Seitenleiste, die nur über setViewState geöffnet wurde, bleibt 0×0 breit, bis sie enthüllt wird (REGISTRY).
-    await this.app.workspace.revealLeaf(leaf);
-    return leaf.view instanceof DiachronicView ? leaf.view : null;
+    const leaf = await openSidebarView(this.app.workspace, VIEW_TYPE);
+    return leaf && leaf.view instanceof DiachronicView ? leaf.view : null;
   }
 
   /** Klick auf eine Marke im Editor: Ansicht öffnen, Tab „Prüfen“ zeigen, die zugehörige Karte hervorheben. */

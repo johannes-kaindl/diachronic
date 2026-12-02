@@ -1,18 +1,17 @@
-import { MarkdownView, type App, type Editor, type TFile } from "obsidian";
+import type { App, Editor, TFile } from "obsidian";
+import { mainMarkdownView } from "../vendor/kit-obsidian/main-markdown-view";
 import { diffReplaceSpan } from "../vendor/kit/replace-span";
 
 /** Die Notiz, an der gearbeitet wird; `editor` nur im Bearbeitungsmodus (Quelle oder Live-Vorschau). */
 export interface ActiveDoc { file: TFile; editor: Editor | null }
 
 /**
- * Die zuletzt benutzte Notiz im Hauptbereich. Nicht `getActiveViewOfType`: Steht der Fokus in unserer Seitenleiste, ist dort
- * keine Markdown-Ansicht aktiv, die Notiz daneben ist es trotzdem, die gemeint ist.
+ * Die Notiz, die gemeint ist: die aktive Markdown-Ansicht, sonst die zuletzt benutzte im Hauptbereich oder in einem Pop-out
+ * (Kit `mainMarkdownView`). Steht der Fokus in unserer Seitenleiste, ist dort keine Markdown-Ansicht aktiv, die Notiz daneben ist gemeint.
  */
 export function activeDoc(app: App): ActiveDoc | null {
-  const leaf = app.workspace.getMostRecentLeaf(app.workspace.rootSplit);
-  const view = leaf?.view;
-  if (!(view instanceof MarkdownView) || !view.file) return null;
-  return { file: view.file, editor: view.getMode() === "source" ? view.editor : null };
+  const main = mainMarkdownView(app);
+  return main ? { file: main.file, editor: main.editor } : null;
 }
 
 export type WriteOutcome = { ok: true } | { ok: false; reason: string };
