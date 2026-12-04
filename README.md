@@ -90,6 +90,43 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 - **Both writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
 - Accepting, rejecting, commenting, restoring, sending back, taking over and releasing are not offered on the command line.
 
+Reading the open changes of a note:
+
+```text
+$ obsidian vault=<vault> diachronic:changes path=Reviewed.md
+Reviewed.md: 1 open change, 1 comment thread (round 1).
+1. insertion [foreign:4] by Unknown: "The door is open today." -> "The red door is open today."
+2. comment [foreign:32] Bo Example: really?
+```
+
+Comparing a stand with the current text (the ids come from `diachronic:stands`):
+
+```text
+$ obsidian vault=<vault> diachronic:diff path=Letter.md stand=r1-incoming-aaaa1111
+Letter.md: from "Round 1 – incoming" to the current text: 2 insertions, 2 deletions.
+del: would like
+ins: want
+del: by Friday
+ins: soon
+```
+
+A dry run of the marking, then the run itself (answers shortened to the fields that carry the result):
+
+```text
+$ obsidian vault=<vault> diachronic:mark-changes path=Letter.md dry-run format=json
+{"ok":true,"effect":"none","dry_run":true,"planned":{"effect":"changed","paths":["Letter.md","Diachronic/seedletter/r1-manual-bbbb2222.md"]},"data":{"new_suggestions":2, …}, …}
+
+$ obsidian vault=<vault> diachronic:mark-changes path=Letter.md format=json
+{"ok":true,"effect":"changed","paths":["Letter.md","Diachronic/seedletter/r1-marked-….md","Diachronic/seedletter/r1-manual-bbbb2222.md","Stand notes/r1-marked-….md"], …}
+```
+
+A refusal, with nothing written:
+
+```text
+$ obsidian vault=<vault> diachronic:hold-incoming path=Late.md format=json
+{"contract":1,"ok":false,"command":"diachronic:hold-incoming","error":{"code":"refused","message":"this would create the stand folder for the first time, and the app then asks a question","hint":"Hold the first note as incoming in the app; after that the command line can."}}
+```
+
 ## Configuration
 
 **Settings → Community plugins → Diachronic:** your name, the folder for stands (default `Diachronic`), the folder for stand notes (default: the folder `Stand notes` next to it, outside it on purpose, because a base does not list files under Excluded files), hiding the folder for stands in the file explorer (on) and colour by author (off). Details in the [reference](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).
