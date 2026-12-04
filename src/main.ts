@@ -11,11 +11,13 @@ import { createStandStore, type StandStore } from "./obsidian/stand-store";
 import { commentSelection, decideNext, holdIncoming, markChangesCommand, releaseCommand, saveStandCommand, type CommandDeps } from "./obsidian/commands";
 import { promptText } from "./vendor/kit-obsidian/prompt-text";
 import { showDiff } from "./obsidian/diff-modal";
+import { cliState, diachronicCliActions } from "./obsidian/cli";
 import { activeDoc } from "./obsidian/editor-io";
 import { handleArrival, pickTarget, sendBack } from "./obsidian/exchange-io";
 import { DiachronicSettingTab } from "./obsidian/settings";
 import { DiachronicView, VIEW_TYPE } from "./obsidian/view";
 import { installFolderHide, type FolderHideHandle } from "./vendor/kit-obsidian/folder-hide";
+import { registerCliActions } from "./vendor/kit-obsidian/cli-actions";
 import { confirmAction } from "./vendor/kit-obsidian/confirm";
 import { openPluginSettings } from "./vendor/kit-obsidian/plugin-settings";
 import { openSidebarView } from "./vendor/kit-obsidian/sidebar-view";
@@ -52,10 +54,12 @@ export default class DiachronicPlugin extends Plugin {
   async onload(): Promise<void> {
     setLang(pickLang(safeGetLanguage() ?? getLang()));
     this.settings = loadSettings(await this.loadData());
-    this.stands = createStandStore(this.app, () => this.settings.standFolder, standNames, () => new Date(), randomId, () => { void this.offerExclusion(); }, {
-      folder: () => commitFolderOf(this.settings.standFolder, this.settings.commitFolder),
-      onFailed: (_path, error) => { new Notice(t("notice.commitNoteFailed", error instanceof Error ? error.message : String(error))); },
-    });
+    const openStore = (onCommitFailed: (path: string, error: unknown) => void, onWritten?: (path: string) => void): StandStore =>
+      createStandStore(this.app, () => this.settings.standFolder, standNames, () => new Date(), randomId, () => { void this.offerExclusion(); }, {
+        folder: () => commitFolderOf(this.settings.standFolder, this.settings.commitFolder),
+        onFailed: onCommitFailed,
+      }, onWritten);
+    this.stands = openStore((_path, error) => { new Notice(t("notice.commitNoteFailed", error instanceof Error ? error.message : String(error))); });
     this.deps = {
       app: this.app,
       settings: () => this.settings,
@@ -73,6 +77,9 @@ export default class DiachronicPlugin extends Plugin {
       },
     };
     const deps = this.deps;
+
+    // Die Befehle am Obsidian-CLI (`diachronic:…`). Jeder Aufruf liest mit einem eigenen Store: dessen Merker für übersprungene Dateien gehört dem Aufruf.
+    registerCliActions(this, diachronicCliActions(deps, openStore), { state: () => cliState(this.settings) });
 
     const settingTab = new DiachronicSettingTab(this.app, this);
     this.addSettingTab(settingTab);

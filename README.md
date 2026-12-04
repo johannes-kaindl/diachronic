@@ -70,6 +70,26 @@ npm run build   # produces main.js
 - **Commands:** Hold as incoming, Mark changes, Open review, Comment on selection, Accept next change, Reject next change, Send back, Take over this file as the next round, Release. Assign hotkeys under Settings → Hotkeys; none are set.
 - **Colour by author:** a setting, off by default. The kind of a change always shows by form.
 
+## Command line
+
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer; this plugin needs 1.15.1 anyway. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default one, only `vault=<name>` as the **first** argument reaches them; without it the interface answers `Error: Command … not found`. Add `format=json` for scripts and read `ok` there: the exit code of the interface is 0 for errors too and stderr stays empty (`obsidian-shell run` turns that into exit 20).
+
+| Command | Parameters | What it does |
+|---|---|---|
+| `diachronic:status` | | Lists the commands and the settings; says whether an author name is set, never the name |
+| `diachronic:changes` | `path=` or `file=`; `limit=` | Reads: the open suggestions and comment threads of one tracked note |
+| `diachronic:stands` | `path=` or `file=`; `limit=` | Reads: the saved stands of the note, newest first |
+| `diachronic:diff` | `path=` or `file=`; `stand=<id>`; `against=<id>`, `limit=` | Reads: word-level changes from a stand to the current text, or between two stands (the older one first) |
+| `diachronic:hold-incoming` | `path=` or `file=`; `dry-run` | Writes: starts tracking the note and saves the first stand |
+| `diachronic:mark-changes` | `path=` or `file=`; `dry-run` | Writes: puts the changes since the incoming stand (or the last marking) into the note as suggestions and saves a stand |
+
+`path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `limit=` is 1 to 500, 50 by default. A writing command takes exactly one note and never falls back to the active one.
+
+- **Besides the note**, the two writing commands add a stand under the stand folder and a stand note under the stand-note folder; marking may rewrite an older stand file as a difference. `paths` names all of them. A dry run names the note and the stand files that would be rewritten; the names of new files are random and known after the run.
+- **A note that is open in editing mode** is changed in its editor, as the commands in the app do; Obsidian writes the file shortly after.
+- **Both writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
+- Accepting, rejecting, commenting, restoring, sending back, taking over and releasing are not offered on the command line.
+
 ## Configuration
 
 **Settings → Community plugins → Diachronic:** your name, the folder for stands (default `Diachronic`), the folder for stand notes (default: the folder `Stand notes` next to it, outside it on purpose, because a base does not list files under Excluded files), hiding the folder for stands in the file explorer (on) and colour by author (off). Details in the [reference](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).

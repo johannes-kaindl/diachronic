@@ -1,4 +1,4 @@
-import type { App, Editor, TFile } from "obsidian";
+import { MarkdownView, type App, type Editor, type TFile } from "obsidian";
 import { mainMarkdownView } from "../vendor/kit-obsidian/main-markdown-view";
 import { diffReplaceSpan } from "../vendor/kit/replace-span";
 
@@ -12,6 +12,18 @@ export interface ActiveDoc { file: TFile; editor: Editor | null }
 export function activeDoc(app: App): ActiveDoc | null {
   const main = mainMarkdownView(app);
   return main ? { file: main.file, editor: main.editor } : null;
+}
+
+/**
+ * Die Notiz `file` samt ihrem Editor, wenn sie irgendwo im Bearbeitungsmodus offen ist, sonst ohne. Für Aufrufer, die ihr Ziel nennen
+ * statt „die Notiz, an der gearbeitet wird“ (das CLI): auch dann gilt der offene Editor, die Platte hinkt ihm hinterher.
+ */
+export function docFor(app: App, file: TFile): ActiveDoc {
+  for (const leaf of app.workspace.getLeavesOfType("markdown")) {
+    const view = leaf.view;
+    if (view instanceof MarkdownView && view.file?.path === file.path && view.getMode() === "source") return { file, editor: view.editor };
+  }
+  return { file, editor: null };
 }
 
 export type WriteOutcome = { ok: true } | { ok: false; reason: string };

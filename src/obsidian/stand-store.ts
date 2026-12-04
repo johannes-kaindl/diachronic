@@ -18,12 +18,25 @@ export interface StandInput {
   custom?: string;
 }
 
+export interface StandPlan {
+  /** Ordner der Stände dieses Dokuments. */
+  folder: string;
+  /** Ordner der Stand-Notizen; `null`, wenn keine geschrieben werden. */
+  commitFolder: string | null;
+  /** Vorhandene Stand-Dateien, die neu geschrieben würden (der bisherige Kopf wird zur Differenz). */
+  rewrites: string[];
+}
+
 export interface StandStore {
   /** Alle lesbaren Stände des Dokuments; beschädigte Dateien fehlen in der Rückgabe und stehen in `skippedFiles`. */
   load(docId: string): Promise<StoredStand[]>;
   /** Schreibt genau diese Stände, in dieser Reihenfolge (der neue Kopf zuerst: eine Unterbrechung lässt zwei volle Stände zurück, nie keinen). */
   save(docId: string, stands: readonly StoredStand[]): Promise<void>;
   add(docId: string, text: string, input: StandInput): Promise<StoredStand>;
+  /** Was `add` mit diesen Werten täte, ohne zu schreiben. Die Kennung des neuen Standes entsteht erst beim Schreiben; bekannt sind die Ordner und die Stand-Dateien, die dabei neu gefasst werden. */
+  plan(docId: string, text: string, input: StandInput): Promise<StandPlan>;
+  /** Ist der Stände-Ordner schon angelegt? Das erste Anlegen löst `onRootCreated` aus. */
+  hasRoot(): Promise<boolean>;
   /** Beschädigte oder fremde Dateien des letzten `load`: nicht lesbar, nicht in der Rückgabe. */
   readonly skippedFiles: readonly string[];
   readonly skipped: number;
@@ -41,8 +54,8 @@ export interface CommitNotes {
   onFailed?: (path: string, error: unknown) => void;
 }
 
-/** `onRootCreated`: wird gerufen, wenn der Stände-Ordner zum ersten Mal angelegt wird (nicht bei jedem Schreiben). */
-export function createStandStore(app: App, folder: () => string, strings: StandNameStrings, now: () => Date, newId: () => string, onRootCreated?: () => void, commits?: CommitNotes): StandStore {
+/** `onRootCreated`: wird gerufen, wenn der Stände-Ordner zum ersten Mal angelegt wird (nicht bei jedem Schreiben). `onWritten`: hört jede geschriebene Datei (Stand und Stand-Notiz), in der Reihenfolge des Schreibens. */
+export function createStandStore(app: App, folder: () => string, strings: StandNameStrings, now: () => Date, newId: () => string, onRootCreated?: () => void, commits?: CommitNotes, onWritten?: (path: string) => void): StandStore {
   const adapter = (): DataAdapter => app.vault.adapter;
   let skippedFiles: string[] = [];
   let alteredFiles: string[] = [];
@@ -66,6 +79,20 @@ export function createStandStore(app: App, folder: () => string, strings: StandN
   }
 
   const suffix = `.${STAND_EXT}`;
+  const standPath = (dir: string, id: string): string => `${dir}/${id}${suffix}`;
+
+  /** Der neue Stand und was seinetwegen neu geschrieben wird (der neue zuerst), ohne zu schreiben. */
+  function nextStands(chain: readonly StoredStand[], docId: string, text: string, input: StandInput, unique: string): StoredStand[] {
+    const named = input.reason === "manual" && input.custom !== undefined && input.custom.trim() !== "";
+    return addStand(chain, text, {
+      id: standId(input.reason, input.round, unique),
+      docId,
+      time: now().toISOString(),
+      author: input.author,
+      name: standName(input.reason, input.round, input.version, strings, input.custom),
+      anchor: isAnchor(input.reason) || named,
+    }).write;
+  }
 
   const store: StandStore = {
     get skippedFiles() { return skippedFiles; },
@@ -97,7 +124,8 @@ export function createStandStore(app: App, folder: () => string, strings: StandN
       await ensureDir(adapter(), dir);
       for (const s of stands) {
         if (!isSafeId(s.meta.id)) throw new RangeError(`diachronic: unsafe stand id "${s.meta.id}"`);
-        await adapter().write(`${dir}/${s.meta.id}${suffix}`, renderStandFile(s));
+        await adapter().write(standPath(dir, s.meta.id), renderStandFile(s));
+        onWritten?.(standPath(dir, s.meta.id));
       }
     },
 
@@ -105,16 +133,8 @@ export function createStandStore(app: App, folder: () => string, strings: StandN
       const unique = newId();
       if (!/^[A-Za-z0-9]+$/.test(unique)) throw new RangeError("diachronic: stand id part must be alphanumeric");
       const chain = await store.load(docId);
-      const named = input.reason === "manual" && input.custom !== undefined && input.custom.trim() !== "";
       const notesDir = commitDir();
-      const { write } = addStand(chain, text, {
-        id: standId(input.reason, input.round, unique),
-        docId,
-        time: now().toISOString(),
-        author: input.author,
-        name: standName(input.reason, input.round, input.version, strings, input.custom),
-        anchor: isAnchor(input.reason) || named,
-      });
+      const write = nextStands(chain, docId, text, input, unique);
       await store.save(docId, write);
       const fresh = write[0];
       if (!fresh) throw new Error("diachronic: addStand returned nothing to write");
@@ -123,12 +143,22 @@ export function createStandStore(app: App, folder: () => string, strings: StandN
         try {
           await ensureDir(adapter(), notesDir);
           await adapter().write(path, renderCommitNote(fresh, input.note, input.version));
+          onWritten?.(path);
         } catch (error) {
           commits?.onFailed?.(path, error);
         }
       }
       return fresh;
     },
+
+    async plan(docId, text, input) {
+      const dir = docDir(docId);
+      const chain = await store.load(docId);
+      const write = nextStands(chain, docId, text, input, "preview");
+      return { folder: dir, commitFolder: commitDir(), rewrites: write.slice(1).map((s) => standPath(dir, s.meta.id)) };
+    },
+
+    async hasRoot() { return adapter().exists(root()); },
   };
   return store;
 }

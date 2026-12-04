@@ -70,6 +70,21 @@ npm run build   # erzeugt main.js
 - **Befehle:** Als Eingang festhalten, Änderungen markieren, Prüfung öffnen, Auswahl kommentieren, Nächste Änderung annehmen, Nächste Änderung ablehnen, Zurückschicken, Diese Datei als nächste Runde übernehmen, Freigeben. Hotkeys unter Einstellungen → Tastenkombinationen; es sind keine gesetzt.
 - **Farbe je Autor:** eine Einstellung, standardmäßig aus. Die Art einer Änderung zeigt immer die Form.
 
+## Kommandozeile
+
+Mit eingeschaltetem Kommandozeilen-Zugang von Obsidian (allgemeine Einstellungen) kennt das Plugin eigene Befehle. Sie brauchen Obsidian ab 1.12.2, laufen als `obsidian <Befehl>` gegen die laufende Desktop-App und antworten auf Englisch. In einem Vault, der nicht der Standard-Vault ist, erreicht sie nur `vault=<name>` an erster Stelle, sonst antwortet das CLI `Error: Command … not found`. Der Exit-Code des CLI ist auch bei Fehlern 0 und stderr leer; für Skripte `format=json` und `ok` lesen (`obsidian-shell run` macht daraus Exit 20).
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `diachronic:status` | | Befehle und Einstellungen, nie der Autorname |
+| `diachronic:changes` | `path=` oder `file=`; `limit=` | liest offene Vorschläge und Kommentarfäden einer geführten Notiz |
+| `diachronic:stands` | `path=` oder `file=`; `limit=` | liest die Stände der Notiz, den jüngsten zuerst |
+| `diachronic:diff` | `path=` oder `file=`; `stand=`; `against=`, `limit=` | Wort-Vergleich eines Standes mit dem jetzigen Text oder mit einem zweiten Stand |
+| `diachronic:hold-incoming` | `path=` oder `file=`; `dry-run` | schreibt: Notiz als Eingang festhalten |
+| `diachronic:mark-changes` | `path=` oder `file=`; `dry-run` | schreibt: Änderungen als Vorschläge markieren |
+
+Die schreibenden Befehle legen neben der Notiz Stand und Stand-Notiz an, sind ohne Autorname abgelehnt, und `hold-incoming` legt den Stände-Ordner nicht zum ersten Mal an, solange die App noch nach dem Ausschluss aus der Suche fragen muss. Beispiele stehen in der englischen README.
+
 ## Konfiguration
 
 **Einstellungen → Community-Plugins → Diachronic:** dein Name, der Ordner der Stände (Standard `Diachronic`), der Ordner der Stand-Notizen (Standard: der Ordner `Stand notes` daneben, mit Absicht außerhalb, weil eine Base Dateien unter Ausgeschlossene Dateien nicht zeigt), Ausblenden des Ordners der Stände im Datei-Explorer (an) und Farbe je Autor (aus). Einzelheiten in der [Referenz](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).

@@ -25,6 +25,22 @@ export function diffSegments(from: string, to: string): { segments: RedlineSegme
   return { segments: wordDiffSegments(from, to, d.changes).map((s) => ({ kind: s.kind, text: s.text })), exact: d.exact };
 }
 
+/** Der Wort-Diff zweier Stand- oder Notiztexte, wie ihn der Vergleich zeigt: beide Seiten lesbar gemacht. */
+export function compareTexts(from: string, to: string): { segments: RedlineSegment[]; exact: boolean } {
+  return diffSegments(readableText(from), readableText(to));
+}
+
+/** Die Stände, der jüngste zuerst: die Reihenfolge der Liste. */
+export function newestFirst(chain: readonly StoredStand[]): StoredStand[] {
+  return [...chain].sort((a, b) => (a.meta.time < b.meta.time ? 1 : a.meta.time > b.meta.time ? -1 : 0));
+}
+
+/** Zwei Stände in der Reihenfolge, in der sie verglichen werden: der ältere zuerst. */
+export function olderFirst(chain: readonly StoredStand[], idA: string, idB: string): [string, string] {
+  const time = (id: string): string => chain.find((s) => s.meta.id === id)?.meta.time ?? "";
+  return time(idA) <= time(idB) ? [idA, idB] : [idB, idA];
+}
+
 /** Tab „Stände“: die Stände der aktiven Notiz, gruppiert nach Runde; vergleichen und wiederherstellen. */
 export class StandsPanel implements HubPanel<"stands"> {
   readonly id = "stands" as const;
@@ -65,7 +81,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     reportStandProblems(this.deps.stands);
     if (chain.length === 0) { this.empty(t("stands.empty")); return; }
 
-    const sorted = [...chain].sort((a, b) => (a.meta.time < b.meta.time ? 1 : a.meta.time > b.meta.time ? -1 : 0));
+    const sorted = newestFirst(chain);
     const items: VersionListItem[] = sorted.map((s) => {
       const round = standInfo(s.meta.id)?.round;
       return {
@@ -124,7 +140,7 @@ export class StandsPanel implements HubPanel<"stands"> {
   }
 
   private show(title: string, from: string, to: string): void {
-    const d = diffSegments(readableText(from), readableText(to));
+    const d = compareTexts(from, to);
     this.deps.ui.showDiff({ title, segments: d.segments, labels: { del: t("review.kind.deletion"), ins: t("review.kind.insertion") }, ...(d.exact ? {} : { note: t("diff.approximate") }) });
   }
 
@@ -139,7 +155,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     const a = this.text(chain, idA);
     const b = this.text(chain, idB);
     if (a === null || b === null) return;
-    const [first, second] = (chain.find((s) => s.meta.id === idA)?.meta.time ?? "") <= (chain.find((s) => s.meta.id === idB)?.meta.time ?? "") ? [idA, idB] : [idB, idA];
+    const [first, second] = olderFirst(chain, idA, idB);
     const name = (id: string): string => chain.find((s) => s.meta.id === id)?.meta.name ?? id;
     this.show(t("diff.titleTwo", name(first), name(second)), first === idA ? a : b, first === idA ? b : a);
   }

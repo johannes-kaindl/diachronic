@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Command line:** with Obsidian's command line interface switched on, the plugin answers `diachronic:status`, `diachronic:changes`, `diachronic:stands`, `diachronic:diff`, `diachronic:hold-incoming` and `diachronic:mark-changes`. The two writing commands need a note and offer `dry-run`. See “Command line” in the README.
+
 ## [0.4.0] — 2026-12-02
 
 Diachronic now needs Obsidian 1.15.1; the review view has a title of its own and its command is called after it.
