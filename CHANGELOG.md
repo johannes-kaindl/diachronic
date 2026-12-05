@@ -4,13 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
+
+## [0.5.0] — 2026-12-05
+
 ### Added
 
 - **Command line:** with Obsidian's command line interface switched on, the plugin answers `diachronic:status`, `diachronic:changes`, `diachronic:stands`, `diachronic:diff`, `diachronic:hold-incoming` and `diachronic:mark-changes`. The two writing commands need a note and offer `dry-run`. See “Command line” in the README.
 
 ### Changed
 
-- Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
 - Kit pins move to obsidian-kit 0.126.0 and code-kit 0.105.0.
 
 ## [0.4.0] — 2026-12-02
