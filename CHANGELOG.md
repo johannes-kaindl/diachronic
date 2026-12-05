@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-05
+
 ### Added
 
 - **Command line:** with Obsidian's command line interface switched on, the plugin answers `diachronic:status`, `diachronic:changes`, `diachronic:stands`, `diachronic:diff`, `diachronic:hold-incoming` and `diachronic:mark-changes`. The two writing commands need a note and offer `dry-run`. See “Command line” in the README.
