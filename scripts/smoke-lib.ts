@@ -17,6 +17,8 @@ export const TABLE = "Einladung mit Tabelle.md";
 export const EXAMPLE = "Diachronic-Beispiel/Beispielbrief.md";
 /** Notizen, die dieser Lauf zusätzlich anlegt und vorher wie nachher entfernt. */
 export const SCRATCH = [LETTER_COPY, "Freigabe offen.md", "Freigabe frei.md", "Lesemodus.md", "Stand harmlos.md", "Stand harmlos Kontrolle.md", "Ausschluss.md", "Fremder Faden.md"] as const;
+/** Die Plugins, deren gesicherte Stände S28 nachstellt (Ordner im Staging-Vault, keine installierten Plugins). */
+export const FREMDE = ["svg-studio", "vault-crews"] as const;
 
 
 export const q = (s: string): string => JSON.stringify(s);
@@ -39,6 +41,7 @@ export async function setzeZurueck(cdp: Cdp): Promise<void> {
     if (await a.exists("Diachronic")) await a.rmdir("Diachronic", true);
     if (await a.exists("Stand notes")) await a.rmdir("Stand notes", true);
     if (await a.exists(".diachronic-export")) await a.rmdir(".diachronic-export", true);
+    for (const d of [${q(PLUGIN_ID)} + "/snapshots", ...${JSON.stringify(FREMDE)}]) { const p = app.vault.configDir + "/plugins/" + d; if (await a.exists(p)) await a.rmdir(p, true); }
     const ensureDir = async (path) => { const parts = path.split("/").slice(0, -1); let cur = ""; for (const p of parts) { cur = cur ? cur + "/" + p : p; if (!(await a.exists(cur))) await a.mkdir(cur); } };
     for (const f of ${JSON.stringify(dateien)}) { await ensureDir(f.pfad); await a.write(f.pfad, f.text); }
     const plugin = app.plugins.plugins[${q(PLUGIN_ID)}];
@@ -71,6 +74,13 @@ export async function befehl(cdp: Cdp, id: string): Promise<boolean> {
 }
 export async function standDateien(cdp: Cdp, docId: string): Promise<string[]> {
   return cdp.evaluate<string[]>(`const a = app.vault.adapter; const d = "Diachronic/" + ${q(docId)}; if (!(await a.exists(d))) return []; return (await a.list(d)).files.map((f) => f.slice(d.length + 1)).sort();`);
+}
+/** Alle Dateien unter einem Vault-Ordner mit ihrem Inhalt, sortiert (für „nichts geschrieben, nichts gelöscht“). */
+export async function ordnerInhalt(cdp: Cdp, ordner: string): Promise<string[]> {
+  return cdp.evaluate<string[]>(`const a = app.vault.adapter; const out = []; const offen = [${q(ordner)}]; while (offen.length) { const d = offen.pop(); if (!(await a.exists(d))) continue; const x = await a.list(d); offen.push(...x.folders); for (const f of x.files) { const s = await a.stat(f); out.push(f + " @" + s.mtime + " " + (await a.read(f))); } } return out.sort();`);
+}
+export async function schreibe(cdp: Cdp, pfad: string, text: string): Promise<void> {
+  await cdp.evaluate(`const a = app.vault.adapter; let cur = ""; for (const p of ${q(pfad)}.split("/").slice(0, -1)) { cur = cur ? cur + "/" + p : p; if (!(await a.exists(cur))) await a.mkdir(cur); } await a.write(${q(pfad)}, ${q(text)}); return true;`);
 }
 export const docIdAus = (text: string): string => /diachronic-id: (\S+)/.exec(text)?.[1] ?? "";
 

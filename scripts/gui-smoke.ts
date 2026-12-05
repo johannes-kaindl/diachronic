@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S26 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S28 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -28,9 +28,10 @@ import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtra
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import { resolveAll } from "../src/vendor/kit/critic-markup.js";
+import { stampedName } from "../src/vendor/kit/rotation.js";
 import { applyLetterEdits, LETTER_BODY } from "./fixture-lib.js";
 
-import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, bestaetige, befehl, datei, docIdAus, editorText, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, q, setzeEditorText, setzeZurueck, sleep, standDateien, warte } from "./smoke-lib.js";
+import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, bestaetige, befehl, datei, docIdAus, editorText, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, ordnerInhalt, q, schreibe, setzeEditorText, setzeZurueck, sleep, standDateien, warte, FREMDE } from "./smoke-lib.js";
 
 /** Soll-Liste aller Prüfpunkte (der Nenner der Bilanz). */
 const PUNKTE = [
@@ -60,6 +61,8 @@ const PUNKTE = [
   "S24 Metadaten-Block ist im Live Preview gefaltet",
   "S25 Fremder Faden lässt sich erledigen und wieder öffnen",
   "S26 Jeder Stand hat eine Commit-Notiz mit Eigenschaften und aufgelöstem Link",
+  "S27 Annehmen nach Wechsel in den Lesemodus schreibt, mit Kit-Stand davor",
+  "S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -483,6 +486,77 @@ async function s25(cdp: Cdp): Promise<void> {
     `Karte offen ${String(karte)}, erledigt ${String(erledigt)}, Einträge ${zeilen.length} (Autoren ${autoren}, alle resolved/Runde 3/Zeit gesetzt/feste Fadenkennung ${String(eintraege)}), Körper unverändert ${String(koerper(nach) === koerper(vorher))}; wieder geöffnet ${String(offen)}`);
 }
 
+const STAENDE_PLUGINS = ".diachronic-view .diachronic-plugin-stands";
+const FENSTER = ".modal-container .modal";
+
+/** Klickt die n-te Zeile des Abschnitts und liest das geöffnete Fenster, dann „Zurück“ zur Liste. */
+async function oeffneFremden(cdp: Cdp, nth: number): Promise<{ titel: string; text: string; knoepfe: number; knoepfeListe: number; zeilenListe: number }> {
+  await klickeKnopf(cdp, `${STAENDE_PLUGINS} .okit-vlist-row`, nth);
+  if (!(await warte(cdp, `document.querySelector(${q(`${FENSTER} .okit-snap-text`)})`))) throw new Error(`Zeile ${nth}: kein Stand im Fenster`);
+  await sleep(400);
+  const auf = await cdp.evaluate<{ titel: string; text: string; knoepfe: number }>(`const m = document.querySelector(${q(FENSTER)}); return { titel: m.querySelector(".modal-title").textContent, text: m.querySelector(".okit-snap-text").textContent, knoepfe: m.querySelectorAll(".okit-snap-action").length };`);
+  await klickeKnopf(cdp, `${FENSTER} .okit-snap-back`);
+  await warte(cdp, `document.querySelector(${q(`${FENSTER} .okit-vlist-row`)})`);
+  const liste = await cdp.evaluate<{ knoepfeListe: number; zeilenListe: number }>(`const m = document.querySelector(${q(FENSTER)}); return { knoepfeListe: m.querySelectorAll(".okit-snap-action").length, zeilenListe: m.querySelectorAll(".okit-vlist-row").length };`);
+  await schliesseDialog(cdp);
+  await sleep(300);
+  return { ...auf, ...liste };
+}
+
+async function s27(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  const pfad = "Lesemodus.md";
+  await oeffne(cdp, pfad, fixtureText(EXAMPLE), "source");
+  await oeffneAnsicht(cdp, "review");
+  const karten = await warte(cdp, `${KARTEN}.filter((c) => c.classList.contains("is-change")).length === 3`);
+  await sleep(500);
+  // Dieselbe Notiz in den Lesemodus, ohne dass die Seitenleiste neu zeichnet: die Karten halten den Stand von vorhin.
+  await cdp.evaluate(`const l = app.workspace.getMostRecentLeaf(app.workspace.rootSplit); await l.setViewState({ ...l.getViewState(), state: { ...l.getViewState().state, mode: "preview" } }); return true;`);
+  await sleep(1200);
+  const modus = await cdp.evaluate<string>(`return app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.getMode();`);
+  await klickeKnopf(cdp, ".diachronic-review .okit-review-accept", 0);
+  const weniger = await warte(cdp, `${KARTEN}.filter((c) => c.classList.contains("is-change")).length === 2`);
+  await sleep(500);
+  const platte = (await datei(cdp, pfad)) ?? "";
+  const geschrieben = platte.slice(0, platte.indexOf("%% diachronic:begin")).includes("wir wollen Ihnen");
+  const kit = await ordnerInhalt(cdp, `.obsidian/plugins/${PLUGIN_ID}/snapshots/by-file/${pfad}`);
+  const stand = kit.length === 1 && (kit[0]?.includes("{~~möchten~>wollen~~}") ?? false);
+  // Den eigenen Kit-Stand zeigt der Tab „Stände“ mit dem Weg zurück.
+  await oeffneAnsicht(cdp, "stands");
+  const gezeigt = await warte(cdp, `document.querySelector(${q(`${STAENDE_PLUGINS} .okit-vlist-row`)})`);
+  await klickeKnopf(cdp, `${STAENDE_PLUGINS} .okit-vlist-row`);
+  const zurueck = await warte(cdp, `document.querySelectorAll(${q(`${FENSTER} .okit-snap-action`)}).length === 1`);
+  await schliesseDialog(cdp);
+  record("S27 Annehmen nach Wechsel in den Lesemodus schreibt, mit Kit-Stand davor", karten && modus === "preview" && weniger && geschrieben && stand && gezeigt && zurueck,
+    `Karten ${String(karten)}, Modus ${modus}, Karte entschieden ${String(weniger)}, Datei geändert ${String(geschrieben)}, Kit-Stände ${kit.length} mit dem Text davor ${String(stand)}, im Tab gelistet ${String(gezeigt)}, Zurückholen angeboten ${String(zurueck)}`);
+}
+
+async function s28(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  const zeit = Date.UTC(2026, 9, 17, 9);
+  const text = fixtureText(EXAMPLE);
+  await schreibe(cdp, `.obsidian/plugins/${FREMDE[0]}/snapshots/by-file/${EXAMPLE}/${stampedName(zeit, { suffix: ".md" })}`, text.replace("Sehr geehrte Frau Berger", "Stand von svg-studio"));
+  const lauf = `.obsidian/plugins/${FREMDE[1]}/undo/r1`;
+  await schreibe(cdp, `${lauf}/manifest.json`, JSON.stringify({ runId: "r1", teamId: "redaktion", createdAt: zeit - 86_400_000, entries: [{ path: EXAMPLE, existedBefore: true, preHash: null, postHash: null, blob: "b1" }] }));
+  await schreibe(cdp, `${lauf}/blobs/b1`, text.replace("Sehr geehrte Frau Berger", "Stand vor dem Lauf"));
+  const fremd = async (): Promise<string[]> => [...(await ordnerInhalt(cdp, `.obsidian/plugins/${FREMDE[0]}`)), ...(await ordnerInhalt(cdp, `.obsidian/plugins/${FREMDE[1]}`))];
+  const vorher = await fremd();
+  await oeffne(cdp, EXAMPLE, text, "source");
+  const notizVorher = await datei(cdp, EXAMPLE);
+  await oeffneAnsicht(cdp, "stands");
+  await warte(cdp, `document.querySelectorAll(${q(`${STAENDE_PLUGINS} .okit-vlist-row`)}).length === 2`);
+  const abschnitt = await cdp.evaluate<{ gruppen: string[]; zeilen: number; eigene: number }>(`const s = document.querySelector(${q(STAENDE_PLUGINS)}); return { gruppen: s ? Array.from(s.querySelectorAll(".okit-vlist-group")).map((g) => g.textContent) : [], zeilen: s ? s.querySelectorAll(".okit-vlist-row").length : 0, eigene: document.querySelectorAll(".diachronic-view .diachronic-stands .okit-vlist-row").length };`);
+  const eins = await oeffneFremden(cdp, 0);
+  const zwei = await oeffneFremden(cdp, 1);
+  const nachher = await fremd();
+  const gleich = JSON.stringify(vorher) === JSON.stringify(nachher);
+  const notizGleich = (await datei(cdp, EXAMPLE)) === notizVorher;
+  const eigenerOrdner = await ordnerInhalt(cdp, `.obsidian/plugins/${PLUGIN_ID}/snapshots`);
+  record("S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben",
+    abschnitt.zeilen === 2 && abschnitt.gruppen.join("|") === FREMDE.join("|") && eins.text.includes("Stand von svg-studio") && zwei.text.includes("Stand vor dem Lauf") && eins.knoepfe + eins.knoepfeListe + zwei.knoepfe + zwei.knoepfeListe === 0 && eins.zeilenListe === 1 && zwei.zeilenListe === 1 && vorher.length === 3 && gleich && notizGleich && eigenerOrdner.length === 0,
+    `Zeilen ${abschnitt.zeilen} in Gruppen ${abschnitt.gruppen.join("/")} (Stände-Zeilen insgesamt ${abschnitt.eigene}), Titel „${eins.titel}“ / „${zwei.titel}“, Knöpfe zum Zurückholen ${eins.knoepfe}+${eins.knoepfeListe}+${zwei.knoepfe}+${zwei.knoepfeListe}, fremde Dateien ${vorher.length} unverändert ${String(gleich)} (Inhalt und Änderungszeit), Notiz unverändert ${String(notizGleich)}, eigener Kit-Ordner leer ${String(eigenerOrdner.length === 0)}`);
+}
+
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
@@ -559,6 +633,8 @@ async function main(): Promise<void> {
     await gruppe(["S23 Ausschluss wird einmal angeboten"], () => s23(c));
     await gruppe(["S24 Metadaten-Block ist im Live Preview gefaltet"], () => s24(c));
     await gruppe(["S25 Fremder Faden lässt sich erledigen und wieder öffnen"], () => s25(c));
+    await gruppe(["S27 Annehmen nach Wechsel in den Lesemodus schreibt, mit Kit-Stand davor"], () => s27(c));
+    await gruppe(["S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben"], () => s28(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);
