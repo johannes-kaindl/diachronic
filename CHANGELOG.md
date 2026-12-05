@@ -4,10 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Stands tab:** below the stands of the note, the copies that plugins built on the same kit saved of the active file before they changed it, grouped by plugin. Copies of other plugins can only be viewed; nothing in their folders is written or deleted. Copies Diachronic saved before a decision in reading view can be restored there. The section also shows for notes Diachronic does not track and for files that are not notes.
+
+### Fixed
+
+- Accepting or rejecting a change, or restoring a stand, after switching the note to reading view without redrawing the side panel did nothing and showed no message. The note is now written; before a decision made without an editor, a copy of the previous text is saved.
+- In Live Preview, the new text of a replacement was struck through like the old one; now only the old text is.
+
 ### Changed
 
 - Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
-- Kit pins move to obsidian-kit 0.127.0 and code-kit 0.106.0.
+- Kit pins move to obsidian-kit 216e80df (a commit; move to the kit tag before the release) and code-kit 0.108.0.
 
 ## [0.5.0] — 2026-12-05
 

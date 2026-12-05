@@ -63,7 +63,7 @@ npm run build   # produces main.js
 <a href="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/review.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/thumbs/review.png" width="380" alt="The review sidebar: three change cards with Accept, Reject and Comment, and one comment card with Reply and Resolve"></a><br><sub>Click the preview for the full-size image</sub>
 
 - **Review tab:** a card per change (author, time, kind, the words around it) and per comment thread. A click on a card jumps to the passage; a click on a mark in the text opens its card. "Accept all" and "Reject all" save a stand first and ask for confirmation.
-- **Stands tab:** the stands of the note grouped by round. Choose one to compare it with the current text or with another stand, or to restore it. Restoring saves the current text first.
+- **Stands tab:** the stands of the note grouped by round. Choose one to compare it with the current text or with another stand, or to restore it. Restoring saves the current text first. Below them the tab lists the copies plugins built on the same kit saved of this file before they changed it, grouped by plugin. Copies of other plugins can only be viewed here (restoring is done in the plugin that saved them); copies Diachronic saved before a decision in reading view can be restored. These copies stay on the device.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Word-level comparison in one column: the deleted word struck through, the inserted words underlined">
 
