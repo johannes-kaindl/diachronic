@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";

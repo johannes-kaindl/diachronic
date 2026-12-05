@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.130.0",
-  "sha": "216e80d",
+  "version": "0.131.0",
+  "sha": "69c04ad",
   "vendored": "commit-note.ts, doc-meta.ts, exchange.ts, marking.ts, meta-zone.ts, release.ts, review.ts, settings.ts, stand-file.ts, stand-plan.ts, types.ts",
   "license": "AGPL-3.0-or-later"
 }

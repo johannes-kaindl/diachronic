@@ -1,7 +1,7 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "216e80df" },
-    "code-kit": { "ref": "0.108.0" }
+    "obsidian-kit": { "ref": "0.131.0" },
+    "code-kit": { "ref": "0.109.0" }
   },
   "targets": [
     {
@@ -14,7 +14,7 @@
       "dir": "src/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/pure",
-      "modules": ["block-writer", "folder-hide", "frontmatter", "frontmatter-patch", "note-edit", "plugin-id", "vault-path", "vault-write-guard"],
+      "modules": ["block-writer", "folder-hide", "frontmatter", "frontmatter-patch", "link-retarget", "note-edit", "plugin-id", "vault-path", "vault-write-guard"],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../pure/", "./"]]
     },
     {

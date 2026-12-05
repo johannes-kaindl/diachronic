@@ -10,13 +10,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- Accepting or rejecting a change, or restoring a stand, after switching the note to reading view without redrawing the side panel did nothing and showed no message. The note is now written; before a decision made without an editor, a copy of the previous text is saved.
+- Accepting or rejecting a change, or restoring a stand, after switching the note to reading view without redrawing the side panel did nothing and showed no message. The note is now written; before a decision made in the side panel without an editor, a copy of the previous text is saved.
 - In Live Preview, the new text of a replacement was struck through like the old one; now only the old text is.
 
 ### Changed
 
-- Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
-- Kit pins move to obsidian-kit 216e80df (a commit; move to the kit tag before the release) and code-kit 0.108.0.
+- Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged by this move. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
+- Kit pins move to obsidian-kit 0.131.0 and code-kit 0.109.0.
 
 ## [0.5.0] — 2026-12-05
 

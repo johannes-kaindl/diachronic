@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände, die Plugins vor ihren Änderungen an der Datei gesichert haben (Design Runde A, F3: jedes Plugin zeigt seine eigenen, Diachronic alle), unter den Ständen der Notiz.
 //
 // - **Nur lesend für fremde Plugins:** gelistet mit `listSnapshotsAcross`, angesehen im Kit-Fenster „Stände dieser Datei“ mit `readOnly`. Nichts wird in einem fremden Ordner geschrieben, gelöscht oder ausgedünnt,

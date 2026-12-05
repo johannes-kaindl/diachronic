@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/obsidian/snapshot-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/obsidian/snapshot-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte (EN/DE) für das Zurückholen von Ständen: der Dialog je Lauf (`run-restore-modal`) und „Stände dieser Datei“ (`snapshot-browser`). Muster wie `redline-strings`:
  *  `strings: { lang: "de", title: "…" }` ist ein Teil-Merge über dem Default der Sprache; `state` wird je Eintrag zusammengeführt.
  *  Die Texte des Dialogs je Lauf stammen aus settings-assistant (`restore.*`), „seit dem Anwenden“ heißt hier „seit dem Lauf“. */
@@ -57,6 +57,8 @@ export interface SnapshotBrowserStrings {
   notText: string;
   failed: (message: string) => string;
   runCreated: string;
+  /** Der Lauf hat die Datei nur verschoben (`bareBinaryMoves` oder Altbestand ohne Vorabstand). */
+  runMoved: string;
   runPreImage: string;
   /** Liste aller Läufe (`openRunList`): Titel, Befehlsname, Leerzustand. */
   allRuns: string;
@@ -142,6 +144,7 @@ export const SNAPSHOT_BROWSER_STRINGS_EN: SnapshotBrowserStrings = {
   notText: "This is not a text file; the version cannot be shown or restored here.",
   failed: (message) => `Could not do that: ${message}`,
   runCreated: "This run created the file; there is no earlier version of it.",
+  runMoved: "This run only moved the file; its content was not saved, so there is nothing to compare.",
   runPreImage: "The file before this run, compared with today:",
   allRuns: "Saved runs",
   runsCommand: "Restore a run",
@@ -179,6 +182,7 @@ export const SNAPSHOT_BROWSER_STRINGS_DE: SnapshotBrowserStrings = {
   notText: "Das ist keine Textdatei; der Stand lässt sich hier weder zeigen noch zurückholen.",
   failed: (message) => `Das ging nicht: ${message}`,
   runCreated: "Dieser Lauf hat die Datei angelegt; es gibt keinen früheren Stand.",
+  runMoved: "Dieser Lauf hat die Datei nur verschoben; ihr Inhalt wurde nicht gesichert, es gibt nichts zu vergleichen.",
   runPreImage: "Die Datei vor diesem Lauf, verglichen mit heute:",
   allRuns: "Gesicherte Läufe",
   runsCommand: "Lauf zurückholen",

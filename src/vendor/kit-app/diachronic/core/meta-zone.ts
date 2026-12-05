@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseFrontmatter } from "../../../kit/frontmatter";
 import { splitZone, wrapZone, type ZoneMarkers } from "../../../kit/marker-zone";
 import { detectEol } from "../../../kit/text-window";

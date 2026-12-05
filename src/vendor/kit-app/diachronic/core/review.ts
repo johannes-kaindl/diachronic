@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.130.0, src/apps/diachronic/core/review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/diachronic/core/review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Prüfung der Notiz ist seit Welle 42 (K-C) der Kern in code-kit `critic-review` (hier entstanden, dorthin gehoben); Diachronic gibt ihm seine Ablage, den Metadaten-Block (`meta-zone`):
 // Entscheidungen und „Erledigt“ stehen dort als Zustand der Einträge, aus dem Text verschwindet nur die entschiedene Marke. Entscheidungen, Kommentare und Karten ruft jeder Aufrufer direkt an `diachronicReview`.
 import { criticReview, reviewAuthorSlot, type ReviewStore } from "../../../kit/critic-review";
