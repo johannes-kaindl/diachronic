@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.125.0",
-  "sha": "c45c2d4",
+  "version": "0.126.0",
+  "sha": "daaf108",
   "vendored": "cli-actions.ts, confirm.ts, critic-editor.ts, folder-hide.ts, folder-suggest.ts, help-setting.ts, hub.ts, main-markdown-view.ts, pick-note.ts, plugin-language.ts, plugin-settings.ts, prompt-text.ts, redline.ts, redline-strings.ts, review-list.ts, segmented-control.ts, setting-body-host.ts, settings_walker.ts, share-export.ts, sidebar-view.ts, version-list.ts",
   "license": "AGPL-3.0-or-later"
 }

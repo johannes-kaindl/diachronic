@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { MarkdownView, type App, type Editor, type TFile } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { diffReplaceSpan } from "../../../kit/replace-span";

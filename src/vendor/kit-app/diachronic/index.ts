@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.125.0, src/apps/diachronic/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/diachronic/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Diachronic als App im Kit (Welle 42): „Änderungen nachverfolgen“ für Markdown — Stände je Notiz, Änderungen als CriticMarkup-Vorschläge, Prüf-Seitenleiste, Versionsbrowser mit Wort-Diff, Zurückschicken und Freigeben, dazu die Befehle am Obsidian-CLI.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountDiachronic`), `styles.css` (`DIACHRONIC_CSS` aus `./styles` und die Kit-Bausteine) und Doku. Kein Export über das Haupt-Barrel; vendort wird `src/apps/diachronic/` nach `src/vendor/kit-app/diachronic/`. */
 import type { Plugin } from "obsidian";
