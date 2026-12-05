@@ -485,8 +485,8 @@ async function s25(cdp: Cdp): Promise<void> {
 
 // ───────────────────────── main ─────────────────────────
 
-function setupVault(): void {
-  const vaultDir = stagingVaultDir(REPO_NAME);
+function setupVault(vaultName: string): void {
+  const vaultDir = stagingVaultDir(vaultName);
   const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID });
   console.log(`Staging-Vault gebaut: ${vaultDir}`);
   for (const l of log) console.log(`  · ${l}`);
@@ -516,9 +516,10 @@ function portAus(args: ReturnType<typeof parseArgs>): number {
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  if (args.has("setup")) { setupVault(); return; }
-  const port = portAus(args);
+  // `--vault <name>`: ein eigener Staging-Vault neben dem Standard (parallele Sessions teilen sich nichts); Setup und Lauf nehmen denselben Namen.
   const vaultFilter = args.value("vault") ?? REPO_NAME;
+  if (args.has("setup")) { setupVault(vaultFilter); return; }
+  const port = portAus(args);
   const fehler: string[] = [];
   const warnungen: string[] = [];
   let cdp: Cdp | null = null;
@@ -533,7 +534,7 @@ async function main(): Promise<void> {
     console.log(`Vault: ${v.name} (${v.basePath})`);
     const herkunft = requireEigenerBuild(join(v.basePath, v.configDir, "plugins", PLUGIN_ID, "main.js"), join(REPO_ROOT, "main.js"), (m) => warnungen.push(m));
     if (herkunft.art === "ungeklaert") throw new Error("Herkunft des Builds im Vault ungeklärt — ein Lauf gegen unbelegten Stand misst möglicherweise fremden Code.");
-    const instanz = await bereiteInstanzVor(c, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: "en" });
+    const instanz = await bereiteInstanzVor(c, { pluginIds: [PLUGIN_ID], nurVault: vaultFilter, sprache: "en" });
     const geladen = (await c.evaluate<{ g: boolean }>(`return { g: Boolean(app.plugins.plugins[${q(PLUGIN_ID)}]) };`)).g;
     if (!geladen) throw new Error(`Plugin ${PLUGIN_ID} lädt nicht (Vault ${v.name}) — ${instanz.hinweis}. Ohne es ist jeder Punkt gegenstandslos.`);
     console.log(`Plugin geladen — ${instanz.hinweis}`);
