@@ -102,7 +102,9 @@ class SnapshotBrowserModal extends Modal {
 
   constructor(app: App, private readonly o: SnapshotBrowserOptions) {
     super(app);
-    this.s = resolveSnapshotBrowserStrings(o.strings);
+    const s = resolveSnapshotBrowserStrings(o.strings);
+    // Nur ansehen: kein Text darf ein Zurückholen versprechen, für das es keinen Knopf gibt.
+    this.s = o.readOnly === true ? { ...s, legend: s.legendReadOnly, missingToday: s.missingTodayReadOnly, tooLarge: s.tooLargeReadOnly } : s;
   }
 
   onOpen(): void {

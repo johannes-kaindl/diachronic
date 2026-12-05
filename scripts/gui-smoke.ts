@@ -490,11 +490,11 @@ const STAENDE_PLUGINS = ".diachronic-view .diachronic-plugin-stands";
 const FENSTER = ".modal-container .modal";
 
 /** Klickt die n-te Zeile des Abschnitts und liest das geöffnete Fenster, dann „Zurück“ zur Liste. */
-async function oeffneFremden(cdp: Cdp, nth: number): Promise<{ titel: string; text: string; knoepfe: number; knoepfeListe: number; zeilenListe: number }> {
+async function oeffneFremden(cdp: Cdp, nth: number): Promise<{ titel: string; text: string; ganz: string; knoepfe: number; knoepfeListe: number; zeilenListe: number }> {
   await klickeKnopf(cdp, `${STAENDE_PLUGINS} .okit-vlist-row`, nth);
   if (!(await warte(cdp, `document.querySelector(${q(`${FENSTER} .okit-snap-text`)})`))) throw new Error(`Zeile ${nth}: kein Stand im Fenster`);
   await sleep(400);
-  const auf = await cdp.evaluate<{ titel: string; text: string; knoepfe: number }>(`const m = document.querySelector(${q(FENSTER)}); return { titel: m.querySelector(".modal-title").textContent, text: m.querySelector(".okit-snap-text").textContent, knoepfe: m.querySelectorAll(".okit-snap-action").length };`);
+  const auf = await cdp.evaluate<{ titel: string; text: string; ganz: string; knoepfe: number }>(`const m = document.querySelector(${q(FENSTER)}); return { titel: m.querySelector(".modal-title").textContent, text: m.querySelector(".okit-snap-text").textContent, ganz: m.textContent, knoepfe: m.querySelectorAll(".okit-snap-action").length };`);
   await klickeKnopf(cdp, `${FENSTER} .okit-snap-back`);
   await warte(cdp, `document.querySelector(${q(`${FENSTER} .okit-vlist-row`)})`);
   const liste = await cdp.evaluate<{ knoepfeListe: number; zeilenListe: number }>(`const m = document.querySelector(${q(FENSTER)}); return { knoepfeListe: m.querySelectorAll(".okit-snap-action").length, zeilenListe: m.querySelectorAll(".okit-vlist-row").length };`);
@@ -550,11 +550,12 @@ async function s28(cdp: Cdp): Promise<void> {
   const zwei = await oeffneFremden(cdp, 1);
   const nachher = await fremd();
   const gleich = JSON.stringify(vorher) === JSON.stringify(nachher);
+  const versprochen = /Restor|Zurückholen/.test(eins.ganz + zwei.ganz); // kein Text verspricht, was kein Knopf kann
   const notizGleich = (await datei(cdp, EXAMPLE)) === notizVorher;
   const eigenerOrdner = await ordnerInhalt(cdp, `.obsidian/plugins/${PLUGIN_ID}/snapshots`);
   record("S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben",
-    abschnitt.zeilen === 2 && abschnitt.gruppen.join("|") === FREMDE.join("|") && eins.text.includes("Stand von svg-studio") && zwei.text.includes("Stand vor dem Lauf") && eins.knoepfe + eins.knoepfeListe + zwei.knoepfe + zwei.knoepfeListe === 0 && eins.zeilenListe === 1 && zwei.zeilenListe === 1 && vorher.length === 3 && gleich && notizGleich && eigenerOrdner.length === 0,
-    `Zeilen ${abschnitt.zeilen} in Gruppen ${abschnitt.gruppen.join("/")} (Stände-Zeilen insgesamt ${abschnitt.eigene}), Titel „${eins.titel}“ / „${zwei.titel}“, Knöpfe zum Zurückholen ${eins.knoepfe}+${eins.knoepfeListe}+${zwei.knoepfe}+${zwei.knoepfeListe}, fremde Dateien ${vorher.length} unverändert ${String(gleich)} (Inhalt und Änderungszeit), Notiz unverändert ${String(notizGleich)}, eigener Kit-Ordner leer ${String(eigenerOrdner.length === 0)}`);
+    abschnitt.zeilen === 2 && abschnitt.gruppen.join("|") === FREMDE.join("|") && eins.text.includes("Stand von svg-studio") && zwei.text.includes("Stand vor dem Lauf") && eins.knoepfe + eins.knoepfeListe + zwei.knoepfe + zwei.knoepfeListe === 0 && eins.zeilenListe === 1 && zwei.zeilenListe === 1 && vorher.length === 3 && !versprochen && gleich && notizGleich && eigenerOrdner.length === 0,
+    `Zeilen ${abschnitt.zeilen} in Gruppen ${abschnitt.gruppen.join("/")} (Stände-Zeilen insgesamt ${abschnitt.eigene}), Titel „${eins.titel}“ / „${zwei.titel}“, Knöpfe zum Zurückholen ${eins.knoepfe}+${eins.knoepfeListe}+${zwei.knoepfe}+${zwei.knoepfeListe}, Text verspricht Zurückholen ${String(versprochen)}, fremde Dateien ${vorher.length} unverändert ${String(gleich)} (Inhalt und Änderungszeit), Notiz unverändert ${String(notizGleich)}, eigener Kit-Ordner leer ${String(eigenerOrdner.length === 0)}`);
 }
 
 // ───────────────────────── main ─────────────────────────

@@ -60,7 +60,6 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
   if (!loaded.ok) { box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("plugins.failed", loaded.why) }); return; }
   if (unreadable > 0) box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("plugins.unreadable", unreadable) });
   if (rows.length === 0) return;
-  box.createDiv({ cls: "diachronic-stands-hint", text: t("plugins.hint") });
   const items: VersionListItem[] = rows.map((r) => ({ label: deps.when(new Date(r.time).toISOString()), meta: r.meta, group: pluginName(deps.app, r.pluginId) }));
   buildVersionList(box, {
     mode: "action", minItems: 1, heading: t("plugins.heading"), items,
@@ -75,4 +74,6 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
       });
     },
   });
+  // Unter der Liste, damit die Überschrift den Abschnitt eröffnet.
+  box.createDiv({ cls: "diachronic-stands-hint", text: t("plugins.hint") });
 }

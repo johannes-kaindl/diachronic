@@ -4,7 +4,7 @@
   "sha": "42a113b",
   "vendored": "bytes-equal.ts, cli-contract.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, ensure-dir.ts, error-message.ts, fnv1a.ts, fold-case.ts, folder-scope.ts, format-bytes.ts, i18n.ts, is-record.ts, marker-zone.ts, rel-path.ts, replace-span.ts, rotation.ts, run-exclusive.ts, run-manifest.ts, safe-markdown.ts, settings.ts, sha256.ts, text-anchor.ts, text-window.ts, version-chain.ts, word-diff.ts",
   "obsidian_kit_version": "0.130.0",
-  "obsidian_kit_sha": "ddf6dce",
+  "obsidian_kit_sha": "216e80d",
   "obsidian_kit_vendored": "block-writer.ts, folder-hide.ts, frontmatter.ts, frontmatter-patch.ts, note-edit.ts, plugin-id.ts, vault-path.ts, vault-write-guard.ts",
   "license": "AGPL-3.0-or-later"
 }

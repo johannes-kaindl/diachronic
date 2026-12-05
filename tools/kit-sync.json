@@ -1,6 +1,6 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "ddf6dce9" },
+    "obsidian-kit": { "ref": "216e80df" },
     "code-kit": { "ref": "0.108.0" }
   },
   "targets": [
