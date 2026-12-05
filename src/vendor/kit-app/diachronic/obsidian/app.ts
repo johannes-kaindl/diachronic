@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -7,7 +7,7 @@ import "../strings";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
 import { splitDoc, zoneSummary, ZONE_MARKERS } from "../core/meta-zone";
-import { authorSlotOf } from "../core/review-vm";
+import { authorSlotOf } from "../core/review";
 import { DEFAULT_SETTINGS, loadSettings, type DiachronicSettings } from "../core/settings";
 import { offerExclusion } from "./exclusion";
 import { createStandStore, type StandStore } from "./stand-store";
@@ -72,6 +72,7 @@ export class DiachronicApp {
     this.stands = openStore((_path, error) => { new Notice(t("notice.commitNoteFailed", errorMessage(error))); });
     this.deps = {
       app: this.app,
+      pluginId: plugin.manifest.id,
       settings: () => this.settings,
       stands: this.stands,
       now: () => new Date(),

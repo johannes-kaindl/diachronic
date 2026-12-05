@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice } from "obsidian";
 import type { StoredStand } from "../../../kit/version-chain";
 import { reconstruct } from "../../../kit/version-chain";
@@ -12,6 +12,7 @@ import { t } from "../../../kit/i18n";
 import { readDocMeta } from "../core/doc-meta";
 import { standInfo } from "../core/stand-plan";
 import { authorOrNotice, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
+import { drawPluginStands, loadPluginStands } from "./plugin-stands";
 import { writeDoc } from "./editor-io";
 
 /** Der lesbare Text eines Standes für den Vergleich: ohne Frontmatter und Metadaten-Block, Vorschläge als angenommen gelesen, ohne Kommentare. Ein Block, der sich nicht lesen lässt, fällt auf den ganzen Text zurück (vergleichen schadet nie). */
@@ -69,10 +70,22 @@ export class StandsPanel implements HubPanel<"stands"> {
     this.root.createDiv({ cls: "diachronic-empty pane-empty", text });
   }
 
+  /** Erst die eigenen Stände der Notiz, darunter, was Plugins vor ihren Änderungen an der Datei gesichert haben (`plugin-stands`, nur lesend). */
   async refresh(): Promise<void> {
     const token = ++this.seq;
     if (!this.root) return;
     const doc = this.deps.doc();
+    // Ohne Markdown-Notiz zählt die aktive Datei: Plugins sichern auch andere Dateien (etwa SVG).
+    const path = doc?.file.path ?? this.deps.app.workspace.getActiveFile()?.path ?? null;
+    const plugins = path === null ? null : await loadPluginStands(this.deps, path);
+    if (token !== this.seq) return;
+    await this.own(token, doc);
+    if (token !== this.seq || !this.root || path === null || plugins === null) return;
+    drawPluginStands(this.root, this.deps, path, plugins, () => { void this.refresh(); });
+  }
+
+  private async own(token: number, doc: ReturnType<CommandDeps["doc"]>): Promise<void> {
+    if (!this.root) return;
     if (!doc) { this.empty(t("review.noNote")); return; }
     const text = await readText(this.deps, doc);
     const meta = readDocMeta(text);

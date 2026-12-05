@@ -1,27 +1,27 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "0.127.0" },
-    "code-kit": { "ref": "0.106.0" }
+    "obsidian-kit": { "ref": "ddf6dce9" },
+    "code-kit": { "ref": "0.108.0" }
   },
   "targets": [
     {
       "dir": "src/vendor/kit",
       "source": "code-kit",
       "from": "src/ts/pure",
-      "modules": ["ensure-dir", "error-message", "i18n", "settings", "marker-zone", "sha256", "diff", "replace-span", "word-diff", "critic-markup", "critic-compare", "run-exclusive", "version-chain", "text-anchor", "clip-context", "rel-path", "folder-scope", "fold-case", "code-spans", "text-window", "is-record", "cli-contract"]
+      "modules": ["bytes-equal", "cli-contract", "clip-context", "code-spans", "critic-compare", "critic-markup", "critic-proposal", "critic-review", "ensure-dir", "error-message", "fnv1a", "fold-case", "folder-scope", "format-bytes", "i18n", "is-record", "marker-zone", "rel-path", "replace-span", "rotation", "run-exclusive", "run-manifest", "safe-markdown", "settings", "sha256", "text-anchor", "text-window", "version-chain", "word-diff"]
     },
     {
       "dir": "src/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/pure",
-      "modules": ["frontmatter", "frontmatter-patch", "folder-hide", "plugin-id"],
+      "modules": ["block-writer", "folder-hide", "frontmatter", "frontmatter-patch", "note-edit", "plugin-id", "vault-path", "vault-write-guard"],
       "rewrite": [["../vendor/code-kit/pure/", "./"], ["../pure/", "./"]]
     },
     {
       "dir": "src/vendor/kit-obsidian",
       "source": "obsidian-kit",
       "from": "src/obsidian",
-      "modules": ["cli-actions", "confirm", "critic-editor", "folder-hide", "folder-suggest", "help-setting", "hub", "main-markdown-view", "pick-note", "plugin-language", "plugin-settings", "prompt-text", "redline", "redline-strings", "review-list", "segmented-control", "setting-body-host", "settings_walker", "share-export", "sidebar-view", "version-list"],
+      "modules": ["cli-actions", "confirm", "critic-editor", "critic-review-panel", "critic-review-strings", "file-snapshot", "folder-hide", "folder-suggest", "help-setting", "hub", "main-markdown-view", "path-reservation", "pick-note", "plugin-language", "plugin-settings", "prompt-text", "redline", "redline-strings", "review-list", "run-restore-modal", "run-snapshot", "segmented-control", "setting-body-host", "settings_walker", "share-export", "sidebar-view", "snapshot-across", "snapshot-browser", "snapshot-strings", "version-list", "write-ports"],
       "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"], ["../vendor/code-kit/web/", "../kit/"]]
     },
     {
@@ -35,14 +35,14 @@
       "dir": "src/vendor/kit-app/diachronic/core",
       "source": "obsidian-kit",
       "from": "src/apps/diachronic/core",
-      "modules": ["commit-note", "doc-meta", "exchange", "marking", "meta-zone", "release", "review", "review-vm", "settings", "stand-file", "stand-plan", "types"],
+      "modules": ["commit-note", "doc-meta", "exchange", "marking", "meta-zone", "release", "review", "settings", "stand-file", "stand-plan", "types"],
       "rewrite": [["../../../obsidian/", "../../../kit-obsidian/"], ["../../../pure/", "../../../kit/"], ["../../../vendor/code-kit/pure/", "../../../kit/"], ["../../../vendor/code-kit/web/", "../../../kit/"]]
     },
     {
       "dir": "src/vendor/kit-app/diachronic/obsidian",
       "source": "obsidian-kit",
       "from": "src/apps/diachronic/obsidian",
-      "modules": ["app", "cli", "commands", "diff-modal", "editor-io", "exchange-io", "exclusion", "review-panel", "settings", "stand-store", "stands-panel", "view"],
+      "modules": ["app", "cli", "commands", "diff-modal", "editor-io", "exchange-io", "exclusion", "plugin-stands", "review-panel", "settings", "stand-store", "stands-panel", "view"],
       "rewrite": [["../../../obsidian/", "../../../kit-obsidian/"], ["../../../pure/", "../../../kit/"], ["../../../vendor/code-kit/pure/", "../../../kit/"], ["../../../vendor/code-kit/web/", "../../../kit/"]]
     },
     {

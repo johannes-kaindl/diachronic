@@ -9,9 +9,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCES = [
   ["src/vendor/kit-obsidian/critic-editor.ts", "CRITIC_EDITOR_CSS"],
+  ["src/vendor/kit-obsidian/critic-review-panel.ts", "CRITIC_REVIEW_CSS"],
   ["src/vendor/kit-obsidian/hub.ts", "HUB_CSS"],
   ["src/vendor/kit-obsidian/redline.ts", "REDLINE_CSS"],
   ["src/vendor/kit-obsidian/review-list.ts", "REVIEW_LIST_CSS"],
+  ["src/vendor/kit-obsidian/snapshot-browser.ts", "SNAPSHOT_BROWSER_CSS"],
   ["src/vendor/kit-obsidian/version-list.ts", "VERSION_LIST_CSS"],
   ["src/vendor/kit-app/diachronic/styles.ts", "DIACHRONIC_CSS"],
   ["src/vendor/kit-obsidian/prompt-text.ts", "PROMPT_TEXT_CSS"],

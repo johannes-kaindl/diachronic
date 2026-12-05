@@ -1,16 +1,16 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, startDocument, type MarkResult } from "../core/marking";
 import { prepareRelease } from "../core/release";
-import { addComment, decide, readReview } from "../core/review";
+import { diachronicReview } from "../core/review";
 import { splitDoc } from "../core/meta-zone";
 import { findStand } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
 import type { DiachronicSettings } from "../core/settings";
 import { reconstruct } from "../../../kit/version-chain";
 import { t } from "../../../kit/i18n";
-import { writeDoc, type ActiveDoc } from "./editor-io";
+import { readDoc, writeDoc, type ActiveDoc } from "./editor-io";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
 import type { StandInput, StandStore } from "./stand-store";
@@ -22,6 +22,8 @@ export interface DiffView { title: string; segments: RedlineSegment[]; labels: {
 /** Alles, was ein Befehl oder eine Ansicht braucht — einschließlich der Dialoge, damit Tests sie ersetzen können. */
 export interface CommandDeps {
   app: App;
+  /** `manifest.id`: unter ihr liegen die Kit-Stände, die vor einem Schreiben ohne Editor entstehen. */
+  pluginId: string;
   settings: () => DiachronicSettings;
   stands: StandStore;
   now: () => Date;
@@ -64,7 +66,7 @@ export function reportStandProblems(stands: StandStore): void {
 }
 
 export async function readText(deps: CommandDeps, doc: ActiveDoc): Promise<string> {
-  return doc.editor ? doc.editor.getValue() : deps.app.vault.read(doc.file);
+  return readDoc(deps.app, doc);
 }
 
 export type Incoming =
@@ -188,13 +190,13 @@ export async function decideNext(deps: CommandDeps, doc: ActiveDoc, decision: "a
   const cursor = doc.editor ? doc.editor.posToOffset(doc.editor.getCursor("to")) : 0;
   let found = false;
   const out = await writeDoc(deps.app, doc, (text) => {
-    const model = readReview(text);
+    const model = diachronicReview.readReview(text);
     if ("error" in model) return { ok: false, reason: model.error };
     const next = model.marks.find((m) => model.bodyStart + m.mark.end > cursor) ?? model.marks[0];
     if (!next || !next.entryId) return { ok: false, reason: "nothing-to-decide" };
     found = true;
     const body = text.slice(model.bodyStart);
-    const r = decide(text, next.entryId, body.slice(next.mark.start, next.mark.end), decision);
+    const r = diachronicReview.decide(text, next.entryId, body.slice(next.mark.start, next.mark.end), decision);
     return r.ok ? r : { ok: false, reason: r.reason };
   });
   if (!out.ok) new Notice(out.reason === "nothing-to-decide" && !found ? t("notice.noChanges") : refusal(out.reason));
@@ -213,7 +215,7 @@ export async function commentSelection(deps: CommandDeps, doc: ActiveDoc): Promi
   const body = await deps.ui.askComment({ title: t("comment.title"), placeholder: t("comment.placeholder"), send: t("comment.send"), cancel: t("comment.cancel") });
   if (body === null) return;
   const out = await writeDoc(deps.app, doc, (text) => {
-    const r = addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
+    const r = diachronicReview.addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
     return r.ok ? r : { ok: false, reason: r.reason };
   });
   if (!out.ok) new Notice(refusal(out.reason));

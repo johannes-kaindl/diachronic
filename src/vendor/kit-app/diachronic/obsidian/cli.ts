@@ -1,12 +1,11 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
 import type { TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
-import { readReview } from "../core/review";
-import { authorSlotOf, toReviewItems } from "../core/review-vm";
+import { authorSlotOf, diachronicReview } from "../core/review";
 import type { DiachronicSettings } from "../core/settings";
 import { standInfo } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
@@ -88,9 +87,9 @@ async function listChanges(deps: CommandDeps, call: CliCall): Promise<CliOutcome
   const limit = cliNumberParam(call.values, "limit", LIMIT);
   const { file, text, meta } = await readNote(deps, call);
   if (!meta) throw notTracked(file.path);
-  const model = readReview(text);
+  const model = diachronicReview.readReview(text);
   if ("error" in model) throw unreadableBlock(file.path, model.error);
-  const items = toReviewItems(model, text, {
+  const items = diachronicReview.toReviewCards(model, text, {
     radius: RADIUS, when: (iso) => iso, colorByAuthor: false, slotOf: (a) => authorSlotOf(a, meta), unknownAuthor: "Unknown",
   }).filter(isItem);
   const changes = items.filter((i) => i.kind === "change" && i.stale !== true).length;

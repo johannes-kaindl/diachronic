@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/core/doc-meta.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/core/doc-meta.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseFrontmatter } from "../../../kit/frontmatter";
 import { isValidPluginId } from "../../../kit/plugin-id";
 import { patchFrontmatter, type FrontmatterPatchResult } from "../../../kit/frontmatter-patch";

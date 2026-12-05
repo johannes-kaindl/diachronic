@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die eigenen Regeln von Diachronic (Leerzustand, Stände-Leiste, Karten-Fokus, Diff-Fenster; Welle 42, gehoben aus diachronic@0.4.0 `styles.css`; nur Theme-Variablen, UI-STANDARD §3). Das Kit injiziert kein CSS:
  *  das Plugin erzeugt seine `styles.css` aus dieser Konstante und den `*_CSS`-Konstanten der vendorten Bausteine. Reines Literal. */
 export const DIACHRONIC_CSS = `/* Diachronic — Leerzustand, Stände-Leiste, Karten-Fokus und Diff-Fenster. */
@@ -7,6 +7,7 @@ export const DIACHRONIC_CSS = `/* Diachronic — Leerzustand, Stände-Leiste, Ka
 .diachronic-stands-hint.mod-warning { color: var(--text-warning); }
 .diachronic-stands-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); padding: var(--size-4-3) 0; }
 .diachronic-stands-selected { width: 100%; color: var(--text-muted); font-size: var(--font-ui-small); }
+.diachronic-plugin-stands { border-top: var(--border-width) solid var(--background-modifier-border); margin-top: var(--size-4-4); padding-top: var(--size-4-2); }
 .diachronic-review .okit-review-card.is-focused { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .modal.diachronic-diff { width: min(92vw, 760px); }
 .diachronic-diff .diachronic-diff-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--line-height-normal); }

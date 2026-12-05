@@ -1,4 +1,4 @@
-// vendored from code-kit@0.106.0, src/ts/pure/critic-compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.108.0, src/ts/pure/critic-compare.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Compare a text against its base and write the differences into the base as CriticMarkup — `markChanges(base, current)`.
  *
  *  Origin: born here for Diachronic (a Markdown review plugin), no ancestor in any repo (measured 2026-10-18 and again 2026-10-21).
@@ -24,6 +24,8 @@
  *     catches a stray `{++` of the user that would pair with the closer of a mark added behind it. Otherwise: `roundtrip`, `at` the
  *     first added mark that did not survive (0 if there is none). The probe is exported as {@link verifyMarked}.
  *
+ *  {@link markSpan} writes the same marks for a replacement of one span (a selection) into the whole note.
+ *
  *  `base` and `current` are note bodies — no frontmatter, no plugin zone; both may hold CriticMarkup. A change is read in the order of
  *  the rules above, each rule over all changes before the next one. Pure: no I/O, no clock. */
 
@@ -46,6 +48,8 @@ interface Prepared {
   marks: CriticMark[];
   fenced: Span[];
   rows: Span[];
+  /** Inline code, wikilinks, links and images. */
+  units: Span[];
 }
 
 const LINK_RE = /!?\[\[[^\]\n]*\]\]|!?\[[^\]\n]*\]\([^)\n]*\)/g;
@@ -64,11 +68,12 @@ function segmentTokens(text: string, from: number, to: number, out: WordToken[])
 function prepare(text: string): Prepared {
   const parsed = parseCritic(text, { skipFrontmatter: false });
   const { fenced, inline } = codeSpans(text);
-  const cands: Span[] = [...parsed.marks.map((m): Span => [m.start, m.end]), ...inline];
+  const units: Span[] = [...inline];
   for (const m of text.matchAll(LINK_RE)) {
     const s: Span = [m.index, m.index + m[0].length];
-    if (!fenced.some((f) => overlaps(f, s))) cands.push(s);
+    if (!fenced.some((f) => overlaps(f, s))) units.push(s);
   }
+  const cands: Span[] = [...parsed.marks.map((m): Span => [m.start, m.end]), ...units];
   // earliest first, the longer one on a tie; a candidate that overlaps one already taken is dropped (a link inside a mark is part of it)
   cands.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
   const tokens: WordToken[] = [];
@@ -89,7 +94,7 @@ function prepare(text: string): Prepared {
     if (text.charAt(ls) === "|") rows.push([ls, le]);
     ls = le + 1;
   }
-  return { tokens, marks: parsed.marks, fenced, rows };
+  return { tokens, marks: parsed.marks, fenced, rows, units };
 }
 
 function rowHit(rows: readonly Span[], a: number, b: number, changeText: string): boolean {
@@ -109,10 +114,8 @@ export function verifyMarked(base: string, current: string, text: string, added:
 
 function refuse(reason: MarkChangesRefusal, at: number): MarkChangesResult { return { ok: false, reason, at }; }
 
-export function markChanges(base: string, current: string, opts: MarkChangesOptions = {}): MarkChangesResult {
-  const p = prepare(base);
-  const q = prepare(current);
-  const { changes, exact } = diffTokens(p.tokens, q.tokens, opts);
+/** The rules 1 and 3 to 6 over `changes` (offsets in `base` and `current`), then the result. */
+function writeMarks(base: string, current: string, p: Prepared, q: Prepared, changes: readonly WordChange[], exact: boolean): MarkChangesResult {
   if (changes.length === 0) return { ok: true, text: base, added: [], exact };
 
   const eachChange = (test: (c: WordChange) => number | null): number | null => {
@@ -174,4 +177,35 @@ export function markChanges(base: string, current: string, opts: MarkChangesOpti
   if (fault !== null) return refuse("roundtrip", fault);
 
   return { ok: true, text, added, exact };
+}
+
+export function markChanges(base: string, current: string, opts: MarkChangesOptions = {}): MarkChangesResult {
+  const p = prepare(base);
+  const q = prepare(current);
+  const { changes, exact } = diffTokens(p.tokens, q.tokens, opts);
+  return writeMarks(base, current, p, q, changes, exact);
+}
+
+/** {@link markSpan} refuses everything {@link markChanges} does, plus `cuts-unit`: an end of the span lies strictly inside inline code, a wikilink, a link or an image. */
+export type MarkSpanRefusal = MarkChangesRefusal | "cuts-unit";
+export type MarkSpanResult =
+  | { ok: true; text: string; added: CriticMark[]; exact: boolean }
+  | { ok: false; reason: MarkSpanRefusal; at: number };
+
+/** Like {@link markChanges} for a replacement of `base[from, to)` by `replacement`, written into the whole of `base`: the words are compared inside the span only, so no mark
+ *  lands outside it (a comparison of the whole texts may move an equal word across the edge), while code blocks, table rows, existing marks and the round trip are judged on
+ *  the whole note. The result is the whole `base` with the marks; accepting them gives `base` with the span replaced, rejecting them gives `base`. `at` is an offset in the
+ *  resulting current text, as for {@link markChanges}. A span outside the text is a `RangeError`. */
+export function markSpan(base: string, from: number, to: number, replacement: string, opts: MarkChangesOptions = {}): MarkSpanResult {
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < from || to > base.length) throw new RangeError("markSpan: the span lies outside the text");
+  const p = prepare(base);
+  const cuts = (s: Span): boolean => (s[0] < from && from < s[1]) || (s[0] < to && to < s[1]);
+  if (p.marks.some((m) => cuts([m.start, m.end]))) return { ok: false, reason: "inside-existing-mark", at: from };
+  if (p.fenced.some(cuts)) return { ok: false, reason: "code-block", at: from };
+  if (p.units.some(cuts)) return { ok: false, reason: "cuts-unit", at: from };
+  const current = base.slice(0, from) + replacement + base.slice(to);
+  const q = prepare(current);
+  const { changes, exact } = diffTokens(prepare(base.slice(from, to)).tokens, prepare(replacement).tokens, opts);
+  const shifted = changes.map((c): WordChange => ({ oldStart: c.oldStart + from, oldEnd: c.oldEnd + from, newStart: c.newStart + from, newEnd: c.newEnd + from }));
+  return writeMarks(base, current, p, q, shifted, exact);
 }

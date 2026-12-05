@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/obsidian/critic-editor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/obsidian/critic-editor.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * CriticMarkup im Editor dekorieren: die Marken `{++neu++}`, `{--alt--}`, `{~~alt~>neu~~}`, `{==Abschnitt==}` und `{>>Kommentar<<}` bekommen in
  * Live Preview Klassen (Einfügung unterstrichen, Löschung durchgestrichen, Kommentar gedämpft, Begrenzer blass). Das **erste CodeMirror-6-Modul
@@ -23,7 +23,8 @@
  * - **Ein `StateField`** hält die Marken und ihre `DecorationSet`. Es wird bei **jeder Dokumentänderung aus `parseCritic` neu berechnet**, nicht
  *   mitgeschoben: Tippt jemand ein fehlendes `}` dazu, entsteht die Dekoration, löscht jemand es, verschwindet sie. Eine Verschiebung
  *   (Text davor) ändert nur die Stellen, nicht das Ergebnis. Die Rechnung ist linear im Text (`parseCritic`).
- * - **Klassen:** Einfügungsinhalt `okit-critic-ins`; Löschungsinhalt `okit-critic-del`; Ersetzung: alt `okit-critic-del`, neu `okit-critic-ins`;
+ * - **Klassen:** Einfügungsinhalt `okit-critic-ins`; Löschungsinhalt `okit-critic-del`; Ersetzung: alt `okit-critic-del`, neu `okit-critic-ins`, Trenner und neu in einer Hülle `okit-critic-sub-new`
+ *   (Live Preview legt sonst Obsidians `~~`-Durchstreichung auch über den neuen Text; gemessen an Obsidian 1.15.1);
  *   hervorgehobener Abschnitt `okit-critic-hl`; Kommentarinhalt `okit-critic-comment`; die Begrenzer (`{++`, `++}`, `~>` …) `okit-critic-delim`.
  * - **Keine Null-Längen-Marken** (CM6 weist sie ab; neurovim `diffHighlight.ts` überspringt leere Zeilen aus demselben Grund): ein leerer Inhalt
  *   (`{++++}`) hat keine Inhalts-, nur Begrenzer-Dekoration. **Ein ungeschlossener Öffner** (`parseCritic` meldet ihn in `unclosed`) wird nicht dekoriert.
@@ -52,6 +53,12 @@
  * - **Der Inhalt der Zeile ist `summary(block)`**, eine reine Funktion des Consumers (er kennt das Format); sie kommt per `textContent` ins DOM.
  *   `label` ist Name und Tooltip für „Aufklappen“, vom Consumer übersetzt.
  * - Die Faltung ist nur Anzeige; das Dokument ändert sie nie.
+ *
+ * ## Warnung beim Tippen (Welle 42, K-C, Option `onTypingWithOpenChanges`)
+ *
+ * Wer in eine Notiz mit offener Prüfung tippt, schreibt Text ohne Marke: er steht weder als Einfügung da noch geht er mit „Alle ablehnen“ zurück. Die Erweiterung meldet das **einmal**: bei der ersten
+ * Eingabe (`input`, `delete`, `move` als Nutzer-Ereignis, also nicht die Entscheidungen des Kits und nicht Rückgängig) in ein Dokument, das schon offene Einfügungen, Löschungen oder Ersetzungen hat.
+ * Hat das Dokument keine mehr, ist sie wieder scharf. Was geschieht, sagt der Aufrufer (etwa ein `Notice`); das Dokument ändert sie nie.
  *
  * ## Vorbilder (gelesen, nicht kopiert)
  *
@@ -94,6 +101,8 @@ export interface CriticEditorOptions {
    *  Live Preview durch** (`(state) => state.field(editorLivePreviewField)`): im Quelltext-Modus will man den Block sehen und ändern. Ein
    *  Moduswechsel braucht seit 0.66.2 keinen `criticRefresh` mehr. Wirft die Funktion, gilt „aus“. */
   foldActive?: (state: EditorState) => boolean;
+  /** Einmal je offener Prüfung beim ersten Tippen in ein Dokument mit offenen Änderungsmarken (s. Dateikopf, „Warnung beim Tippen“). */
+  onTypingWithOpenChanges?: () => void;
 }
 
 /** Zwingt das Feld zur Neuberechnung ohne Dokumentänderung (etwa nach dem Umschalten von „Farbe je Autor“). */
@@ -103,7 +112,7 @@ const AUTHOR_SLOTS = 6;
 
 const optionsFacet = Facet.define<CriticEditorOptions, CriticEditorOptions>({ combine: (all) => all[0] ?? {} });
 
-interface CriticState { marks: CriticMark[]; deco: DecorationSet }
+interface CriticState { marks: CriticMark[]; deco: DecorationSet; outer: DecorationSet }
 
 function build(state: EditorState): CriticState {
   const text = state.doc.toString();
@@ -111,6 +120,7 @@ function build(state: EditorState): CriticState {
   const opts = state.facet(optionsFacet);
   const byAuthor = opts.colorByAuthor?.() === true;
   const ranges: Array<Range<Decoration>> = [];
+  const outer: Array<Range<Decoration>> = [];
   const add = (from: number, to: number, cls: string, mark?: CriticMark): void => {
     if (to <= from) return;
     const slot = byAuthor && mark !== undefined && (cls === "okit-critic-ins" || cls === "okit-critic-del") ? opts.authorSlot?.(mark) : undefined;
@@ -132,12 +142,15 @@ function build(state: EditorState): CriticState {
         add(mark.contentStart, sep, "okit-critic-del", mark);
         add(sep, sep + 2, "okit-critic-delim");
         add(sep + 2, mark.contentEnd, "okit-critic-ins", mark);
+        // Live Preview liest `~~alt~>neu~~` als Durchstreichung und legt sie AUSSEN um alt und neu; eine geerbte Linie lässt sich innen nicht aufheben. Die Hülle ab dem Trenner `~>` liegt noch
+        // darüber (`outerDecorations`), teilt Obsidians Span dort und gibt der CSS-Regel einen Vorfahren, ohne `:has()` (Store-Warnung).
+        outer.push(Decoration.mark({ class: "okit-critic-sub-new" }).range(sep, mark.contentEnd));
         break;
       }
     }
     add(mark.contentEnd, mark.end, "okit-critic-delim");
   }
-  return { marks, deco: Decoration.set(ranges, true) };
+  return { marks, deco: Decoration.set(ranges, true), outer: Decoration.set(outer, true) };
 }
 
 /** Die Zeile, die einen gefalteten Block ersetzt. Ein Klick oder Enter/Leertaste setzt den Cursor an den Anfang des Blocks — der berührt ihn
@@ -234,7 +247,7 @@ const criticField = StateField.define<CriticState>({
     if (tr.docChanged || tr.effects.some((e) => e.is(criticRefresh))) return build(tr.state);
     return value;
   },
-  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
+  provide: (f) => [EditorView.decorations.from(f, (v) => v.deco), EditorView.outerDecorations.from(f, (v) => v.outer)],
 });
 
 /** Die Marke, in der die Position liegt (halboffen: `start ≤ pos < end`), sonst `null`. */
@@ -253,10 +266,30 @@ export function criticClickHandler(onMarkClick: (mark: CriticMark) => void): (ev
   };
 }
 
+const hasOpenChanges = (marks: readonly CriticMark[]): boolean => marks.some((m) => m.kind === "insertion" || m.kind === "deletion" || m.kind === "substitution");
+
+/** `true`, sobald in dieser offenen Prüfung schon gewarnt wurde. Liest die Marken VOR der Eingabe: wer die letzte Marke selbst zertippt, wird auch gewarnt. */
+const typedField = StateField.define<boolean>({
+  create: () => false,
+  update(warned, tr) {
+    if (!tr.docChanged) return warned;
+    const typed = tr.isUserEvent("input") || tr.isUserEvent("delete") || tr.isUserEvent("move");
+    if (typed && hasOpenChanges(tr.startState.field(criticField).marks)) return true;
+    return warned && hasOpenChanges(tr.state.field(criticField).marks);
+  },
+});
+
+/** Ob schon gewarnt wurde (für Tests; ohne die Option immer `false`). */
+export function criticTypingWarned(state: EditorState): boolean {
+  return state.field(typedField, false) ?? false;
+}
+
 /** Die Erweiterung für den Editor eines Plugins (`registerEditorExtension`). Ohne `onMarkClick` registriert sie keinen Klick-Handler. */
 export function criticEditorExtension(opts: CriticEditorOptions = {}): Extension {
   const parts: Extension[] = [optionsFacet.of(opts), criticField];
   if (opts.foldZones !== undefined && opts.foldZones.length > 0) parts.push(foldField);
+  const onTyping = opts.onTypingWithOpenChanges;
+  if (onTyping) parts.push(typedField, EditorView.updateListener.of((u) => { if (criticTypingWarned(u.state) && !criticTypingWarned(u.startState)) onTyping(); }));
   if (opts.onMarkClick) parts.push(EditorView.domEventHandlers({ click: criticClickHandler(opts.onMarkClick) }));
   return parts;
 }
@@ -282,6 +315,11 @@ export const CRITIC_EDITOR_CSS = `
 .okit-critic-del {
   text-decoration: line-through;
   color: var(--color-orange);
+}
+
+/* Obsidians eigene Durchstreichung über der Ersetzung (aus den Tilden) gilt ab dem Trenner nicht: durchgestrichen ist nur der alte Text, die Unterstreichung der Einfügung bleibt. */
+.cm-content .okit-critic-sub-new span.cm-strikethrough {
+  text-decoration: none;
 }
 
 .okit-critic-hl {

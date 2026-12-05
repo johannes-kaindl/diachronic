@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/core/release.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/core/release.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { stripComments } from "../../../kit/critic-markup";
 import { writeDocMeta } from "./doc-meta";
 import { joinDoc, splitDoc } from "./meta-zone";
-import { readReview } from "./review";
+import { diachronicReview } from "./review";
 import type { DocMeta } from "./types";
 
 export type PrepareRelease =
@@ -22,7 +22,7 @@ function nextVersion(version: string | null): string {
  * Gedächtnis). Die Stände schreibt der Aufrufer: vorher der jetzige Text, danach die freigegebene Fassung als Stand „vN“.
  */
 export function prepareRelease(text: string, meta: DocMeta): PrepareRelease {
-  const model = readReview(text);
+  const model = diachronicReview.readReview(text);
   if ("error" in model) return { ok: false, reason: model.error, open: 0 };
   if (model.marks.length > 0) return { ok: false, reason: "open-changes", open: model.marks.length };
   const split = splitDoc(text);

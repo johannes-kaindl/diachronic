@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.127.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.130.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -156,6 +156,14 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "stands.compareOther": "Compare with another stand…",
   "stands.restore": "Restore",
   "stands.broken.missing": "The stand {0} is missing.",
+  "plugins.heading": "Saved by plugins before a change",
+  "plugins.hint": "Copies on this device. Those of other plugins can only be viewed here.",
+  "plugins.version": "Version",
+  "plugins.runOne": "Run, 1 file",
+  "plugins.runMany": "Run, {0} files",
+  "plugins.title": "Versions saved by {0}",
+  "plugins.unreadable": "{0} saved entries could not be read and are left as they are.",
+  "plugins.failed": "The plugin folders could not be read: {0}",
   "stands.broken.hash-mismatch": "The stand {0} is damaged (checksum differs).",
   "stands.broken.broken-chain": "The chain of stands is broken at {0}.",
   "stand.beforeRestore": "Before restore",
@@ -320,6 +328,14 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "stands.compareCurrent": "Mit aktuellem Text vergleichen",
   "stands.compareOther": "Mit anderem Stand vergleichen …",
   "stands.restore": "Wiederherstellen",
+  "plugins.heading": "Von Plugins vor Änderungen gesichert",
+  "plugins.hint": "Kopien auf diesem Gerät. Die anderer Plugins lassen sich hier nur ansehen.",
+  "plugins.version": "Stand",
+  "plugins.runOne": "Lauf, 1 Datei",
+  "plugins.runMany": "Lauf, {0} Dateien",
+  "plugins.title": "Stände von {0}",
+  "plugins.unreadable": "{0} gesicherte Einträge ließen sich nicht lesen und bleiben, wie sie sind.",
+  "plugins.failed": "Die Plugin-Ordner ließen sich nicht lesen: {0}",
   "stands.broken.missing": "Der Stand {0} fehlt.",
   "stands.broken.hash-mismatch": "Der Stand {0} ist beschädigt (Prüfsumme weicht ab).",
   "stands.broken.broken-chain": "Die Kette der Stände ist bei {0} unterbrochen.",

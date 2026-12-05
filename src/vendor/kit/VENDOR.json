@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.106.0",
-  "sha": "2398781",
-  "vendored": "ensure-dir.ts, error-message.ts, i18n.ts, settings.ts, marker-zone.ts, sha256.ts, diff.ts, replace-span.ts, word-diff.ts, critic-markup.ts, critic-compare.ts, run-exclusive.ts, version-chain.ts, text-anchor.ts, clip-context.ts, rel-path.ts, folder-scope.ts, fold-case.ts, code-spans.ts, text-window.ts, is-record.ts, cli-contract.ts",
-  "obsidian_kit_version": "0.127.0",
-  "obsidian_kit_sha": "4984490",
-  "obsidian_kit_vendored": "frontmatter.ts, frontmatter-patch.ts, folder-hide.ts, plugin-id.ts",
+  "version": "0.108.0",
+  "sha": "42a113b",
+  "vendored": "bytes-equal.ts, cli-contract.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, ensure-dir.ts, error-message.ts, fnv1a.ts, fold-case.ts, folder-scope.ts, format-bytes.ts, i18n.ts, is-record.ts, marker-zone.ts, rel-path.ts, replace-span.ts, rotation.ts, run-exclusive.ts, run-manifest.ts, safe-markdown.ts, settings.ts, sha256.ts, text-anchor.ts, text-window.ts, version-chain.ts, word-diff.ts",
+  "obsidian_kit_version": "0.130.0",
+  "obsidian_kit_sha": "ddf6dce",
+  "obsidian_kit_vendored": "block-writer.ts, folder-hide.ts, frontmatter.ts, frontmatter-patch.ts, note-edit.ts, plugin-id.ts, vault-path.ts, vault-write-guard.ts",
   "license": "AGPL-3.0-or-later"
 }

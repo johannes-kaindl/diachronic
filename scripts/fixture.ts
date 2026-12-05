@@ -15,7 +15,7 @@ import { readDocMeta } from "../src/vendor/kit-app/diachronic/core/doc-meta.js";
 import { prepareSend } from "../src/vendor/kit-app/diachronic/core/exchange.js";
 import { markRound, startDocument } from "../src/vendor/kit-app/diachronic/core/marking.js";
 import { splitDoc } from "../src/vendor/kit-app/diachronic/core/meta-zone.js";
-import { addComment, reply } from "../src/vendor/kit-app/diachronic/core/review.js";
+import { diachronicReview } from "../src/vendor/kit-app/diachronic/core/review.js";
 import { renderStandFile } from "../src/vendor/kit-app/diachronic/core/stand-file.js";
 import { standId } from "../src/vendor/kit-app/diachronic/core/stand-plan.js";
 import { STAND_EXT } from "../src/vendor/kit-app/diachronic/core/types.js";
@@ -60,7 +60,7 @@ const edited = started.replace(baseBody.parts.body, applyLetterEdits(baseBody.pa
 const marked = markRound({ text: edited, baseBody: baseBody.parts.body, author: "Johannes", time: T2, round: 1, newId: seq("v") });
 if (!marked.ok) throw new Error(`Fixture: Markieren ${marked.reason}`);
 const at = marked.text.indexOf("bis zum 7. November");
-const commented = addComment(marked.text, { start: at, end: at + "bis zum 7. November".length }, { author: "Johannes", time: T2, round: 1, body: "Frist noch mit Frau Berger abstimmen?", newId: seq("k") });
+const commented = diachronicReview.addComment(marked.text, { start: at, end: at + "bis zum 7. November".length }, { author: "Johannes", time: T2, round: 1, body: "Frist noch mit Frau Berger abstimmen?", newId: seq("k") });
 if (!commented.ok) throw new Error(`Fixture: Kommentar ${commented.reason}`);
 const meta1 = readDocMeta(commented.text);
 if (!meta1) throw new Error("Fixture: Kennung fehlt");
@@ -70,7 +70,7 @@ writeFileSync(join(NOTES, "Diachronic-Beispiel", "Beispielbrief.md"), sent.text)
 
 // Die zurückgekommene Datei: Annas Antwort im Faden, Runde 3.
 const threadId = (() => { const s = splitDoc(sent.text); if (!s.ok) throw new Error("Fixture"); return s.parts.entries.find((e) => e.kind === "comment")?.thread ?? ""; })();
-const answered = reply(sent.text, threadId, { author: "Anna", time: T3, round: 3, body: "Bis zum 10. November geht auch.", newId: seq("a") });
+const answered = diachronicReview.reply(sent.text, threadId, { author: "Anna", time: T3, round: 3, body: "Bis zum 10. November geht auch.", newId: seq("a") });
 if (!answered.ok) throw new Error(`Fixture: Antwort ${answered.reason}`);
 const back = must(writeDocMeta(answered.text, { ...sent.meta, round: 3, participants: [...sent.meta.participants, "Anna"] })).content;
 writeFileSync(join(NOTES, "Diachronic-Beispiel", "Beispielbrief (1).md"), back);

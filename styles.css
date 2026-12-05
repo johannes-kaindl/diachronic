@@ -11,6 +11,11 @@
   color: var(--color-orange);
 }
 
+/* Obsidians eigene Durchstreichung über der Ersetzung (aus den Tilden) gilt ab dem Trenner nicht: durchgestrichen ist nur der alte Text, die Unterstreichung der Einfügung bleibt. */
+.cm-content .okit-critic-sub-new span.cm-strikethrough {
+  text-decoration: none;
+}
+
 .okit-critic-hl {
   background-color: var(--text-highlight-bg);
 }
@@ -40,6 +45,31 @@
 .okit-critic-ins[data-author="3"], .okit-critic-del[data-author="3"] { color: var(--color-cyan); }
 .okit-critic-ins[data-author="4"], .okit-critic-del[data-author="4"] { color: var(--color-yellow); }
 .okit-critic-ins[data-author="5"], .okit-critic-del[data-author="5"] { color: var(--color-pink); }
+
+/* ── CRITIC_REVIEW_CSS (src/vendor/kit-obsidian/critic-review-panel.ts) ── */
+.okit-critic-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.okit-critic-review-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size-4-2);
+  padding: var(--size-4-4);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.okit-critic-review-revise {
+  min-height: var(--input-height);
+}
+
+.okit-critic-review .okit-review-card.is-focused {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}
 
 /* ── HUB_CSS (src/vendor/kit-obsidian/hub.ts) ── */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
@@ -246,6 +276,10 @@ button.okit-hub-more.is-hidden { display: none; }
   border-radius: var(--radius-s);
 }
 
+.okit-review-main.is-static {
+  cursor: auto;
+}
+
 .okit-review-main:focus-visible {
   box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 }
@@ -265,6 +299,21 @@ button.okit-hub-more.is-hidden { display: none; }
   font-size: var(--font-ui-smaller);
   color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+
+.okit-review-note {
+  padding-inline-start: var(--size-4-2);
+  border-inline-start: 2px solid var(--interactive-accent);
+  font-size: var(--font-ui-small);
+  overflow-wrap: anywhere;
+}
+
+.okit-review-note-label {
+  font-weight: var(--font-semibold);
+}
+
+.okit-review-note-text {
+  white-space: pre-wrap;
 }
 
 .okit-review-anchor {
@@ -385,6 +434,71 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-review-card[data-author="4"] { border-inline-start: 3px solid var(--color-yellow); }
 .okit-review-card[data-author="5"] { border-inline-start: 3px solid var(--color-pink); }
 
+/* ── SNAPSHOT_BROWSER_CSS (src/vendor/kit-obsidian/snapshot-browser.ts) ── */
+.okit-snap-modal {
+  width: min(720px, 92vw);
+}
+
+.okit-snap-path {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+  margin-bottom: var(--size-4-3);
+}
+
+.okit-snap-back {
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-heading {
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-note,
+.okit-snap-legend,
+.okit-snap-large,
+.okit-snap-loading,
+.okit-snap-empty {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-error {
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+}
+
+.okit-snap-files {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  overflow-wrap: anywhere;
+  margin-bottom: var(--size-4-2);
+}
+
+.okit-snap-text {
+  max-height: 45vh;
+  overflow: auto;
+  padding: var(--size-4-2);
+  border: var(--border-width) solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  user-select: text;
+}
+
+.okit-snap-gap {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  text-align: center;
+  padding: var(--size-4-1) 0;
+}
+
+.okit-snap-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--size-4-3);
+}
+
 /* ── VERSION_LIST_CSS (src/vendor/kit-obsidian/version-list.ts) ── */
 .okit-vlist {
   display: flex;
@@ -469,6 +583,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .diachronic-stands-hint.mod-warning { color: var(--text-warning); }
 .diachronic-stands-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-4-2); padding: var(--size-4-3) 0; }
 .diachronic-stands-selected { width: 100%; color: var(--text-muted); font-size: var(--font-ui-small); }
+.diachronic-plugin-stands { border-top: var(--border-width) solid var(--background-modifier-border); margin-top: var(--size-4-4); padding-top: var(--size-4-2); }
 .diachronic-review .okit-review-card.is-focused { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 .modal.diachronic-diff { width: min(92vw, 760px); }
 .diachronic-diff .diachronic-diff-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: var(--line-height-normal); }
