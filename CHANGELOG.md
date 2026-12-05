@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-05
+
 ### Added
 
 - **Stands tab:** below the stands of the note, the copies that plugins built on the same kit saved of the active file before they changed it, grouped by plugin. Copies of other plugins can only be viewed; nothing in their folders is written or deleted. Copies Diachronic saved before a decision in reading view can be restored there. The section also shows for notes Diachronic does not track and for files that are not notes.
