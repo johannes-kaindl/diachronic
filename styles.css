@@ -1,6 +1,6 @@
-/* Diachronic — styles. Kit-Konstanten sind wortgleiche Kopien (Kit-Vertrag, Wächter tests/kit-css.test.ts). */
+/* Erzeugt von scripts/build-styles.mjs aus den vendorten CSS-Konstanten — nicht hier ändern, die Quelle liegt in obsidian-kit. Nur Theme-Variablen (UI-STANDARD §3). */
 
-/* CRITIC_EDITOR_CSS (obsidian-kit, critic-editor.ts) */
+/* ── CRITIC_EDITOR_CSS (src/vendor/kit-obsidian/critic-editor.ts) ── */
 .okit-critic-ins {
   text-decoration: underline;
   color: var(--color-blue);
@@ -41,7 +41,7 @@
 .okit-critic-ins[data-author="4"], .okit-critic-del[data-author="4"] { color: var(--color-yellow); }
 .okit-critic-ins[data-author="5"], .okit-critic-del[data-author="5"] { color: var(--color-pink); }
 
-/* HUB_CSS (obsidian-kit, hub.ts) */
+/* ── HUB_CSS (src/vendor/kit-obsidian/hub.ts) ── */
 /* Hub-Tab-Leiste (obsidian-kit: buildHubInto). Die vier nummerierten Zutaten gehören
    zusammen — jede einzeln ist wirkungslos, s. Modulkopf von src/obsidian/hub.ts. */
 .okit-hub-root { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
@@ -121,7 +121,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-hub-panel { height: 100%; overflow: auto; }
 .okit-hub-panel.is-hidden { display: none; }
 
-/* REDLINE_CSS (obsidian-kit, redline.ts) */
+/* ── REDLINE_CSS (src/vendor/kit-obsidian/redline.ts) ── */
 .okit-redline {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -168,7 +168,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .theme-dark .okit-redline-del[data-author="0"], .theme-dark .okit-redline-ins[data-author="0"] { color: color-mix(in srgb, var(--color-blue) 75%, var(--text-normal)); }
 .theme-dark .okit-redline-del[data-author="5"], .theme-dark .okit-redline-ins[data-author="5"] { color: color-mix(in srgb, var(--color-pink) 90%, var(--text-normal)); }
 
-/* REVIEW_LIST_CSS (obsidian-kit, review-list.ts) */
+/* ── REVIEW_LIST_CSS (src/vendor/kit-obsidian/review-list.ts) ── */
 .okit-review {
   display: flex;
   flex-direction: column;
@@ -385,7 +385,7 @@ button.okit-hub-more.is-hidden { display: none; }
 .okit-review-card[data-author="4"] { border-inline-start: 3px solid var(--color-yellow); }
 .okit-review-card[data-author="5"] { border-inline-start: 3px solid var(--color-pink); }
 
-/* VERSION_LIST_CSS (obsidian-kit, version-list.ts) */
+/* ── VERSION_LIST_CSS (src/vendor/kit-obsidian/version-list.ts) ── */
 .okit-vlist {
   display: flex;
   flex-direction: column;
@@ -462,7 +462,8 @@ button.okit-hub-more.is-hidden { display: none; }
   white-space: nowrap;
 }
 
-/* Diachronic (plugin) — Leerzustand, Stände-Leiste, Diff und Diff; nur Theme-Variablen. */
+/* ── DIACHRONIC_CSS (src/vendor/kit-app/diachronic/styles.ts) ── */
+/* Diachronic — Leerzustand, Stände-Leiste, Karten-Fokus und Diff-Fenster. */
 .diachronic-empty { display: flex; flex-direction: column; align-items: center; gap: var(--size-4-3); padding: var(--size-4-6) var(--size-4-4); color: var(--text-muted); text-align: center; }
 .diachronic-stands-hint { color: var(--text-muted); font-size: var(--font-ui-small); padding: var(--size-4-2) 0; }
 .diachronic-stands-hint.mod-warning { color: var(--text-warning); }
@@ -476,6 +477,7 @@ button.okit-hub-more.is-hidden { display: none; }
   .modal.diachronic-diff { width: 100vw; max-width: 100vw; }
 }
 
+/* ── PROMPT_TEXT_CSS (src/vendor/kit-obsidian/prompt-text.ts) ── */
 /* Ein Feld füllt die Zeile: eine Adresse oder ein Kommentar ist lang, und ein Feld von Standardbreite schnitt den Platzhalter ab (anysource-sideloader, asl-url-field). */
 .okit-prompt-field { display: block; width: 100%; box-sizing: border-box; }
 textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12) * 2); }
@@ -486,7 +488,7 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
 .okit-prompt-error { margin: var(--size-4-1) 0 0; color: var(--text-error); font-size: var(--font-ui-small); }
 .okit-prompt-error:empty { display: none; }
 
-/* SEGMENTED_CONTROL_CSS (obsidian-kit, segmented-control.ts) */
+/* ── SEGMENTED_CONTROL_CSS (src/vendor/kit-obsidian/segmented-control.ts) ── */
 .okit-segmented {
   display: inline-flex; flex-wrap: nowrap; align-items: stretch;
   border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s);
@@ -513,3 +515,35 @@ textarea.okit-prompt-field { resize: vertical; min-height: calc(var(--size-4-12)
   min-width: calc(var(--size-4-10) + var(--size-4-1));
   padding-inline: var(--size-4-3);
 }
+/* Obsidian zieht die Knöpfe einer Einstellungszeile am Telefon (.is-phone .modal) und in einem Behälter bis 400 px (Containerabfrage, auch am Desktop) auf volle Breite. Im Schalter mit overflow hidden lag damit der zweite Knopf außerhalb des Rahmens. Fünf Klassenteile gewinnen gegen beide Obsidian-Regeln (je vier). */
+.setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn { width: auto; max-width: none; }
+/* Reicht in der gestapelten Zeile die Breite nicht, bricht der Schalter in weitere Reihen um: jede Beschriftung bleibt ganz, nur eine, die allein nicht in die Zeile passt, bricht an Wortgrenzen. Die breite Zeile am Desktop bleibt unberührt. Die Trennlinien liegen oben und vorn an jedem Knopf; die am Rand liegenden schneidet der Rahmen ab. */
+.is-phone .modal .setting-item .setting-item-control .okit-segmented[role="radiogroup"] { flex-wrap: wrap; max-width: 100%; }
+.is-phone .modal .setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn {
+  flex: 1 1 auto; height: auto; white-space: normal; overflow-wrap: break-word; line-height: var(--line-height-tight); text-align: center;
+  border-block-start: 1px solid var(--background-modifier-border); border-inline-start: 1px solid var(--background-modifier-border); margin-block-start: -1px; margin-inline-start: -1px;
+}
+@container (max-width: 400px) {
+  .setting-item .setting-item-control .okit-segmented[role="radiogroup"] { flex-wrap: wrap; max-width: 100%; }
+  .setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn {
+    flex: 1 1 auto; height: auto; white-space: normal; overflow-wrap: break-word; line-height: var(--line-height-tight); text-align: center;
+    border-block-start: 1px solid var(--background-modifier-border); border-inline-start: 1px solid var(--background-modifier-border); margin-block-start: -1px; margin-inline-start: -1px;
+  }
+  body:not(.is-mobile) .setting-item .setting-item-control .okit-segmented[role="radiogroup"] button.okit-segmented-btn { min-height: var(--input-height); }
+}
+
+/* ── SETTING_BODY_HOST_CSS (src/vendor/kit-obsidian/setting-body-host.ts) ── */
+/* Der Wirt steht in der Kartengruppe wie eine Zeile: seitlicher Abstand und Trennlinie wie bei den Nachbarn. flow-root hält die Abstände der Kinder im Wirt. */
+.setting-group .okit-setting-body:not(.setting-item) { display: flow-root; position: relative; padding-inline: var(--setting-items-padding-x); }
+.setting-group .okit-setting-body:not(.setting-item):not(:first-child)::before {
+  content: ""; position: absolute; top: calc(-1 * var(--border-width)); inset-inline: var(--setting-items-padding-x);
+  border-top: var(--setting-items-divider-width) solid var(--setting-items-divider-color);
+}
+/* Eigene Zeilen im Block stehen schon eingerückt: ihr seitlicher Abstand entfällt, auch in einer Hülle. */
+.setting-group .okit-setting-body:not(.setting-item) > * { --setting-items-padding-x: 0px; }
+/* Anderer Inhalt bekommt oben und unten den Zeilenabstand; steht vorn oder hinten eine eigene Zeile, bringt sie ihn mit. */
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) { margin-top: var(--setting-items-padding-y); }
+.setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) { margin-bottom: var(--setting-items-padding-y); }
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child { padding-top: 0; }
+.setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child::before { content: none; }
+.setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }

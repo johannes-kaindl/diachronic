@@ -11,16 +11,16 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { cwd } from "node:process";
-import { readDocMeta } from "../src/core/doc-meta.js";
-import { prepareSend } from "../src/core/exchange.js";
-import { markRound, startDocument } from "../src/core/marking.js";
-import { splitDoc } from "../src/core/meta-zone.js";
-import { addComment, reply } from "../src/core/review.js";
-import { renderStandFile } from "../src/core/stand-file.js";
-import { standId } from "../src/core/stand-plan.js";
-import { STAND_EXT } from "../src/core/types.js";
+import { readDocMeta } from "../src/vendor/kit-app/diachronic/core/doc-meta.js";
+import { prepareSend } from "../src/vendor/kit-app/diachronic/core/exchange.js";
+import { markRound, startDocument } from "../src/vendor/kit-app/diachronic/core/marking.js";
+import { splitDoc } from "../src/vendor/kit-app/diachronic/core/meta-zone.js";
+import { addComment, reply } from "../src/vendor/kit-app/diachronic/core/review.js";
+import { renderStandFile } from "../src/vendor/kit-app/diachronic/core/stand-file.js";
+import { standId } from "../src/vendor/kit-app/diachronic/core/stand-plan.js";
+import { STAND_EXT } from "../src/vendor/kit-app/diachronic/core/types.js";
 import { addStand, type StoredStand } from "../src/vendor/kit/version-chain.js";
-import { writeDocMeta } from "../src/core/doc-meta.js";
+import { writeDocMeta } from "../src/vendor/kit-app/diachronic/core/doc-meta.js";
 import { LETTER_BODY, TABLE_BODY, applyLetterEdits } from "./fixture-lib.js";
 
 const argv = process.argv.slice(2);
