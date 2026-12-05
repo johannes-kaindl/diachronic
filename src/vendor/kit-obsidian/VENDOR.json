@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "bca2434",
-  "vendored": "hub.ts, confirm.ts, help-setting.ts, settings_walker.ts, setting-body-host.ts, version-list.ts, redline.ts, redline-strings.ts, review-list.ts, segmented-control.ts, prompt-text.ts, critic-editor.ts, folder-hide.ts, folder-suggest.ts, share-export.ts, main-markdown-view.ts, pick-note.ts, plugin-settings.ts, sidebar-view.ts, cli-actions.ts (obsidian-kit@0.121.0, d8a20a1)",
+  "version": "0.126.0",
+  "sha": "49f7d20",
+  "vendored": "hub.ts, confirm.ts, help-setting.ts, settings_walker.ts, setting-body-host.ts, version-list.ts, redline.ts, redline-strings.ts, review-list.ts, segmented-control.ts, prompt-text.ts, critic-editor.ts, folder-hide.ts, folder-suggest.ts, share-export.ts, main-markdown-view.ts, pick-note.ts, plugin-settings.ts, sidebar-view.ts, cli-actions.ts",
   "license": "AGPL-3.0-or-later"
 }
