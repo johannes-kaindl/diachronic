@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/diachronic/core/review-vm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/diachronic/core/review-vm.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { ReviewChange, ReviewComment, ReviewItem } from "../../../kit-obsidian/review-list";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
 import { clipContext } from "../../../kit/clip-context";

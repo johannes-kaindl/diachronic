@@ -1,7 +1,7 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "daaf108" },
-    "code-kit": { "ref": "0.105.0" }
+    "obsidian-kit": { "ref": "0.127.0" },
+    "code-kit": { "ref": "0.106.0" }
   },
   "targets": [
     {

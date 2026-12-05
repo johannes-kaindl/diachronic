@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice } from "obsidian";
 import type { HubPanel } from "../../../kit-obsidian/hub";
 import { buildReviewList, type ReviewAction, type ReviewListStrings } from "../../../kit-obsidian/review-list";

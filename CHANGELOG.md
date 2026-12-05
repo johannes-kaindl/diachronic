@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Internal: the plugin's code now lives in the shared kit (`obsidian-kit`, app `diachronic`) and is vendored; the repository keeps the plugin shell, documentation and the GUI smoke test. Behaviour, settings, stored files and the command line are unchanged. `styles.css` is now generated from the kit's style constants; the settings page and the review view look the same as before.
+- Kit pins move to obsidian-kit 0.127.0 and code-kit 0.106.0.
 
 ## [0.5.0] — 2026-12-05
 

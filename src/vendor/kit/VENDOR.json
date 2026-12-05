@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.105.0",
-  "sha": "4aa135b",
+  "version": "0.106.0",
+  "sha": "2398781",
   "vendored": "ensure-dir.ts, error-message.ts, i18n.ts, settings.ts, marker-zone.ts, sha256.ts, diff.ts, replace-span.ts, word-diff.ts, critic-markup.ts, critic-compare.ts, run-exclusive.ts, version-chain.ts, text-anchor.ts, clip-context.ts, rel-path.ts, folder-scope.ts, fold-case.ts, code-spans.ts, text-window.ts, is-record.ts, cli-contract.ts",
-  "obsidian_kit_version": "0.126.0",
-  "obsidian_kit_sha": "daaf108",
+  "obsidian_kit_version": "0.127.0",
+  "obsidian_kit_sha": "4984490",
   "obsidian_kit_vendored": "frontmatter.ts, frontmatter-patch.ts, folder-hide.ts, plugin-id.ts",
   "license": "AGPL-3.0-or-later"
 }

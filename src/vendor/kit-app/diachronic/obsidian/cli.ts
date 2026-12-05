@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.127.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
@@ -10,7 +10,7 @@ import { authorSlotOf, toReviewItems } from "../core/review-vm";
 import type { DiachronicSettings } from "../core/settings";
 import { standInfo } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
-import type { CliAction, CliCall } from "../../../kit-obsidian/cli-actions";
+import { cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import type { ReviewChange, ReviewComment, ReviewItem } from "../../../kit-obsidian/review-list";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
@@ -48,13 +48,6 @@ const line = (text: string): string => {
   return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
 };
 
-function targetNote(call: CliCall): TFile {
-  if (call.target?.kind !== "file") throw new CliActionError("usage", "this action needs one note", "Give path= or file=.");
-  const file = call.target.file;
-  if (file.extension !== "md") throw new CliActionError("usage", `${file.path} is not a Markdown note`, "Give a note (.md).");
-  return file;
-}
-
 const unreadableBlock = (path: string, reason: string): CliActionError =>
   new CliActionError("refused", `the Diachronic block at the end of ${path} cannot be read (${reason}); nothing was written`, "Repair the block in the note first.");
 
@@ -64,7 +57,7 @@ const notTracked = (path: string): CliActionError =>
 interface Read { file: TFile; doc: ActiveDoc; text: string; meta: DocMeta | null }
 
 async function readNote(deps: CommandDeps, call: CliCall): Promise<Read> {
-  const file = targetNote(call);
+  const file = cliTargetNote(call);
   const doc = docFor(call.app, file);
   const text = await readText(deps, doc);
   return { file, doc, text, meta: readDocMeta(text) };
