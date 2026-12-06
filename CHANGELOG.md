@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-06
+
 ### Changed
 
 - **Settings page:** the settings now open as one overview with a short value per row and sections — Author, Storage and Appearance — instead of one flat list. The folder row for hiding the stand folder in the file explorer is the shared one used by the other plugins; your saved values are kept as they are.
