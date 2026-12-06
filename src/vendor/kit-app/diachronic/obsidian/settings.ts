@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.131.0, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { DEFAULT_SETTINGS, type DiachronicSettings } from "../core/settings";
-import { githubHelpUrls, helpSettingDefinition } from "../../../kit-obsidian/help-setting";
+import { folderHideSettingDefinition } from "../../../kit-obsidian/folder-hide";
+import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 
 /** Was der Tab vom Plugin braucht: die Werte und das Speichern (das auch den Ordner-Schalter und den Editor nachzieht). */
 export interface SettingsHost {
@@ -15,6 +16,7 @@ export interface SettingsHost {
 /** Deklarative Einstellungen: der Host zeichnet aus `getSettingDefinitions()` (Floor 1.15.1, kein `display()`). */
 export class DiachronicSettingTab extends PluginSettingTab {
   private readonly uninstallRefresh: () => void;
+  private readonly uninstallOverview: () => void;
   private readonly host: SettingsHost;
 
   constructor(app: App, plugin: Plugin, host: SettingsHost = plugin as Plugin & SettingsHost) {
@@ -22,24 +24,35 @@ export class DiachronicSettingTab extends PluginSettingTab {
     this.host = host;
     // Der Platzhalter des Commit-Ordners hängt vom Stände-Ordner ab: beim erneuten Zeigen die Definitionen neu lesen.
     this.uninstallRefresh = installUpdateOnShow(this);
+    this.uninstallOverview = installSettingsOverviewRefresh(this, () => this.areas());
   }
 
-  /** Beim Entladen den Haken wieder lösen. */
-  dispose(): void { this.uninstallRefresh(); }
+  /** Beim Entladen die Haken wieder lösen. */
+  dispose(): void { this.uninstallOverview(); this.uninstallRefresh(); }
+
+  /** Die Bereiche der Seite: Fachbereich „Autor“, dann Ablage und Darstellung (Einstellungs-Angleichung Runde 2). Sechs Zeilen: Abschnitte statt Unterseiten. */
+  private areas(): SettingsArea[] {
+    const lang = getLang();
+    const s = this.host.settings;
+    return [
+      { kind: "fach", name: t("set.area.author"), desc: t("set.area.authorDesc"), items: [
+        { name: t("set.authorName"), desc: t("set.authorNameDesc"), control: { type: "text", key: "authorName", placeholder: t("set.authorNamePlaceholder") } },
+      ] },
+      { kind: "storage", items: [
+        { name: t("set.standFolder"), desc: t("set.standFolderDesc"), control: { type: "folder", key: "standFolder", placeholder: DEFAULT_SETTINGS.standFolder } },
+        // Der Platzhalter des Commit-Ordners hängt vom Stände-Ordner ab (siehe `installUpdateOnShow`).
+        { name: t("set.commitFolder"), desc: t("set.commitFolderDesc"), control: { type: "folder", key: "commitFolder", placeholder: commitFolderOf(s.standFolder, "") } },
+        // Vorgabe „ausgeblenden“ bleibt: die Stände verwaltet das Plugin, der Mensch bearbeitet sie nicht von Hand (D6).
+        folderHideSettingDefinition({ key: "hideStandFolder", defaultValue: DEFAULT_SETTINGS.hideStandFolder, folder: lang === "de" ? "Stände-Ordner" : "stand folder", path: s.standFolder, lang }),
+      ] },
+      { kind: "appearance", items: [
+        { name: t("set.colorByAuthor"), desc: t("set.colorByAuthorDesc"), control: { type: "toggle", key: "colorByAuthor" } },
+      ] },
+    ] as SettingsArea[];
+  }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
-    const help = helpSettingDefinition({
-      ...githubHelpUrls("diachronic"),
-      texts: { name: t("set.help.name"), desc: t("set.help.desc"), openDocs: t("set.help.openDocs"), reportIssue: t("set.help.reportIssue") },
-    });
-    const items = [
-      { name: t("set.authorName"), desc: t("set.authorNameDesc"), control: { type: "text", key: "authorName", placeholder: t("set.authorNamePlaceholder") } },
-      { name: t("set.standFolder"), desc: t("set.standFolderDesc"), control: { type: "folder", key: "standFolder", placeholder: DEFAULT_SETTINGS.standFolder } },
-      { name: t("set.commitFolder"), desc: t("set.commitFolderDesc"), control: { type: "folder", key: "commitFolder", placeholder: commitFolderOf(this.host.settings.standFolder, "") } },
-      { name: t("set.hideStandFolder"), desc: t("set.hideStandFolderDesc"), control: { type: "toggle", key: "hideStandFolder" } },
-      { name: t("set.colorByAuthor"), desc: t("set.colorByAuthorDesc"), control: { type: "toggle", key: "colorByAuthor" } },
-    ];
-    return [help, ...(items as unknown as SettingDefinitionItem[])];
+    return settingsOverviewDefinitions({ help: { repo: "diachronic" }, areas: this.areas(), lang: getLang() });
   }
 
   getControlValue(key: string): string | boolean | undefined {

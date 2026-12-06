@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -89,10 +89,8 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "release.confirm": "Release {0}",
   "release.done": "Released as {0}.",
   "notice.refused.open-changes": "Changes are still open.",
-  "set.help.name": "Help",
-  "set.help.desc": "Getting started, how-tos and troubleshooting",
-  "set.help.openDocs": "Open documentation",
-  "set.help.reportIssue": "Report an issue",
+  "set.area.author": "Author",
+  "set.area.authorDesc": "Who your suggestions and comments are from",
   "set.authorName": "Your name",
   "set.authorNameDesc": "Shown on every suggestion and comment you make. Needed before you can mark changes or comment.",
   "set.authorNamePlaceholder": "Name",
@@ -100,8 +98,6 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "set.standFolderDesc": "Where Diachronic keeps the versions of your notes. Choose a folder without a leading dot: Obsidian Sync skips those.",
   "set.commitFolder": "Folder for stand notes",
   "set.commitFolderDesc": "Diachronic writes one small note per saved stand here: message, author, time and a link to the note. Use them in a base. Empty means the folder \"Stand notes\" next to the folder for stands, outside it on purpose: a base does not list files under Excluded files. Plugins that index your notes, such as semantic search, may need this folder in their exclude list.",
-  "set.hideStandFolder": "Hide in the file explorer",
-  "set.hideStandFolderDesc": "The folder stays in your vault, it just does not show in the file explorer.",
   "set.colorByAuthor": "Colour by author",
   "set.colorByAuthorDesc": "Colour suggestions by person instead of by kind. The kind always shows by form: insertions underlined, deletions struck through.",
   "cmd.openView": "Open review",
@@ -262,10 +258,8 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "release.confirm": "{0} freigeben",
   "release.done": "Als {0} freigegeben.",
   "notice.refused.open-changes": "Es sind noch Änderungen offen.",
-  "set.help.name": "Hilfe",
-  "set.help.desc": "Erste Schritte, Anleitungen und Fehlersuche",
-  "set.help.openDocs": "Dokumentation öffnen",
-  "set.help.reportIssue": "Problem melden",
+  "set.area.author": "Autor",
+  "set.area.authorDesc": "Von wem deine Vorschläge und Kommentare sind",
   "set.authorName": "Dein Name",
   "set.authorNameDesc": "Steht an jedem Vorschlag und Kommentar von dir. Nötig, bevor du Änderungen markieren oder kommentieren kannst.",
   "set.authorNamePlaceholder": "Name",
@@ -273,8 +267,6 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "set.standFolderDesc": "Hier legt Diachronic die Versionen deiner Notizen ab. Nimm einen Ordner ohne Punkt am Anfang: Obsidian Sync überspringt diese.",
   "set.commitFolder": "Ordner der Stand-Notizen",
   "set.commitFolderDesc": "Hier schreibt Diachronic zu jedem gespeicherten Stand eine kleine Notiz: Nachricht, Autor, Zeit und ein Link auf die Notiz. Du kannst sie in einer Base auswerten. Leer heißt: der Ordner \"Stand notes\" neben dem Ordner der Stände, mit Absicht außerhalb: eine Base zeigt Dateien unter Ausgeschlossene Dateien nicht. Plugins, die deine Notizen indexieren, etwa die semantische Suche, brauchen diesen Ordner womöglich in ihrer Ausschlussliste.",
-  "set.hideStandFolder": "Im Datei-Explorer ausblenden",
-  "set.hideStandFolderDesc": "Der Ordner bleibt in deinem Vault, nur der Datei-Explorer zeigt ihn nicht.",
   "set.colorByAuthor": "Farbe je Autor",
   "set.colorByAuthorDesc": "Vorschläge nach Person statt nach Art färben. Die Art zeigt immer die Form: Einfügungen unterstrichen, Löschungen durchgestrichen.",
   "cmd.openView": "Prüfung öffnen",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Tab „Prüfen“: der Kit-Baustein `critic-review-panel` (seit Welle 42, K-C; hier entstanden) mit Diachronics Ablage, Ständen, Dialogen und Texten.
 import { CriticReviewPanel, noteReviewSource, type CriticReviewPanelOptions, type CriticReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import { resolveCriticReviewStrings, type CriticReviewStrings } from "../../../kit-obsidian/critic-review-strings";

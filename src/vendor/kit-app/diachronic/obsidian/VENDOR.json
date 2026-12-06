@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.131.0",
-  "sha": "69c04ad",
+  "version": "0.135.0",
+  "sha": "38a70b4",
   "vendored": "app.ts, cli.ts, commands.ts, diff-modal.ts, editor-io.ts, exchange-io.ts, exclusion.ts, plugin-stands.ts, review-panel.ts, settings.ts, stand-store.ts, stands-panel.ts, view.ts",
   "license": "AGPL-3.0-or-later"
 }
