@@ -48,8 +48,8 @@ Zuständigkeit: Diachronic besitzt Stände, Markieren und Prüfen von Textänder
 
 ## Context index
 
-- Spec und Pläne: Cockpit `25_Coding/diachronic/_SDD/`.
-- Reports der Welle 25: Cockpit `25_Coding/diachronic/_Log/`.
+- Spec und Pläne: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/diachronic/_SDD/`.
+- Reports der Welle 25: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/diachronic/_Log/`.
 
 ## Memory
 
