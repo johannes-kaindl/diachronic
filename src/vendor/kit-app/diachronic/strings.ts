@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -42,6 +42,8 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "notice.refused.terminator": "A change contains text that would end its mark early (such as ++}, --}, ~~}, ==}, <<} or ~>).",
   "notice.refused.inside-existing-mark": "A change touches an existing suggestion or comment. Decide on it first.",
   "notice.refused.roundtrip": "The check failed: accepting all marks would not give your text. Nothing was written.",
+  "notice.refused.snapshot-failed": "The copy of the note could not be saved. Nothing was written.",
+  "notice.refused.write-failed": "The note could not be written.",
   "notice.refused.zone-broken": "The Diachronic block at the end of the note is damaged (missing end line). Nothing was written.",
   "notice.refused.zone-unreadable": "A line in the Diachronic block cannot be read. Nothing was written.",
   "notice.refused.invalid-key": "The note's frontmatter cannot take the Diachronic fields.",
@@ -158,6 +160,7 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "plugins.runOne": "Run, 1 file",
   "plugins.runMany": "Run, {0} files",
   "plugins.title": "Versions saved by {0}",
+  "plugins.unreadableOne": "{0} saved entry could not be read and is left as it is.",
   "plugins.unreadable": "{0} saved entries could not be read and are left as they are.",
   "plugins.failed": "The plugin folders could not be read: {0}",
   "stands.broken.hash-mismatch": "The stand {0} is damaged (checksum differs).",
@@ -211,6 +214,8 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "notice.refused.terminator": "Eine Änderung enthält Text, der ihre Marke vorzeitig beenden würde (etwa ++}, --}, ~~}, ==}, <<} oder ~>).",
   "notice.refused.inside-existing-mark": "Eine Änderung berührt einen bestehenden Vorschlag oder Kommentar. Entscheide zuerst darüber.",
   "notice.refused.roundtrip": "Die Probe ist fehlgeschlagen: Alle Marken anzunehmen ergäbe nicht deinen Text. Es wurde nichts geschrieben.",
+  "notice.refused.snapshot-failed": "Die Kopie der Notiz ließ sich nicht sichern. Es wurde nichts geschrieben.",
+  "notice.refused.write-failed": "Die Notiz ließ sich nicht schreiben.",
   "notice.refused.zone-broken": "Der Diachronic-Block am Ende der Notiz ist beschädigt (Endzeile fehlt). Es wurde nichts geschrieben.",
   "notice.refused.zone-unreadable": "Eine Zeile im Diachronic-Block ist nicht lesbar. Es wurde nichts geschrieben.",
   "notice.refused.invalid-key": "Das Frontmatter der Notiz kann die Diachronic-Felder nicht aufnehmen.",
@@ -326,6 +331,7 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "plugins.runOne": "Lauf, 1 Datei",
   "plugins.runMany": "Lauf, {0} Dateien",
   "plugins.title": "Stände von {0}",
+  "plugins.unreadableOne": "{0} gesicherter Eintrag ließ sich nicht lesen und bleibt, wie er ist.",
   "plugins.unreadable": "{0} gesicherte Einträge ließen sich nicht lesen und bleiben, wie sie sind.",
   "plugins.failed": "Die Plugin-Ordner ließen sich nicht lesen: {0}",
   "stands.broken.missing": "Der Stand {0} fehlt.",

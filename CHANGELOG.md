@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The editor menu offers the comment entry only in tracked notes.
+- Kit pins move to obsidian-kit 0.145.0 and code-kit 0.120.0.
+
+### Fixed
+
+- Accepting or rejecting the next change, and commenting on a selection, now keep a copy of the note first when the note is in reading view.
+
 ## [0.7.0] — 2026-12-06
 
 ### Changed

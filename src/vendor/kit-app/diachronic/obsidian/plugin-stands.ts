@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände, die Plugins vor ihren Änderungen an der Datei gesichert haben (Design Runde A, F3: jedes Plugin zeigt seine eigenen, Diachronic alle), unter den Ständen der Notiz.
 //
 // - **Nur lesend für fremde Plugins:** gelistet mit `listSnapshotsAcross`, angesehen im Kit-Fenster „Stände dieser Datei“ mit `readOnly`. Nichts wird in einem fremden Ordner geschrieben, gelöscht oder ausgedünnt,
@@ -31,6 +31,11 @@ export async function loadPluginStands(deps: CommandDeps, path: string): Promise
   }
 }
 
+/** Der alte Lauf-Ordner eines Plugins; nur eigene Schlüssel zählen (eine Plugin-ID wie `constructor` ist kein Eintrag). */
+function legacyOf(id: string): RunLegacy | undefined {
+  return Object.prototype.hasOwnProperty.call(RUN_LEGACY, id) ? RUN_LEGACY[id] : undefined;
+}
+
 function pluginName(app: App, id: string): string {
   const manifests = (app as unknown as { plugins?: { manifests?: Record<string, { name?: unknown } | undefined> } }).plugins?.manifests;
   const name = manifests && Object.prototype.hasOwnProperty.call(manifests, id) ? manifests[id]?.name : undefined;
@@ -58,7 +63,7 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
   if (loaded.ok && rows.length === 0 && unreadable === 0) return;
   const box = root.createDiv({ cls: "diachronic-plugin-stands" });
   if (!loaded.ok) { box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("plugins.failed", loaded.why) }); return; }
-  if (unreadable > 0) box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("plugins.unreadable", unreadable) });
+  if (unreadable > 0) box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t(unreadable === 1 ? "plugins.unreadableOne" : "plugins.unreadable", unreadable) });
   if (rows.length === 0) return;
   const items: VersionListItem[] = rows.map((r) => ({ label: deps.when(new Date(r.time).toISOString()), meta: r.meta, group: pluginName(deps.app, r.pluginId) }));
   buildVersionList(box, {
@@ -69,7 +74,7 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
       const own = row.pluginId === deps.pluginId;
       const lang = getLang();
       openSnapshotBrowser(deps.app, {
-        pluginId: row.pluginId, path, legacy: RUN_LEGACY[row.pluginId], open: row.open, readOnly: !own, onRestored,
+        pluginId: row.pluginId, path, legacy: legacyOf(row.pluginId), open: row.open, readOnly: !own, onRestored,
         strings: { lang, title: t("plugins.title", pluginName(deps.app, row.pluginId)) },
       });
     },

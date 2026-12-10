@@ -1,7 +1,7 @@
 {
   "sources": {
-    "obsidian-kit": { "ref": "0.135.0" },
-    "code-kit": { "ref": "0.115.0" }
+    "obsidian-kit": { "ref": "0.145.0" },
+    "code-kit": { "ref": "0.120.0" }
   },
   "targets": [
     {
@@ -21,7 +21,7 @@
       "dir": "src/vendor/kit-obsidian",
       "source": "obsidian-kit",
       "from": "src/obsidian",
-      "modules": ["cli-actions", "confirm", "critic-editor", "critic-review-panel", "critic-review-strings", "file-snapshot", "folder-hide", "folder-suggest", "help-setting", "hub", "main-markdown-view", "path-reservation", "pick-note", "plugin-language", "plugin-settings", "prompt-text", "redline", "redline-strings", "review-list", "run-restore-modal", "run-snapshot", "segmented-control", "setting-body-host", "settings_walker", "share-export", "sidebar-view", "snapshot-across", "snapshot-browser", "snapshot-strings", "version-list", "write-ports", "settings-overview", "status-indicator"],
+      "modules": ["cli-actions", "confirm", "critic-editor", "critic-review-panel", "critic-review-strings", "file-snapshot", "folder-hide", "folder-suggest", "help-setting", "hub", "main-markdown-view", "non-utf8-linkers", "path-reservation", "pick-note", "plugin-language", "plugin-settings", "prompt-text", "redline", "redline-strings", "review-list", "run-restore-modal", "run-snapshot", "segmented-control", "setting-body-host", "settings_walker", "share-export", "sidebar-view", "snapshot-across", "snapshot-browser", "snapshot-strings", "version-list", "write-ports", "settings-overview", "status-indicator"],
       "rewrite": [["../pure/", "../kit/"], ["../vendor/code-kit/pure/", "../kit/"], ["../vendor/code-kit/web/", "../kit/"]]
     },
     {

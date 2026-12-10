@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, startDocument, type MarkResult } from "../core/marking";
@@ -12,6 +12,7 @@ import { reconstruct } from "../../../kit/version-chain";
 import { t } from "../../../kit/i18n";
 import { readDoc, writeDoc, type ActiveDoc } from "./editor-io";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
+import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
 import type { StandInput, StandStore } from "./stand-store";
 
@@ -188,18 +189,23 @@ export async function saveStandCommand(deps: CommandDeps, doc: ActiveDoc): Promi
 /** Die nächste offene Änderung ab dem Cursor (sonst die erste) annehmen oder ablehnen. */
 export async function decideNext(deps: CommandDeps, doc: ActiveDoc, decision: "accept" | "reject"): Promise<void> {
   const cursor = doc.editor ? doc.editor.posToOffset(doc.editor.getCursor("to")) : 0;
-  let found = false;
-  const out = await writeDoc(deps.app, doc, (text) => {
+  let nothing = false;
+  // Wie der Tab „Prüfen“: ohne Editor gibt es kein Strg+Z, deshalb legt die Kit-Quelle vorher einen Stand an.
+  const out = await noteReviewSource(deps.app, doc.file, { pluginId: deps.pluginId }).write((text) => {
     const model = diachronicReview.readReview(text);
     if ("error" in model) return { ok: false, reason: model.error };
     const next = model.marks.find((m) => model.bodyStart + m.mark.end > cursor) ?? model.marks[0];
-    if (!next || !next.entryId) return { ok: false, reason: "nothing-to-decide" };
-    found = true;
+    if (!next || !next.entryId) { nothing = true; return { ok: false, reason: "not-found" }; }
     const body = text.slice(model.bodyStart);
     const r = diachronicReview.decide(text, next.entryId, body.slice(next.mark.start, next.mark.end), decision);
     return r.ok ? r : { ok: false, reason: r.reason };
   });
-  if (!out.ok) new Notice(out.reason === "nothing-to-decide" && !found ? t("notice.noChanges") : refusal(out.reason));
+  if (!out.ok) new Notice(nothing ? t("notice.noChanges") : refusal(out.reason));
+}
+
+/** Ob das Kontextmenü „Auswahl kommentieren“ anbietet: eine Auswahl in einer Notiz mit Kennung, sonst liefe der Eintrag ins Leere. */
+export function canCommentSelection(editor: { somethingSelected(): boolean; getValue(): string }): boolean {
+  return editor.somethingSelected() && readDocMeta(editor.getValue()) !== null;
 }
 
 /** Kommentar an der Auswahl im Editor: Befehl und Kontextmenü. */
@@ -214,14 +220,15 @@ export async function commentSelection(deps: CommandDeps, doc: ActiveDoc): Promi
   if (!meta) { new Notice(t("review.notTracked")); return; }
   const body = await deps.ui.askComment({ title: t("comment.title"), placeholder: t("comment.placeholder"), send: t("comment.send"), cancel: t("comment.cancel") });
   if (body === null) return;
-  const out = await writeDoc(deps.app, doc, (text) => {
+  // Das Blatt kann während der Frage in die Leseansicht gewechselt sein: dann erst ein Stand (wie in `decideNext`).
+  const out = await noteReviewSource(deps.app, doc.file, { pluginId: deps.pluginId }).write((text) => {
     const r = diachronicReview.addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
     return r.ok ? r : { ok: false, reason: r.reason };
   });
   if (!out.ok) new Notice(refusal(out.reason));
 }
 
-/** Freigeben: erst der jetzige Text als Stand, dann Bestätigung, dann schreiben, dann die Fassung als Stand „vN“ (Spec § 10.5, § 9.2). */
+/** Freigeben: erst die Bestätigung, dann der Text als Stand „vor der Freigabe“, dann schreiben, dann die Fassung als Stand „vN“ (Spec § 10.5, § 9.2). */
 export async function releaseCommand(deps: CommandDeps, doc: ActiveDoc): Promise<void> {
   const author = authorOrNotice(deps);
   if (author === null) return;

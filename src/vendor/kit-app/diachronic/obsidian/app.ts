@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -11,7 +11,7 @@ import { authorSlotOf } from "../core/review";
 import { DEFAULT_SETTINGS, loadSettings, type DiachronicSettings } from "../core/settings";
 import { offerExclusion } from "./exclusion";
 import { createStandStore, type StandStore } from "./stand-store";
-import { commentSelection, decideNext, holdIncoming, markChangesCommand, releaseCommand, saveStandCommand, type CommandDeps } from "./commands";
+import { canCommentSelection, commentSelection, decideNext, holdIncoming, markChangesCommand, releaseCommand, saveStandCommand, type CommandDeps } from "./commands";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { showDiff } from "./diff-modal";
 import { cliState, diachronicCliActions } from "./cli";
@@ -137,7 +137,7 @@ export class DiachronicApp {
     plugin.addCommand({ id: "reject-next", name: t("cmd.rejectNext"), checkCallback: withDoc((doc) => decideNext(deps, doc, "reject")) });
 
     plugin.registerEvent(this.app.workspace.on("editor-menu", (menu, editor: Editor) => {
-      if (!editor.somethingSelected()) return;
+      if (!canCommentSelection(editor)) return;
       menu.addItem((item) => item.setTitle(t("cmd.comment")).setIcon("message-square").onClick(() => {
         const doc = activeDoc(this.app);
         if (doc) void commentSelection(deps, doc);

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { serializeFrontmatter, wikilinkOf, type FmValue } from "../../../kit/frontmatter";
 import type { StoredStand } from "../../../kit/version-chain";
 import { standInfo } from "./stand-plan";

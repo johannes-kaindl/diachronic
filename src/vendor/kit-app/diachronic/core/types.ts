@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TextQuote } from "../../../kit/text-anchor";
 
 export type DocStatus = "draft" | "in-review" | "released";

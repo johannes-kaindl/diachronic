@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { resolveAll, stripComments } from "../../../kit/critic-markup";
 import { readDocMeta, writeDocMeta } from "./doc-meta";
 import type { DocMeta } from "./types";

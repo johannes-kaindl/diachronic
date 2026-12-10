@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände und Läufe ALLER Plugins eines Vaults, nur lesend (Welle 42, K-A, Design Runde A, F3: jedes Plugin zeigt seine eigenen Stände, Diachronic alle).
 //
 // Gelesen werden `<configDir>/plugins/<id>/snapshots/by-file/` (Stände je Datei) und `by-run/` (Läufe), dazu mit `legacy` je Plugin ein alter Lauf-Ordner (`run-snapshot`).

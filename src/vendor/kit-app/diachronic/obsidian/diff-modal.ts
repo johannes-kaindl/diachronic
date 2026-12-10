@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/diff-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/diff-modal.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Modal, type App } from "obsidian";
 import { renderRedline } from "../../../kit-obsidian/redline";
 import type { DiffView } from "./commands";

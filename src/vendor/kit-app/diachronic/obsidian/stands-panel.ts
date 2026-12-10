@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.135.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice } from "obsidian";
 import type { StoredStand } from "../../../kit/version-chain";
 import { reconstruct } from "../../../kit/version-chain";
@@ -11,7 +11,7 @@ import { splitDoc } from "../core/meta-zone";
 import { t } from "../../../kit/i18n";
 import { readDocMeta } from "../core/doc-meta";
 import { standInfo } from "../core/stand-plan";
-import { authorOrNotice, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
+import { refusal, authorOrNotice, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
 import { drawPluginStands, loadPluginStands } from "./plugin-stands";
 import { writeDoc } from "./editor-io";
 
@@ -174,7 +174,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     this.show(t("diff.titleTwo", name(first), name(second)), first === idA ? a : b, first === idA ? b : a);
   }
 
-  /** Wiederherstellen: erst der jetzige Text als Stand, dann Bestätigung, dann schreiben (Spec § 10.6). Nie destruktiv. */
+  /** Wiederherstellen: erst die Bestätigung, dann der jetzige Text als Stand, dann schreiben (Spec § 10.6). Nie destruktiv. */
   private async restore(chain: readonly StoredStand[], id: string, doc: NonNullable<ReturnType<CommandDeps["doc"]>>): Promise<void> {
     const author = authorOrNotice(this.deps);
     if (author === null) return;
@@ -188,7 +188,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     if (!meta) return;
     await this.deps.stands.add(meta.id, current, { note: doc.file.path, reason: "manual", author, round: meta.round, version: meta.version, custom: t("stand.beforeRestore") });
     const out = await writeDoc(this.deps.app, doc, () => ({ ok: true, text: old }));
-    if (!out.ok) { new Notice(out.reason); return; }
+    if (!out.ok) { new Notice(refusal(out.reason)); return; }
     // Wer einen Eingang oder einen markierten Stand zurückholt, setzt damit auch die Basis zurück: der Stand wird noch einmal als der jüngste seiner Art gespeichert (sonst gälte ein späterer „markiert“-Stand von vor der Wiederherstellung als Basis).
     const info = standInfo(id);
     if (info && (info.reason === "incoming" || info.reason === "marked")) {
