@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/diachronic/core/stand-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/diachronic/core/stand-plan.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { StoredStand } from "../../../kit/version-chain";
 
 /** Anlässe für einen Stand (Spec § 9.2). Nie beim bloßen Speichern der Datei. */

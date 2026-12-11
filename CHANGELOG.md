@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a button to request a feature.
+
+### Changed
+
+- The details column of the version list is easier to read.
+
+### Fixed
+
+- A comment no longer lands in the wrong place in a note with Windows line endings when the note switches to reading view while you type it; nothing is written instead.
+- Restoring a version that starts with a byte order mark keeps it.
+- Empty folders left behind by removed copies are now deleted on desktop.
+
+### Security
+
+- Compared text shows more invisible characters (variation selectors, tag characters) as marks, so they cannot carry hidden text past a review.
+
 ## [0.7.1] — 2026-12-10
 
 ### Changed

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/stand-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/stand-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App, DataAdapter } from "obsidian";
 import { checkRelPath } from "../../../kit/rel-path";
 import { addStand, type StoredStand } from "../../../kit/version-chain";

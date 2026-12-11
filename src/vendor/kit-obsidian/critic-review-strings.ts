@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/critic-review-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/critic-review-strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Texte (EN/DE) für „In der Notiz prüfen“: die Karten (`critic-review-panel`), der Schreibweg (`in-note-review`) und die Rückmeldung an die nächste Runde. Muster wie `change-review-strings`:
  *  `{ lang: "de", noNote: "…" }` ist ein Teil-Merge über dem Standard der Sprache; `list`, `refusal`, `proposal` und `feedback` werden je Eintrag zusammengeführt. */
 import type { ProposalRefusal } from "../kit/critic-proposal";
@@ -93,6 +93,7 @@ export const CRITIC_REVIEW_STRINGS_EN: CriticReviewStrings = {
     roundtrip: "the marks could not be built safely",
     "cuts-unit": "the selection cuts a link or code",
     "active-content": "it adds code, HTML or content that loads by itself",
+    "hidden-text": "it changes hidden text (a %% comment)",
     stale: "the selection changed",
     "unknown-scope": "the place is unknown",
     "nothing-changed": "nothing differs",
@@ -157,6 +158,7 @@ export const CRITIC_REVIEW_STRINGS_DE: CriticReviewStrings = {
     roundtrip: "die Markierungen ließen sich nicht sicher bauen",
     "cuts-unit": "die Markierung schneidet einen Link oder Code an",
     "active-content": "es kämen Code, HTML oder selbst ladende Inhalte dazu",
+    "hidden-text": "es ändert unsichtbaren Text (einen %%-Kommentar)",
     stale: "die markierte Stelle hat sich geändert",
     "unknown-scope": "die Stelle ist unbekannt",
     "nothing-changed": "nichts weicht ab",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, startDocument, type MarkResult } from "../core/marking";
@@ -216,12 +216,15 @@ export async function commentSelection(deps: CommandDeps, doc: ActiveDoc): Promi
   if (author === null) return;
   const start = ed.posToOffset(ed.getCursor("from"));
   const end = ed.posToOffset(ed.getCursor("to"));
+  const selected = ed.getValue().slice(start, end);
   const meta = readDocMeta(ed.getValue());
   if (!meta) { new Notice(t("review.notTracked")); return; }
   const body = await deps.ui.askComment({ title: t("comment.title"), placeholder: t("comment.placeholder"), send: t("comment.send"), cancel: t("comment.cancel") });
   if (body === null) return;
   // Das Blatt kann während der Frage in die Leseansicht gewechselt sein: dann erst ein Stand (wie in `decideNext`).
   const out = await noteReviewSource(deps.app, doc.file, { pluginId: deps.pluginId }).write((text) => {
+    // `start`/`end` zählen im Editortext (LF). Die Datei kann CRLF tragen oder inzwischen geändert sein: dann nichts schreiben statt verschoben.
+    if (text.slice(start, end) !== selected) return { ok: false, reason: "stale" };
     const r = diachronicReview.addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
     return r.ok ? r : { ok: false, reason: r.reason };
   });

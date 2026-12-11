@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.145.0",
-  "sha": "1ed11c0",
+  "version": "0.149.0",
+  "sha": "8848174",
   "vendored": "cli-actions.ts, confirm.ts, critic-editor.ts, critic-review-panel.ts, critic-review-strings.ts, file-snapshot.ts, folder-hide.ts, folder-suggest.ts, help-setting.ts, hub.ts, main-markdown-view.ts, non-utf8-linkers.ts, path-reservation.ts, pick-note.ts, plugin-language.ts, plugin-settings.ts, prompt-text.ts, redline.ts, redline-strings.ts, review-list.ts, run-restore-modal.ts, run-snapshot.ts, segmented-control.ts, setting-body-host.ts, settings_walker.ts, share-export.ts, sidebar-view.ts, snapshot-across.ts, snapshot-browser.ts, snapshot-strings.ts, version-list.ts, write-ports.ts, settings-overview.ts, status-indicator.ts",
   "license": "AGPL-3.0-or-later"
 }

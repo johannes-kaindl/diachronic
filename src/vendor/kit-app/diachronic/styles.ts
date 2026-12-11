@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/diachronic/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/diachronic/styles.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die eigenen Regeln von Diachronic (Leerzustand, Stände-Leiste, Karten-Fokus, Diff-Fenster; Welle 42, gehoben aus diachronic@0.4.0 `styles.css`; nur Theme-Variablen, UI-STANDARD §3). Das Kit injiziert kein CSS:
  *  das Plugin erzeugt seine `styles.css` aus dieser Konstante und den `*_CSS`-Konstanten der vendorten Bausteine. Reines Literal. */
 export const DIACHRONIC_CSS = `/* Diachronic — Leerzustand, Stände-Leiste, Karten-Fokus und Diff-Fenster. */
