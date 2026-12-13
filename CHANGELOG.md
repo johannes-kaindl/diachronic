@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-13
+
 ### Added
 
 - CLI commands diachronic:save-stand, diachronic:accept and diachronic:reject, each with a dry run.
