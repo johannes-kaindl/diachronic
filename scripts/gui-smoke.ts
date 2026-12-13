@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S28 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S31 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -21,10 +21,10 @@
  * noch einmal. Gemessen wird im eigenen Staging-Vault (`stagingVaultDir("diachronic")`), nie im Arbeits-Vault.
  * Hinweis: DOM-Prüfungen sind kein Layout-Beweis — wie die Seitenleiste aussieht, zeigen die Bilder in docs/images/.
  */
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, requireVisible, schliesseDialog } from "../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, rechtsklickMenue, requireVisible, schliesseDialog, schliesseMenue } from "../../tools/obsidian-cdp/cdp.js";
 import { createBilanz, parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
 import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../tools/obsidian-cdp/vault.js";
 import { resolveAll } from "../src/vendor/kit/critic-markup.js";
@@ -63,6 +63,9 @@ const PUNKTE = [
   "S26 Jeder Stand hat eine Commit-Notiz mit Eigenschaften und aufgelöstem Link",
   "S27 Annehmen nach Wechsel in den Lesemodus schreibt, mit Kit-Stand davor",
   "S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben",
+  "S29 Strg+Z nimmt genau das Annehmen bzw. das Kommentieren zurück, die Schreibmarke bleibt",
+  "S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder",
+  "S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -255,9 +258,10 @@ async function s13(cdp: Cdp): Promise<void> {
   const zurueck = gesendet.replace("diachronic-round: 2", "diachronic-round: 3").replace("Sehr geehrte Frau Berger,", "Sehr geehrte Frau Berger,{>>Anna: bitte auch Herrn Müller einladen<<}");
   await clearNotices(cdp);
   await cdp.evaluate(`await app.vault.create(${q(LETTER_COPY)}, ${q(zurueck)}); return true;`);
-  const angeboten = await warte(cdp, `document.querySelector(".notice .diachronic-notice button")`, 10000);
-  const knopf = await cdp.evaluate<string>(`const b = document.querySelector(".notice .diachronic-notice button"); return b ? b.textContent : "";`);
-  if (angeboten) await cdp.evaluate(`document.querySelector(".notice .diachronic-notice button").click(); return true;`);
+  const angeboten = await warte(cdp, `document.querySelector(".notice .okit-notice button")`, 10000);
+  const knopf = await cdp.evaluate<string>(`const b = document.querySelector(".notice .okit-notice button"); return b ? b.textContent : "";`);
+  if (angeboten) await bild(cdp, "s13-hinweis");
+  if (angeboten) await cdp.evaluate(`document.querySelector(".notice .okit-notice button").click(); return true;`);
   const bestaetigt = angeboten && (await bestaetige(cdp));
   const ok = bestaetigt && (await warte(cdp, `(${EDITOR}).getValue().includes("{>>Anna: bitte auch Herrn Müller einladen<<}")`));
   await sleep(600);
@@ -558,6 +562,106 @@ async function s28(cdp: Cdp): Promise<void> {
     `Zeilen ${abschnitt.zeilen} in Gruppen ${abschnitt.gruppen.join("/")} (Stände-Zeilen insgesamt ${abschnitt.eigene}), Titel „${eins.titel}“ / „${zwei.titel}“, Knöpfe zum Zurückholen ${eins.knoepfe}+${eins.knoepfeListe}+${zwei.knoepfe}+${zwei.knoepfeListe}, Text verspricht Zurückholen ${String(versprochen)}, fremde Dateien ${vorher.length} unverändert ${String(gleich)} (Inhalt und Änderungszeit), Notiz unverändert ${String(notizGleich)}, eigener Kit-Ordner leer ${String(eigenerOrdner.length === 0)}`);
 }
 
+/** Ordner für die Bilder aus `--bilder`; leer = keine. */
+let bilderOrdner = "";
+async function bild(cdp: Cdp, name: string): Promise<void> {
+  if (bilderOrdner === "") return;
+  const res = (await cdp.send("Page.captureScreenshot", { format: "png" })) as unknown as { result?: { data?: string }; data?: string };
+  const daten = res.result?.data ?? res.data;
+  if (!daten) throw new Error("Page.captureScreenshot lieferte kein Bild");
+  mkdirSync(bilderOrdner, { recursive: true });
+  writeFileSync(join(bilderOrdner, `${name}.png`), Buffer.from(daten, "base64"));
+}
+
+/** Strg+Z (am Mac Cmd+Z) als echte Taste in den Editor mit Fokus. */
+async function rueckgaengig(cdp: Cdp): Promise<void> {
+  await cdp.evaluate(`(${EDITOR}).focus(); return true;`);
+  const taste = { key: "z", code: "KeyZ", windowsVirtualKeyCode: 90, modifiers: process.platform === "darwin" ? 4 : 2 };
+  await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...taste });
+  await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...taste });
+  await sleep(500);
+}
+
+const MARKEN = "---\ndiachronic-id: smokeundo\ndiachronic-round: 1\ndiachronic-status: in-review\n---\nErste Zeile bleibt.\n\nZweite Zeile bleibt hier.\n\nDritte {--alte --}Zeile.\n";
+const marke = async (cdp: Cdp): Promise<string> => cdp.evaluate<string>(`const ed = ${EDITOR}; const a = ed.getCursor("anchor"); const h = ed.getCursor("head"); return a.line + ":" + a.ch + "-" + h.line + ":" + h.ch;`);
+const waehle = async (cdp: Cdp, wort: string): Promise<void> => {
+  await cdp.evaluate(`const ed = ${EDITOR}; const i = ed.getValue().indexOf(${q(wort)}); ed.setSelection(ed.offsetToPos(i), ed.offsetToPos(i + ${wort.length})); ed.focus(); return true;`);
+};
+
+async function s29(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, "Rueckgaengig.md", MARKEN, "source");
+  await sleep(1200);
+  // Ein eigener Tippschritt davor: Strg+Z darf nur den Schritt danach nehmen, nicht diesen.
+  await cdp.evaluate(`const ed = ${EDITOR}; ed.replaceRange("Getippt. ", ed.offsetToPos(ed.getValue().indexOf("Erste"))); ed.setCursor({ line: 7, ch: 3 }); ed.focus(); return true;`);
+  await sleep(1200);
+  const vorA = await editorText(cdp);
+  const markeA = await marke(cdp);
+  await befehl(cdp, "diachronic:accept-next");
+  await warte(cdp, `!(${EDITOR}).getValue().includes("{--alte --}")`);
+  const markeNachA = await marke(cdp);
+  const angenommen = await editorText(cdp);
+  await rueckgaengig(cdp);
+  const zurueckA = await editorText(cdp);
+  const markeZurueckA = await marke(cdp);
+  await sleep(1200);
+  await waehle(cdp, "Zweite");
+  const vorK = await editorText(cdp);
+  const markeK = await marke(cdp);
+  await befehl(cdp, "diachronic:comment");
+  await kommentiere(cdp, "Prüfen");
+  await warte(cdp, `(${EDITOR}).getValue().includes("Prüfen<<}")`);
+  const markeNachK = await marke(cdp);
+  await bild(cdp, "s29-kommentiert");
+  await rueckgaengig(cdp);
+  const zurueckK = await editorText(cdp);
+  const markeZurueckK = await marke(cdp);
+  record("S29 Strg+Z nimmt genau das Annehmen bzw. das Kommentieren zurück, die Schreibmarke bleibt",
+    angenommen !== vorA && zurueckA === vorA && markeNachA === markeA && markeZurueckA === markeA && zurueckK === vorK && vorK.includes("Getippt. ") && markeZurueckK === markeK,
+    `Annehmen: Marke ${markeA} → ${markeNachA} → nach Strg+Z ${markeZurueckA}, Text wie davor ${String(zurueckA === vorA)}; Kommentar: Marke ${markeK} → ${markeNachK} → nach Strg+Z ${markeZurueckK}, Text wie davor ${String(zurueckK === vorK)}`);
+}
+
+async function s30(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  const text = MARKEN.replace("Zweite Zeile bleibt hier.", "Zweite `Zeile im Code` bleibt.");
+  await oeffne(cdp, "Abgelehnt.md", text, "source");
+  await waehle(cdp, "im Code");
+  await clearNotices(cdp);
+  await befehl(cdp, "diachronic:comment");
+  await kommentiere(cdp, "Lange getippter Kommentar");
+  const feld = `document.querySelector(".modal-container .okit-prompt-field")`;
+  const wieder = await warte(cdp, `${feld} && ${feld}.value === "Lange getippter Kommentar"`, 5000);
+  const meldung = await notices(cdp);
+  await bild(cdp, "s30-abgelehnt");
+  await schliesseDialog(cdp);
+  await sleep(400);
+  const danach = await cdp.evaluate<number>(`return document.querySelectorAll(".modal-container .okit-prompt-field").length;`);
+  record("S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder",
+    wieder && /code/i.test(meldung) && danach === 0 && (await editorText(cdp)) === text,
+    `Frage mit Text wieder offen ${String(wieder)}, Meldung „${meldung}“, nach Abbrechen offene Fragen ${danach}, Text unverändert ${String((await editorText(cdp)) === text)}`);
+}
+
+async function s31(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, "Abgelehnt.md", MARKEN, "source");
+  await clearNotices(cdp);
+  await waehle(cdp, "Zweite Zeile bleibt hier.");
+  await sleep(500);
+  const eintraege = await rechtsklickMenue(cdp, ".workspace-leaf.mod-active .cm-content .cm-line:nth-child(" + String(await cdp.evaluate<number>(`return Array.from(document.querySelectorAll(".workspace-leaf.mod-active .cm-content > div")).findIndex((e) => e.textContent.startsWith("Zweite Zeile")) + 1;`)) + ")");
+  await bild(cdp, "s31-kontextmenue");
+  await schliesseMenue(cdp);
+  const angebot = eintraege.some((e) => /Comment on selection|Auswahl kommentieren/i.test(e.titel));
+  await schreibe(cdp, `.obsidian/plugins/${FREMDE[0]}/snapshots/by-file/${EXAMPLE}/kein-stempel.md`, "x");
+  await oeffne(cdp, EXAMPLE, fixtureText(EXAMPLE), "source");
+  await oeffneAnsicht(cdp, "stands");
+  const hinweis = `document.querySelector(${q(`${STAENDE_PLUGINS} .diachronic-stands-hint.mod-warning`)})`;
+  await warte(cdp, hinweis);
+  const satz = await cdp.evaluate<string>(`const e = ${hinweis}; return e ? e.textContent : "";`);
+  await bild(cdp, "s31-einzahl");
+  record("S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl", angebot && /^(1 |One |Ein )/i.test(satz),
+    `Menü: ${eintraege.map((e) => e.titel).join(", ")}; Meldung „${satz}“`);
+}
+
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
@@ -595,6 +699,7 @@ async function main(): Promise<void> {
   const vaultFilter = args.value("vault") ?? REPO_NAME;
   if (args.has("setup")) { setupVault(vaultFilter); return; }
   const port = portAus(args);
+  bilderOrdner = args.value("bilder") ?? "";
   const fehler: string[] = [];
   const warnungen: string[] = [];
   let cdp: Cdp | null = null;
@@ -636,6 +741,9 @@ async function main(): Promise<void> {
     await gruppe(["S25 Fremder Faden lässt sich erledigen und wieder öffnen"], () => s25(c));
     await gruppe(["S27 Annehmen nach Wechsel in den Lesemodus schreibt, mit Kit-Stand davor"], () => s27(c));
     await gruppe(["S28 Stände anderer Plugins: gelistet, nur ansehbar, nichts geschrieben"], () => s28(c));
+    await gruppe(["S29 Strg+Z nimmt genau das Annehmen bzw. das Kommentieren zurück, die Schreibmarke bleibt"], () => s29(c));
+    await gruppe(["S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder"], () => s30(c));
+    await gruppe(["S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl"], () => s31(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);

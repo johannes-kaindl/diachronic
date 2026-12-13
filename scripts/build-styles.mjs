@@ -15,6 +15,7 @@ const SOURCES = [
   ["src/vendor/kit-obsidian/review-list.ts", "REVIEW_LIST_CSS"],
   ["src/vendor/kit-obsidian/snapshot-browser.ts", "SNAPSHOT_BROWSER_CSS"],
   ["src/vendor/kit-obsidian/version-list.ts", "VERSION_LIST_CSS"],
+  ["src/vendor/kit-obsidian/action-notice.ts", "ACTION_NOTICE_CSS"],
   ["src/vendor/kit-app/diachronic/styles.ts", "DIACHRONIC_CSS"],
   ["src/vendor/kit-obsidian/prompt-text.ts", "PROMPT_TEXT_CSS"],
   ["src/vendor/kit-obsidian/segmented-control.ts", "SEGMENTED_CONTROL_CSS"],

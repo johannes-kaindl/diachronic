@@ -16,7 +16,7 @@ export const LETTER_COPY = "Brief an Frau Berger (1).md";
 export const TABLE = "Einladung mit Tabelle.md";
 export const EXAMPLE = "Diachronic-Beispiel/Beispielbrief.md";
 /** Notizen, die dieser Lauf zusätzlich anlegt und vorher wie nachher entfernt. */
-export const SCRATCH = [LETTER_COPY, "Freigabe offen.md", "Freigabe frei.md", "Lesemodus.md", "Stand harmlos.md", "Stand harmlos Kontrolle.md", "Ausschluss.md", "Fremder Faden.md"] as const;
+export const SCRATCH = [LETTER_COPY, "Freigabe offen.md", "Freigabe frei.md", "Lesemodus.md", "Stand harmlos.md", "Stand harmlos Kontrolle.md", "Ausschluss.md", "Fremder Faden.md", "Rueckgaengig.md", "Abgelehnt.md"] as const;
 /** Die Plugins, deren gesicherte Stände S28 nachstellt (Ordner im Staging-Vault, keine installierten Plugins). */
 export const FREMDE = ["svg-studio", "vault-crews"] as const;
 

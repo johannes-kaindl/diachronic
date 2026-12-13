@@ -1,6 +1,6 @@
 # GUI smoke
 
-`npm run smoke:gui -- --port <n>` runs S1 to S28 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 28 points.
+`npm run smoke:gui -- --port <n>` runs S1 to S31 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 31 points.
 
 Texts are checked in English and German because `bereiteInstanzVor(sprache: "en")` only switches the surface after a reload; `--lang=en-US` at start sets English at once.
 
@@ -34,6 +34,9 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S26 | after holding as incoming and marking, `Stand notes/` (next to the folder for stands) holds exactly two notes (reasons incoming, marked) whose properties Obsidian reads (stand id = file name, author, UTC time, message, round 1, no `diachronic-id`), whose link property resolves to the note, and the link follows when the note is renamed (and back) | the notes missing or in the wrong folder, a property written as text Obsidian does not read, the link not resolving, or a note that Obsidian does not update on rename |
 | S27 | cards drawn in editing mode, the same note switched to reading view, then *Accept*: the file on disk changes, exactly one stand under `.obsidian/plugins/diachronic/snapshots/by-file/` holds the text before it, and the Stands tab lists it with a restore button | the editor remembered at drawing time is used (measured 2026-12-05 on the build before the fix: the click changed nothing and showed nothing) |
 | S28 | stands a second plugin saved (a per-file stand of `svg-studio`, a run in the old `undo/` folder of `vault-crews`) are listed under the note's own stands, grouped per plugin, open for viewing without any restore button (also after *Back*) and without a text that promises restoring, and afterwards their files have the same content and modification time, the note is unchanged and Diachronic wrote no stand of its own | a restore button in a foreign stand, a write or a deletion in a foreign folder, or the section missing |
+| S29 | Ctrl/Cmd+Z (a real key event) after “accept next” and after a comment takes back exactly that step, not the typing before it; the cursor or selection is where it was | an earlier step is undone too, the text differs or the cursor moves |
+| S30 | a comment the note refuses (selection inside code) shows the reason, and the question opens again with the typed text; cancelling leaves the note as it was | the typed text is gone, or the note changed |
+| S31 | the editor's context menu offers the comment on a selection; one unreadable saved entry of another plugin is reported in the singular (`--bilder` stores both as images) | the entry is missing, or the sentence is plural |
 
 Measured against mutants of the plugin (build, `--setup`, fresh instance): writing always through the editor turns S17 red (`18 green · 1 red`); removing the open-changes check turns S14 and S15 red (`17 green · 2 red`). The other points are guarded at unit level (`npm test`, one mutation probe per rule); a GUI-level mutant for each is open.
 
