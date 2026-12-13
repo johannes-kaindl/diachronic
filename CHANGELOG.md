@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- CLI commands diachronic:save-stand, diachronic:accept and diachronic:reject, each with a dry run.
+
+### Changed
+
+- The buttons in the incoming-file and send-back notices are spaced apart.
+
+### Fixed
+
+- A comment the note refuses is no longer lost; the question opens again with your text.
+
 ## [0.7.2] — 2026-12-11
 
 ### Added

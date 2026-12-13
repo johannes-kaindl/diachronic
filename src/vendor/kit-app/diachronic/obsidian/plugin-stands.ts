@@ -1,14 +1,14 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/plugin-stands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände, die Plugins vor ihren Änderungen an der Datei gesichert haben (Design Runde A, F3: jedes Plugin zeigt seine eigenen, Diachronic alle), unter den Ständen der Notiz.
 //
 // - **Nur lesend für fremde Plugins:** gelistet mit `listSnapshotsAcross`, angesehen im Kit-Fenster „Stände dieser Datei“ mit `readOnly`. Nichts wird in einem fremden Ordner geschrieben, gelöscht oder ausgedünnt,
 //   und die Notiz bekommt weder Kennung noch Text. Zurückholen geht beim Plugin, das gesichert hat. Diachronics eigene Kit-Stände (vor einer Entscheidung ohne Editor) lassen sich hier zurückholen.
 // - **Fremde Ordner sind Eingaben:** Namen und Texte erscheinen nur als Text (`version-list`, `redline`); die Prüfung von Pfaden und Manifesten liegt im Kit.
-import type { App } from "obsidian";
 import { listSnapshotsAcross, type PluginSnapshots } from "../../../kit-obsidian/snapshot-across";
 import { openSnapshotBrowser } from "../../../kit-obsidian/snapshot-browser";
 import type { RunLegacy } from "../../../kit-obsidian/run-snapshot";
 import { buildVersionList, type VersionListItem } from "../../../kit-obsidian/version-list";
+import { pluginManifestName } from "../../../kit-obsidian/plugin-host";
 import { errorMessage } from "../../../kit/error-message";
 import { formatBytes } from "../../../kit/format-bytes";
 import { getLang, t } from "../../../kit/i18n";
@@ -36,12 +36,6 @@ function legacyOf(id: string): RunLegacy | undefined {
   return Object.prototype.hasOwnProperty.call(RUN_LEGACY, id) ? RUN_LEGACY[id] : undefined;
 }
 
-function pluginName(app: App, id: string): string {
-  const manifests = (app as unknown as { plugins?: { manifests?: Record<string, { name?: unknown } | undefined> } }).plugins?.manifests;
-  const name = manifests && Object.prototype.hasOwnProperty.call(manifests, id) ? manifests[id]?.name : undefined;
-  return typeof name === "string" && name !== "" ? name : id;
-}
-
 interface Row { pluginId: string; time: number; meta: string; open: { stand: string } | { run: string } }
 
 function rowsOf(p: PluginSnapshots): Row[] {
@@ -65,7 +59,7 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
   if (!loaded.ok) { box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("plugins.failed", loaded.why) }); return; }
   if (unreadable > 0) box.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t(unreadable === 1 ? "plugins.unreadableOne" : "plugins.unreadable", unreadable) });
   if (rows.length === 0) return;
-  const items: VersionListItem[] = rows.map((r) => ({ label: deps.when(new Date(r.time).toISOString()), meta: r.meta, group: pluginName(deps.app, r.pluginId) }));
+  const items: VersionListItem[] = rows.map((r) => ({ label: deps.when(new Date(r.time).toISOString()), meta: r.meta, group: pluginManifestName(deps.app, r.pluginId) }));
   buildVersionList(box, {
     mode: "action", minItems: 1, heading: t("plugins.heading"), items,
     onSelect: (i) => {
@@ -75,7 +69,7 @@ export function drawPluginStands(root: HTMLElement, deps: CommandDeps, path: str
       const lang = getLang();
       openSnapshotBrowser(deps.app, {
         pluginId: row.pluginId, path, legacy: legacyOf(row.pluginId), open: row.open, readOnly: !own, onRestored,
-        strings: { lang, title: t("plugins.title", pluginName(deps.app, row.pluginId)) },
+        strings: { lang, title: t("plugins.title", pluginManifestName(deps.app, row.pluginId)) },
       });
     },
   });

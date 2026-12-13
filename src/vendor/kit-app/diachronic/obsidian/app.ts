@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -82,7 +82,7 @@ export class DiachronicApp {
       doc: () => activeDoc(this.app),
       ui: {
         confirm: (opts) => confirmAction(this.app, opts),
-        askComment: (opts) => promptText(this.app, { title: opts.title, placeholder: opts.placeholder, okLabel: opts.send, cancelLabel: opts.cancel, multiline: (opts.rows ?? 5) > 1, rows: opts.rows, allowEmpty: opts.optional === true }),
+        askComment: (opts) => promptText(this.app, { title: opts.title, placeholder: opts.placeholder, okLabel: opts.send, cancelLabel: opts.cancel, multiline: (opts.rows ?? 5) > 1, rows: opts.rows, initial: opts.initial, allowEmpty: opts.optional === true }),
         showDiff: (opts) => { showDiff(this.app, opts); },
         pickNote: (files, stem) => pickTarget(this.app, files, stem),
       },

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
@@ -10,16 +10,18 @@ import type { DiachronicSettings } from "../core/settings";
 import { standInfo } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
 import { cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
+import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import type { ReviewChange, ReviewComment, ReviewItem } from "../../../kit-obsidian/review-list";
 import { CliActionError, cliNumberParam, cliStateText, type CliOutcome } from "../../../kit/cli-contract";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import {
-  incomingStand, loadMarkBase, markedStand, markText, planIncoming, readText, writeIncoming, writeMarks,
+  incomingStand, loadMarkBase, manualStand, markedStand, markText, planIncoming, readText, writeIncoming, writeMarks,
   type CommandDeps, type Incoming, type MarkBase,
 } from "./commands";
 import { docFor, type ActiveDoc } from "./editor-io";
 import type { StandPlan, StandStore } from "./stand-store";
 import { compareTexts, newestFirst, olderFirst } from "./stands-panel";
+import { isForeignReviewId } from "../../../kit/critic-review";
 
 /** A store of its own for one call: what it could not read and what it wrote belongs to that call. */
 export type OpenStore = (onCommitFailed: (path: string, error: unknown) => void, onWritten?: (path: string) => void) => StandStore;
@@ -217,6 +219,13 @@ function incomingRefusal(path: string, r: Extract<Incoming, { ok: false }>): Cli
     : new CliActionError("refused", `the frontmatter of ${path} cannot be written (${r.why}); nothing was written`, "Repair the block in the note first.");
 }
 
+// The first stand folder makes the app ask whether to exclude it from search. A command line cannot be asked, and must not use up the question.
+async function refuseFirstFolder(deps: CommandDeps, store: StandStore, hint: string): Promise<void> {
+  if (!deps.settings().exclusionOffered && !(await store.hasRoot())) {
+    throw new CliActionError("refused", "this would create the stand folder for the first time, and the app then asks a question", hint);
+  }
+}
+
 /** Everything both halves of `hold-incoming` check before anything is written. */
 async function preparedIncoming(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<{ read: Read; name: string; plan: StandPlan }> {
   const name = author(deps);
@@ -224,10 +233,7 @@ async function preparedIncoming(deps: CommandDeps, openStore: OpenStore, call: C
   const planned = planIncoming(read.text, "new-document", name);
   if (!planned.ok) throw incomingRefusal(read.file.path, planned);
   const store = openStore(() => {});
-  // The first stand folder makes the app ask whether to exclude it from search. A command line cannot be asked, and must not use up the question.
-  if (!deps.settings().exclusionOffered && !(await store.hasRoot())) {
-    throw new CliActionError("refused", "this would create the stand folder for the first time, and the app then asks a question", "Hold the first note as incoming in the app; after that the command line can.");
-  }
+  await refuseFirstFolder(deps, store, "Hold the first note as incoming in the app; after that the command line can.");
   const plan = await store.plan("new-document", planned.text, incomingStand(read.file.path, name));
   return { read, name, plan };
 }
@@ -311,6 +317,110 @@ async function doMarking(deps: CommandDeps, openStore: OpenStore, call: CliCall)
   return writtenOutcome(w, path, `Wrote ${plural(r.count, "suggestion")} into ${path} (round ${m.base.meta.round}).`, { round: m.base.meta.round, new_suggestions: r.count, exact: m.exact });
 }
 
+/** Everything both halves of `save-stand` check. The name is one line, as in the app's field; without it the stand is unnamed. */
+async function preparedStand(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<{ read: Read; meta: DocMeta; name: string; custom: string }> {
+  const name = author(deps);
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  await refuseFirstFolder(deps, openStore(() => {}), "Save the first stand in the app; after that the command line can.");
+  return { read, meta: read.meta, name, custom: (call.values.name ?? "").replace(/\s+/g, " ").trim() };
+}
+
+async function previewStand(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<CliOutcome> {
+  const { read, meta, name, custom } = await preparedStand(deps, openStore, call);
+  const path = read.file.path;
+  const plan = await openStore(() => {}).plan(meta.id, read.text, manualStand(path, name, meta, custom));
+  return {
+    summary: `Would save the current text of ${path} as a stand (round ${meta.round}).`,
+    details: [PLANNED_NOTE(plan), ...plan.rewrites.map((p) => `would rewrite ${p}`)],
+    effect: "created",
+    // The file name of the new stand is made when it is written: its folder stands for it.
+    paths: [plan.folder, ...plan.rewrites],
+    data: { note: path, round: meta.round, ...plannedData(plan) },
+  };
+}
+
+async function doStand(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<CliOutcome> {
+  const { read, meta, name, custom } = await preparedStand(deps, openStore, call);
+  const path = read.file.path;
+  const w = writing(deps, openStore);
+  const stand = await w.deps.stands.add(meta.id, read.text, manualStand(path, name, meta, custom));
+  return {
+    summary: `Saved the current text of ${path} as the stand "${line(stand.meta.name ?? stand.meta.id)}" (round ${meta.round}).`,
+    details: w.failedNotes.map((p) => `the stand note could not be written (the stand is saved): ${p}`),
+    effect: "created",
+    paths: w.written,
+    data: { note: path, round: meta.round, stand: stand.meta.id, stand_notes_failed: w.failedNotes },
+  };
+}
+
+type Decision = "accept" | "reject";
+
+const noSuchChange = (path: string, id: string): CliActionError =>
+  new CliActionError("not-found", `${path} has no open change "${id}"`, "List them with diachronic:changes.");
+
+/** The change `id` decided in `text`; the raw text the core asks for is the one of the mark as it stands now. */
+function decided(text: string, path: string, id: string, decision: Decision): { text: string; change: string } {
+  // A mark typed by hand is known by its position only: once it is decided, the next one can sit there, so a repeated
+  // call would decide something else. The view is safe (it sends the text it shows); the command line refuses.
+  if (isForeignReviewId(id)) throw new CliActionError("refused", `"${id}" in ${path} is a mark typed by hand, known only by its position; nothing was written`, "Decide it in the review view.");
+  const model = diachronicReview.readReview(text);
+  if ("error" in model) throw unreadableBlock(path, model.error);
+  const found = model.marks.find((m) => m.entryId === id);
+  if (!found) throw noSuchChange(path, id);
+  const raw = text.slice(model.bodyStart).slice(found.mark.start, found.mark.end);
+  const r = diachronicReview.decide(text, id, raw, decision);
+  if (!r.ok) throw new CliActionError("refused", `the change "${id}" in ${path} cannot be decided (${r.reason}); nothing was written`, "Open the note and look at the passage.");
+  return { text: r.text, change: found.mark.kind };
+}
+
+function decisionOutcome(path: string, id: string, decision: Decision, change: string, preview: boolean): CliOutcome {
+  const verb = preview ? `Would ${decision}` : `${decision === "accept" ? "Accepted" : "Rejected"}`;
+  return { summary: `${verb} the ${change} [${id}] in ${path}.`, effect: "changed", paths: [path], data: { note: path, id, decision, change } };
+}
+
+async function prepareDecision(deps: CommandDeps, call: CliCall, decision: Decision): Promise<{ read: Read; id: string; change: string }> {
+  const id = call.values.id ?? "";
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  return { read, id, change: decided(read.text, read.file.path, id, decision).change };
+}
+
+async function previewDecision(deps: CommandDeps, call: CliCall, decision: Decision): Promise<CliOutcome> {
+  const { read, id, change } = await prepareDecision(deps, call, decision);
+  return decisionOutcome(read.file.path, id, decision, change, true);
+}
+
+async function doDecision(deps: CommandDeps, call: CliCall, decision: Decision): Promise<CliOutcome> {
+  const { read, id, change } = await prepareDecision(deps, call, decision);
+  const path = read.file.path;
+  // Same write path as the view: through the editor if the note is open, otherwise a copy of the note first.
+  let refused: CliActionError | null = null;
+  const out = await noteReviewSource(call.app, read.file, { pluginId: deps.pluginId }).write((text) => {
+    try {
+      return { ok: true, text: decided(text, path, id, decision).text };
+    } catch (e) {
+      if (!(e instanceof CliActionError)) throw e;
+      // The view only knows its own reasons; what went wrong is thrown below, in the words of the command line.
+      refused = e;
+      return { ok: false, reason: "stale" };
+    }
+  });
+  if (!out.ok) throw refused ?? new CliActionError("refused", `${path} could not be written (${out.reason}); nothing was written`, "Open the note and try again.");
+  return decisionOutcome(path, id, decision, change, false);
+}
+
+const decisionAction = (deps: CommandDeps, decision: Decision): CliAction => ({
+  name: decision,
+  description: `${decision === "accept" ? "Accept" : "Reject"} one open suggestion of one tracked note, as the review view does. If the note is not open in editing mode, a copy of it is kept first.`,
+  writes: true,
+  dryRun: true,
+  scope: ["path", "file"],
+  params: [{ name: "id", value: "<id>", description: "The suggestion, by its id from diachronic:changes. A mark typed by hand (id “foreign:…”) is known by its position only and has to be decided in the review view.", required: true }],
+  preview: (call) => previewDecision(deps, call, decision),
+  run: (call) => doDecision(deps, call, decision),
+});
+
 const WRITES_TO = {
   description: "Besides the note: a stand under the stand folder of the settings and a stand note under the stand-note folder (status: stand_folder, stand_note_folder).",
   state: "stand_folder",
@@ -367,5 +477,18 @@ export function diachronicCliActions(deps: CommandDeps, openStore: OpenStore): C
       preview: (call) => previewMarking(deps, openStore, call),
       run: (call) => doMarking(deps, openStore, call),
     },
+    {
+      name: "save-stand",
+      description: "Save the current text of one tracked note as a stand, as the command “Save a stand” does. The note itself stays as it is.",
+      writes: true,
+      dryRun: true,
+      scope: ["path", "file"],
+      writesTo: { ...WRITES_TO, description: "A stand under the stand folder of the settings and a stand note under the stand-note folder (status: stand_folder, stand_note_folder)." },
+      params: [{ name: "name", value: "<text>", description: "A name for the stand; a named stand is kept as an anchor." }],
+      preview: (call) => previewStand(deps, openStore, call),
+      run: (call) => doStand(deps, openStore, call),
+    },
+    decisionAction(deps, "accept"),
+    decisionAction(deps, "reject"),
   ];
 }

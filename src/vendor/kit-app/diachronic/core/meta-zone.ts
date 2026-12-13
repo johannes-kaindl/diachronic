@@ -1,6 +1,7 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseFrontmatter } from "../../../kit/frontmatter";
 import { splitZone, wrapZone, type ZoneMarkers } from "../../../kit/marker-zone";
+import { isRecord } from "../../../kit/is-record";
 import { detectEol } from "../../../kit/text-window";
 import type { EntryKind, EntryState, ZoneEntry } from "./types";
 
@@ -23,10 +24,6 @@ export type SplitDoc =
 
 const KINDS: readonly string[] = ["insertion", "deletion", "substitution", "comment"] satisfies EntryKind[];
 const STATES: readonly string[] = ["open", "accepted", "rejected", "resolved"] satisfies EntryState[];
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 function parseEntry(line: string): ZoneEntry | null {
   // Ein Eintrag ist ein JSON-Objekt: die erste Nicht-Leerraum-Stelle ist `{`. Alles andere (Fließtext, eine Zahl, ein Array) kostet sonst einen

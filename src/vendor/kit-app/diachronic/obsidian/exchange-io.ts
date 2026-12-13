@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
@@ -7,30 +7,15 @@ import { markRound } from "../core/marking";
 import { splitDoc } from "../core/meta-zone";
 import { findStand } from "../core/stand-plan";
 import { FM_KEYS } from "../core/types";
+import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { pickNote } from "../../../kit-obsidian/pick-note";
-import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN, shareExport } from "../../../kit-obsidian/share-export";
+import { shareExport, shareExportStrings } from "../../../kit-obsidian/share-export";
 import { isInFolder } from "../../../kit/folder-scope";
 import { getLang, t } from "../../../kit/i18n";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { authorOrNotice, markChangesCommand, readText, refusal, type CommandDeps } from "./commands";
 import { writeDoc, type ActiveDoc } from "./editor-io";
 import { diffSegments, readableText } from "./stands-panel";
-
-/** Ein Hinweis mit Knöpfen; bleibt stehen, bis er geschlossen wird oder ein Knopf gedrückt ist. */
-export function actionNotice(text: string, actions: Array<{ label: string; run: () => void | Promise<void> }>): Notice {
-  const frag = createFragment();
-  const box = frag.createDiv({ cls: "diachronic-notice" });
-  box.createDiv({ text });
-  const row = box.createDiv({ cls: "diachronic-notice-actions" });
-  const notice = new Notice(frag, 0);
-  for (const a of actions) {
-    row.createEl("button", { text: a.label, attr: { type: "button" } }).addEventListener("click", () => {
-      notice.hide();
-      void a.run();
-    });
-  }
-  return notice;
-}
 
 /** Liegt der Pfad im Stand-Ordner oder im Ordner der Commit-Notizen (oder ist es einer der Ordner selbst)? Beide sind bewachte Grenzen: was darin liegt, ist nie eine Ankunft und nie ein Ziel, deshalb die weite Lesart des Dateisystems (Groß-/Kleinschreibung, Punkte und Leerzeichen am Ende). */
 const inStandFolder = (deps: CommandDeps, path: string): boolean => {
@@ -194,6 +179,5 @@ async function doSend(deps: CommandDeps, doc: ActiveDoc, author: string): Promis
   });
   if (!out.ok) { new Notice(out.reason === "not-tracked" ? t("review.notTracked") : refusal(out.reason)); return; }
   await deps.stands.add(id, sent, { note: doc.file.path, reason: "outgoing", author, round, version });
-  const strings = getLang() === "de" ? SHARE_EXPORT_STRINGS_DE : SHARE_EXPORT_STRINGS_EN;
-  await shareExport(deps.app, new TextEncoder().encode(sent), { dir: ".diachronic-export", fileName: doc.file.name, mime: "text/markdown", strings });
+  await shareExport(deps.app, new TextEncoder().encode(sent), { dir: ".diachronic-export", fileName: doc.file.name, mime: "text/markdown", strings: shareExportStrings(getLang()) });
 }

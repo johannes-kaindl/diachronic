@@ -1,9 +1,10 @@
-// vendored from obsidian-kit@0.149.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände und Läufe ALLER Plugins eines Vaults, nur lesend (Welle 42, K-A, Design Runde A, F3: jedes Plugin zeigt seine eigenen Stände, Diachronic alle).
 //
 // Gelesen werden `<configDir>/plugins/<id>/snapshots/by-file/` (Stände je Datei) und `by-run/` (Läufe), dazu mit `legacy` je Plugin ein alter Lauf-Ordner (`run-snapshot`).
 // **Nichts wird geschrieben, verschoben oder ausgedünnt**, auch kein Altbestand übernommen. Ohne `path` fehlt den Ständen `size` (kein `stat` je Datei).
 // **Fremde Ordner sind Eingaben:** Plugin-Ordner, deren Name keine Plugin-ID ist, werden übergangen; Pfade, die nicht sicher unter ihren Baum passen, und Einträge ohne Stempel oder ohne lesbares Manifest zählen in `unreadable`.
+// Versiegelte Läufe (`seal` in `run-snapshot`) kann nur ihr Plugin öffnen: hier stehen sie mit `sealed: true`, nur mit Zeit, und fallen bei `path` heraus (unbekannt, welche Dateien sie betreffen).
 // Den Inhalt liest man über `readFileSnapshot` bzw. `readRunPreImage` mit dem Namen des Plugins; ein Zurückholen aus fremden Ständen schreibt nur sichtbaren Vault-Inhalt (Vorgabe von `restoreFileSnapshot`).
 
 import type { App, DataAdapter } from "obsidian";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, startDocument, type MarkResult } from "../core/marking";
@@ -17,7 +17,7 @@ import type { RedlineSegment } from "../../../kit-obsidian/redline";
 import type { StandInput, StandStore } from "./stand-store";
 
 /** `optional`: eine leere Eingabe ist eine gültige Antwort (leere Zeichenfolge), nur Abbruch liefert null. `rows`: Höhe des Feldes, Standard 5. */
-export interface CommentPrompt { title: string; placeholder: string; send: string; cancel: string; optional?: boolean; rows?: number }
+export interface CommentPrompt { title: string; placeholder: string; send: string; cancel: string; optional?: boolean; rows?: number; initial?: string }
 export interface DiffView { title: string; segments: RedlineSegment[]; labels: { del: string; ins: string }; note?: string }
 
 /** Alles, was ein Befehl oder eine Ansicht braucht — einschließlich der Dialoge, damit Tests sie ersetzen können. */
@@ -172,6 +172,10 @@ export async function markChangesCommand(deps: CommandDeps, doc: ActiveDoc): Pro
   new Notice(r.ok ? t("notice.marked", r.count) : refusal(r.reason));
 }
 
+export function manualStand(note: string, author: string, meta: DocMeta, custom: string): StandInput {
+  return { note, reason: "manual", author, round: meta.round, version: meta.version, custom };
+}
+
 /** „Stand festhalten …“ (Spec § 9.2): den jetzigen Text als Stand speichern, auf Wunsch mit Namen. Ein benannter Stand ist ein Anker. Runde, Status und Notiz bleiben, wie sie sind. */
 export async function saveStandCommand(deps: CommandDeps, doc: ActiveDoc): Promise<void> {
   const author = authorOrNotice(deps);
@@ -182,7 +186,7 @@ export async function saveStandCommand(deps: CommandDeps, doc: ActiveDoc): Promi
   if (name === null) return;
   // Nach der Frage noch einmal lesen: in der Zwischenzeit kann weitergeschrieben worden sein, und festgehalten wird, was jetzt dasteht.
   const text = await readText(deps, doc);
-  const stand = await deps.stands.add(meta.id, text, { note: doc.file.path, reason: "manual", author, round: meta.round, version: meta.version, custom: name });
+  const stand = await deps.stands.add(meta.id, text, manualStand(doc.file.path, author, meta, name));
   new Notice(t("notice.standSaved", stand.meta.name ?? stand.meta.id));
 }
 
@@ -219,16 +223,22 @@ export async function commentSelection(deps: CommandDeps, doc: ActiveDoc): Promi
   const selected = ed.getValue().slice(start, end);
   const meta = readDocMeta(ed.getValue());
   if (!meta) { new Notice(t("review.notTracked")); return; }
-  const body = await deps.ui.askComment({ title: t("comment.title"), placeholder: t("comment.placeholder"), send: t("comment.send"), cancel: t("comment.cancel") });
-  if (body === null) return;
-  // Das Blatt kann während der Frage in die Leseansicht gewechselt sein: dann erst ein Stand (wie in `decideNext`).
-  const out = await noteReviewSource(deps.app, doc.file, { pluginId: deps.pluginId }).write((text) => {
-    // `start`/`end` zählen im Editortext (LF). Die Datei kann CRLF tragen oder inzwischen geändert sein: dann nichts schreiben statt verschoben.
-    if (text.slice(start, end) !== selected) return { ok: false, reason: "stale" };
-    const r = diachronicReview.addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
-    return r.ok ? r : { ok: false, reason: r.reason };
-  });
-  if (!out.ok) new Notice(refusal(out.reason));
+  // Lehnt das Schreiben ab, kommt die Frage mit dem getippten Text wieder: er bleibt kopierbar und lässt sich erneut schicken; Abbrechen beendet.
+  let draft = "";
+  for (;;) {
+    const body = await deps.ui.askComment({ title: t("comment.title"), placeholder: t("comment.placeholder"), send: t("comment.send"), cancel: t("comment.cancel"), initial: draft });
+    if (body === null) return;
+    // Das Blatt kann während der Frage in die Leseansicht gewechselt sein: dann erst ein Stand (wie in `decideNext`).
+    const out = await noteReviewSource(deps.app, doc.file, { pluginId: deps.pluginId }).write((text) => {
+      // `start`/`end` zählen im Editortext (LF). Die Datei kann CRLF tragen oder inzwischen geändert sein: dann nichts schreiben statt verschoben.
+      if (text.slice(start, end) !== selected) return { ok: false, reason: "stale" };
+      const r = diachronicReview.addComment(text, { start, end }, { author, time: deps.now().toISOString(), round: meta.round, body, newId: deps.newId });
+      return r.ok ? r : { ok: false, reason: r.reason };
+    });
+    if (out.ok) return;
+    new Notice(refusal(out.reason));
+    draft = body;
+  }
 }
 
 /** Freigeben: erst die Bestätigung, dann der Text als Stand „vor der Freigabe“, dann schreiben, dann die Fassung als Stand „vN“ (Spec § 10.5, § 9.2). */
