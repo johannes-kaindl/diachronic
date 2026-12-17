@@ -16,9 +16,9 @@ import { prepareSend } from "../src/vendor/kit-app/diachronic/core/exchange.js";
 import { markRound, startDocument } from "../src/vendor/kit-app/diachronic/core/marking.js";
 import { splitDoc } from "../src/vendor/kit-app/diachronic/core/meta-zone.js";
 import { diachronicReview } from "../src/vendor/kit-app/diachronic/core/review.js";
-import { renderStandFile } from "../src/vendor/kit-app/diachronic/core/stand-file.js";
+import { renderStandFile, STAND_EXT } from "../src/vendor/kit/stand-file.js";
 import { standId } from "../src/vendor/kit-app/diachronic/core/stand-plan.js";
-import { STAND_EXT } from "../src/vendor/kit-app/diachronic/core/types.js";
+import { STAND_FORMAT } from "../src/vendor/kit-app/diachronic/core/types.js";
 import { addStand, type StoredStand } from "../src/vendor/kit/version-chain.js";
 import { writeDocMeta } from "../src/vendor/kit-app/diachronic/core/doc-meta.js";
 import { LETTER_BODY, TABLE_BODY, applyLetterEdits } from "./fixture-lib.js";
@@ -84,6 +84,6 @@ const stands: Array<{ reason: "incoming" | "outgoing"; round: number; time: stri
 for (const s of stands) {
   const r = addStand(chain, s.text, { id: standId(s.reason, s.round, `fix${s.round}`), docId: ID, time: s.time, author: "Johannes", name: s.name, anchor: true });
   chain = r.chain;
-  for (const w of r.write) writeFileSync(join(NOTES, "Diachronic", ID, `${w.meta.id}.${STAND_EXT}`), renderStandFile(w));
+  for (const w of r.write) writeFileSync(join(NOTES, "Diachronic", ID, `${w.meta.id}.${STAND_EXT}`), renderStandFile(w, STAND_FORMAT));
 }
 console.log(`Fixture geschrieben: ${marked.added.length} Marken, Kommentar-Faden ${threadId}, ${chain.length} Stände.`);

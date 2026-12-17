@@ -1,11 +1,12 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { serializeFrontmatter, wikilinkOf, type FmValue } from "../../../kit/frontmatter";
+import { oneLine } from "../../../kit/visible-line";
 import type { StoredStand } from "../../../kit/version-chain";
 import { standInfo } from "./stand-plan";
 
 /**
  * Eine Commit-Notiz je gespeichertem Stand: eine eigene Markdown-Datei, deren Frontmatter Bases lesen kann (Nachricht, Autor, Zeit, Anlass,
- * Runde, Fassung und die Links auf die betroffenen Notizen). Die Stand-Datei (`stand-file.ts`) bleibt, wie sie ist; die Commit-Notiz
+ * Runde, Fassung und die Links auf die betroffenen Notizen). Die Stand-Datei (Kit `pure/stand-file`) bleibt, wie sie ist; die Commit-Notiz
  * wiederholt nur, was sich aus dem Stand ergibt, und trägt keinen Text der Notiz.
  *
  * Die Schlüssel tragen `commit` im Namen und nie die der verfolgten Notiz (`FM_KEYS`): eine Commit-Notiz ist kein Dokument, das Diachronic führt.
@@ -41,11 +42,6 @@ export function commitFolderOf(standFolder: string, chosen: string): string {
 
 export function commitNotePath(folder: string, standId: string): string {
   return `${folder}/${standId}.md`;
-}
-
-/** Ein Wert für eine Frontmatter-Zeile: Zeilenumbrüche und Mehrfach-Leerraum zu einem Leerzeichen (Anzeige in einer Zeile; `serializeFrontmatter` schreibt einen Umbruch seit Kit 0.96.0 als Escape, nicht mehr roh). */
-function oneLine(s: string): string {
-  return s.replace(/\s+/g, " ").trim();
 }
 
 /**

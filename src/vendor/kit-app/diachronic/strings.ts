@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -349,3 +349,92 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
 export const DIACHRONIC_STRINGS = { en: DIACHRONIC_STRINGS_EN, de: DIACHRONIC_STRINGS_DE };
 
 defineStrings(DIACHRONIC_STRINGS);
+
+/** Texte der Koda-Werkzeuge (Anbieter nach Kit-Vertrag `tool-provider`, Festlegung (b)): die Sprache nennt der Wirt je Aufruf, deshalb nicht im `t()`-Wörterbuch. EN kanonisch, DE gleiche Schlüssel (Test). */
+export const DIACHRONIC_TOOL_TEXTS_EN = {
+  "tool.readFeedback": "Read the feedback on one tracked note: the suggestions (open, accepted, rejected) since the last Koda round and every comment thread with its replies. A rejected suggestion is marked; do not propose it again.",
+  "tool.comment": "Put a comment on a passage of a tracked note. The quote must occur exactly once in the text; nothing is written otherwise. Needs the user's confirmation.",
+  "tool.proposeRevision": "Propose a revision of a tracked note. Give the revised text (or, with section, the new text of one passage); the plugin compares it with the note and inserts the differences as suggestions by Koda. Existing suggestions and comments must stay exactly as they are; do not write CriticMarkup yourself. Needs the user's confirmation.",
+  "arg.path": "Vault path of the note (a .md file)",
+  "arg.quote": "The passage to comment on, copied exactly from the note; it must occur once",
+  "arg.text": "The comment",
+  "arg.revised": "The revised text of the note body (without frontmatter), or with section the new text of that passage",
+  "arg.section": "A passage of the note, copied exactly (it must occur once); revised then replaces only this passage",
+  "err.path": "The path must be a .md file inside the vault (no .. and no absolute path)",
+  "err.noNote": "No note at {0}",
+  "err.notTracked": "{0} is not tracked by Diachronic (no diachronic-id); nothing was written",
+  "err.block": "The Diachronic block at the end of {0} cannot be read ({1}); nothing was written",
+  "err.quoteNone": "The quote does not occur in {0}; nothing was written",
+  "err.quoteMany": "The quote occurs {1} times in {0}; make it longer so that it is unique. Nothing was written",
+  "err.sectionNone": "The section does not occur in {0}; nothing was written",
+  "err.sectionMany": "The section occurs {1} times in {0}; make it longer so that it is unique. Nothing was written",
+  "err.markup": "The revised text holds CriticMarkup that is not in the note, or leaves out or changes a mark of the note. Existing suggestions and comments must stay exactly as they are, and you must not write marks yourself. Nothing was written",
+  "err.commentMarkup": "The comment text must not contain CriticMarkup delimiters or the Diachronic block markers. Nothing was written",
+  "err.commentLong": "The comment is too long (at most {0} characters). Nothing was written",
+  "err.control": "Control and direction characters (NUL, U+200E/F, U+202A-202E, U+2066-2069) are not allowed in the text. Nothing was written",
+  "err.remote": "The suggestion must not contain images, embeds or remote references (addresses, link targets, HTML tags); propose text only. Nothing was written",
+  "err.zone": "The revised text must be the body only, without frontmatter and without the Diachronic block. Nothing was written",
+  "err.refused": "The changes cannot be written as suggestions ({0}); nothing was written",
+  "err.stale": "{0} changed while the call was under way; nothing was written. Read it again and repeat the call",
+  "err.write": "{0} could not be written ({1}); nothing was written",
+  "err.commentRefused": "The comment cannot be placed ({0}); nothing was written",
+  "msg.nothingChanged": "The revised text equals the note; no suggestion was written.",
+  "msg.proposed": "Inserted {1} suggestion(s) by Koda into {0}. A stand \"before Koda round\" was saved first.",
+  "msg.commented": "Comment placed in {0}.",
+  "prev.proposal": "Insert {1} suggestion(s) by Koda into {0}",
+  "prev.first": "First: {0}",
+  "prev.comment": "Comment in {0} on \"{1}\": {2}",
+  "fb.head": "{0}: round {1}. Suggestions since the last Koda round, comment threads below.",
+  "fb.none": "(none)",
+  "fb.suggestions": "Suggestions:",
+  "fb.comments": "Comments:",
+  "fb.rejected": "REJECTED, do not propose again",
+  "fb.resolved": "resolved",
+  "fb.open": "open",
+  "fb.accepted": "accepted",
+} as const;
+
+export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS_EN, string> = {
+  "tool.readFeedback": "Liest die Rückmeldung zu einer verfolgten Notiz: die Vorschläge (offen, angenommen, abgelehnt) seit der letzten Koda-Runde und jeden Kommentarfaden mit Antworten. Ein abgelehnter Vorschlag ist markiert; schlage ihn nicht noch einmal vor.",
+  "tool.comment": "Setzt einen Kommentar an eine Stelle einer verfolgten Notiz. Das Zitat muss genau einmal im Text vorkommen, sonst wird nichts geschrieben. Braucht die Bestätigung der Nutzerin.",
+  "tool.proposeRevision": "Schlägt eine Überarbeitung einer verfolgten Notiz vor. Gib den überarbeiteten Text an (oder mit section den neuen Text einer Stelle); das Plugin vergleicht ihn mit der Notiz und fügt die Unterschiede als Vorschläge von Koda ein. Bestehende Vorschläge und Kommentare müssen genau so bleiben, wie sie sind; schreibe selbst kein CriticMarkup. Braucht die Bestätigung der Nutzerin.",
+  "arg.path": "Vault-Pfad der Notiz (eine .md-Datei)",
+  "arg.quote": "Die Stelle, die kommentiert wird, genau aus der Notiz kopiert; sie muss einmal vorkommen",
+  "arg.text": "Der Kommentar",
+  "arg.revised": "Der überarbeitete Text des Notizkörpers (ohne Frontmatter), oder mit section der neue Text dieser Stelle",
+  "arg.section": "Eine Stelle der Notiz, genau kopiert (sie muss einmal vorkommen); revised ersetzt dann nur diese Stelle",
+  "err.path": "Der Pfad muss eine .md-Datei im Vault sein (kein .. und kein absoluter Pfad)",
+  "err.noNote": "Keine Notiz unter {0}",
+  "err.notTracked": "{0} wird von Diachronic nicht verfolgt (keine diachronic-id); nichts geschrieben",
+  "err.block": "Der Diachronic-Block am Ende von {0} lässt sich nicht lesen ({1}); nichts geschrieben",
+  "err.quoteNone": "Das Zitat kommt in {0} nicht vor; nichts geschrieben",
+  "err.quoteMany": "Das Zitat kommt {1}-mal in {0} vor; mach es länger, damit es eindeutig ist. Nichts geschrieben",
+  "err.sectionNone": "Die Stelle kommt in {0} nicht vor; nichts geschrieben",
+  "err.sectionMany": "Die Stelle kommt {1}-mal in {0} vor; mach sie länger, damit sie eindeutig ist. Nichts geschrieben",
+  "err.markup": "Der überarbeitete Text enthält CriticMarkup, das nicht in der Notiz steht, oder lässt eine Marke der Notiz weg oder ändert sie. Bestehende Vorschläge und Kommentare müssen genau so bleiben, und du darfst keine Marken selbst schreiben. Nichts geschrieben",
+  "err.commentMarkup": "Der Kommentartext darf keine CriticMarkup-Begrenzer und keine Markierungen des Diachronic-Blocks enthalten. Nichts geschrieben",
+  "err.commentLong": "Der Kommentar ist zu lang (höchstens {0} Zeichen). Nichts geschrieben",
+  "err.control": "Steuer- und Richtungszeichen (NUL, U+200E/F, U+202A-202E, U+2066-2069) sind im Text nicht erlaubt. Nichts geschrieben",
+  "err.remote": "Der Vorschlag darf keine Bilder, Einbettungen oder Fernverweise (Adressen, Linkziele, HTML-Tags) enthalten; schlage nur Text vor. Nichts geschrieben",
+  "err.zone": "Der überarbeitete Text muss nur der Körper sein, ohne Frontmatter und ohne Diachronic-Block. Nichts geschrieben",
+  "err.refused": "Die Änderungen lassen sich nicht als Vorschläge schreiben ({0}); nichts geschrieben",
+  "err.stale": "{0} hat sich während des Aufrufs geändert; nichts geschrieben. Lies sie neu und wiederhole den Aufruf",
+  "err.write": "{0} ließ sich nicht schreiben ({1}); nichts geschrieben",
+  "err.commentRefused": "Der Kommentar lässt sich nicht setzen ({0}); nichts geschrieben",
+  "msg.nothingChanged": "Der überarbeitete Text gleicht der Notiz; es wurde kein Vorschlag geschrieben.",
+  "msg.proposed": "{1} Vorschlag/Vorschläge von Koda in {0} eingefügt. Vorher wurde ein Stand „Vor Koda-Runde“ gespeichert.",
+  "msg.commented": "Kommentar in {0} gesetzt.",
+  "prev.proposal": "{1} Vorschlag/Vorschläge von Koda in {0} einfügen",
+  "prev.first": "Zuerst: {0}",
+  "prev.comment": "Kommentar in {0} zu „{1}“: {2}",
+  "fb.head": "{0}: Runde {1}. Vorschläge seit der letzten Koda-Runde, darunter die Kommentarfäden.",
+  "fb.none": "(keine)",
+  "fb.suggestions": "Vorschläge:",
+  "fb.comments": "Kommentare:",
+  "fb.rejected": "ABGELEHNT, nicht noch einmal vorschlagen",
+  "fb.resolved": "erledigt",
+  "fb.open": "offen",
+  "fb.accepted": "angenommen",
+};
+
+export const DIACHRONIC_TOOL_TEXTS = { en: DIACHRONIC_TOOL_TEXTS_EN as Record<keyof typeof DIACHRONIC_TOOL_TEXTS_EN, string>, de: DIACHRONIC_TOOL_TEXTS_DE };

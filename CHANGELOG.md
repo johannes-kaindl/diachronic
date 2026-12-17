@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Koda tools for the review of a note (note paths, accept or reject a change with a dry run) and the matching command line actions.
+
 ## [0.8.0] — 2026-12-13
 
 ### Added

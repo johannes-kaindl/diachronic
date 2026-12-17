@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/types.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { TextQuote } from "../../../kit/text-anchor";
 
 export type DocStatus = "draft" | "in-review" | "released";
@@ -36,9 +36,9 @@ export interface ZoneEntry {
 }
 
 /**
- * Dateiendung der Stände: `md`, weil nur Markdown ohne den Sync-Schalter „Andere Dateitypen synchronisieren“ aufs Telefon kommt
- * (Entscheidung Johannes 2026-10-22, nach dem iPhone-Test). Der Preis: Obsidian sieht jeden Stand als Notiz. Aufbau der Datei und
- * was dagegen schützt: `stand-file.ts`. Die Endung steht an genau einer Stelle: Dateiname in `stand-store.ts` und Erkennung beim
- * Laden leiten sich von ihr ab.
+ * Zaunname und Hinweis der Stand-Dateien (Kit `pure/stand-file`). Beides steht in bestehenden Dateien und darf sich nicht ändern.
  */
-export const STAND_EXT = "md";
+export const STAND_FORMAT = {
+  fence: "diachronic-stand",
+  hint: "This file is a saved stand of a note, kept by the Diachronic plugin. Do not edit it.",
+} as const;

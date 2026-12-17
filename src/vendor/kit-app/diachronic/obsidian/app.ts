@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -10,11 +10,13 @@ import { splitDoc, zoneSummary, ZONE_MARKERS } from "../core/meta-zone";
 import { authorSlotOf } from "../core/review";
 import { DEFAULT_SETTINGS, loadSettings, type DiachronicSettings } from "../core/settings";
 import { offerExclusion } from "./exclusion";
-import { createStandStore, type StandStore } from "./stand-store";
+import { createDiachronicStandStore, type StandStore } from "./stand-setup";
 import { canCommentSelection, commentSelection, decideNext, holdIncoming, markChangesCommand, releaseCommand, saveStandCommand, type CommandDeps } from "./commands";
 import { promptText } from "../../../kit-obsidian/prompt-text";
 import { showDiff } from "./diff-modal";
 import { cliState, diachronicCliActions } from "./cli";
+import { createKodaToolProvider } from "../core/koda-tools";
+import { createKodaHost } from "./koda-host";
 import { activeDoc } from "./editor-io";
 import { handleArrival, pickTarget, sendBack } from "./exchange-io";
 import { DiachronicSettingTab } from "./settings";
@@ -48,12 +50,15 @@ const markKey = (kind: string, text: string, replacement: string | undefined): s
 export class DiachronicApp {
   settings: DiachronicSettings = DEFAULT_SETTINGS;
   stands!: StandStore;
-  private deps!: CommandDeps;
+  private deps: CommandDeps | undefined;
   private folderHide: FolderHideHandle | null = null;
   /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
   cli: CliRegistration | null = null;
   /** Autoren-Platz je Marke der aktiven Notiz, für „Farbe je Autor“ im Editor (Anzeige, kein Vertrag). */
   private authorSlots = new Map<string, number>();
+
+  /** Werkzeug-Anbieter nach Kit-Vertrag `tool-provider` (`plugin.api`): Koda liest, kommentiert und schlägt Überarbeitungen vor; leer, bis das Plugin geladen ist. */
+  readonly api = createKodaToolProvider(createKodaHost(() => this.deps ?? null));
 
   constructor(private readonly plugin: Plugin) {}
 
@@ -65,7 +70,7 @@ export class DiachronicApp {
     const plugin = this.plugin;
     this.settings = loadSettings(await plugin.loadData());
     const openStore = (onCommitFailed: (path: string, error: unknown) => void, onWritten?: (path: string) => void): StandStore =>
-      createStandStore(this.app, () => this.settings.standFolder, standNames, () => new Date(), randomId, () => { void this.offerExclusion(); }, {
+      createDiachronicStandStore(this.app, () => this.settings.standFolder, standNames, () => new Date(), randomId, () => { void this.offerExclusion(); }, {
         folder: () => commitFolderOf(this.settings.standFolder, this.settings.commitFolder),
         onFailed: onCommitFailed,
       }, onWritten);

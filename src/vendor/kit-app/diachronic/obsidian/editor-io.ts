@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { MarkdownView, type App, type Editor, type TFile } from "obsidian";
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import type { App, Editor, TFile } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
-import { diffReplaceSpan } from "../../../kit/replace-span";
+import { sourceEditor, obsidianWritePorts } from "../../../kit-obsidian/write-ports";
+import { editAtomic, readNoteText } from "../../../kit/note-edit";
 
 /** Die Notiz, an der gearbeitet wird; `editor` nur im Bearbeitungsmodus (Quelle oder Live-Vorschau), für Cursor und Auswahl. Gelesen und geschrieben wird über `readDoc` und `writeDoc`. */
 export interface ActiveDoc { file: TFile; editor: Editor | null }
@@ -20,11 +21,7 @@ export function activeDoc(app: App): ActiveDoc | null {
  * statt „die Notiz, an der gearbeitet wird“ (das CLI): auch dann gilt der offene Editor, die Platte hinkt ihm hinterher.
  */
 export function docFor(app: App, file: TFile): ActiveDoc {
-  for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-    const view = leaf.view;
-    if (view instanceof MarkdownView && view.file?.path === file.path && view.getMode() === "source") return { file, editor: view.editor };
-  }
-  return { file, editor: null };
+  return { file, editor: sourceEditor(app, file.path) };
 }
 
 export type WriteOutcome = { ok: true } | { ok: false; reason: string };
@@ -35,34 +32,19 @@ export type Transform = (text: string) => { ok: true; text: string } | { ok: fal
  * Ein beim Zeichnen gemerkter Editor zählt nicht: sein Blatt kann seitdem in den Lesemodus gewechselt oder weitergezogen sein.
  */
 export function readDoc(app: App, doc: ActiveDoc): Promise<string> {
-  const editor = docFor(app, doc.file).editor;
-  return editor ? Promise.resolve(editor.getValue()) : app.vault.read(doc.file);
+  return readNoteText(obsidianWritePorts(app), doc.file.path);
 }
 
 /**
- * Schreibt das Ergebnis von `transform` in die Notiz. Ist sie im Bearbeitungsmodus offen, geschieht das als eine
- * Editor-Transaktion mit dem kleinsten Bereich (ein Undo-Schritt, Cursor und Scrollposition bleiben, solange sie außerhalb liegen);
- * sonst über `vault.process`, das den Inhalt atomar liest und schreibt. Im Lesemodus nie über den Editor: `replaceRange` verpufft dort.
- * Lehnt `transform` ab, wird nichts geschrieben.
+ * Schreibt das Ergebnis von `transform` in die Notiz (Kit `editAtomic`): im Bearbeitungsmodus als ein Undo-Schritt mit dem kleinsten
+ * Bereich, sonst über `vault.process`. Lehnt `transform` ab, wird nichts geschrieben; scheitert das Schreiben, ist es `write-failed`.
  */
 export async function writeDoc(app: App, doc: ActiveDoc, transform: Transform): Promise<WriteOutcome> {
-  // Nie über `doc.editor`: gemerkt beim Zeichnen, verpufft ein `replaceRange` dorthin nach einem Wechsel in den Lesemodus lautlos (gemessen in Obsidian 1.15.1).
-  const editor = docFor(app, doc.file).editor;
-  if (editor) {
-    const old = editor.getValue();
-    const r = transform(old);
-    if (!r.ok) return r;
-    if (r.text === old) return { ok: true };
-    const span = diffReplaceSpan(old, r.text);
-    editor.transaction({ changes: [{ from: editor.offsetToPos(span.from), to: editor.offsetToPos(span.to), text: span.insert }] });
-    return { ok: true };
-  }
-  let refusal: string | null = null;
-  await app.vault.process(doc.file, (data) => {
-    const r = transform(data);
-    if (r.ok) return r.text;
-    refusal = r.reason;
-    return data;
-  });
-  return refusal === null ? { ok: true } : { ok: false, reason: refusal };
+  const result = await editAtomic<WriteOutcome>(obsidianWritePorts(app), doc.file.path, (text) => {
+    const r = transform(text);
+    return r.ok ? { outcome: { ok: true }, next: r.text } : { outcome: r, next: null };
+  }, { persistWaitMs: 0 });
+  if (result.kind === "done") return result.outcome;
+  console.error("diachronic: the note could not be written", result.error);
+  return { ok: false, reason: "write-failed" };
 }

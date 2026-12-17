@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/obsidian/critic-review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/obsidian/critic-review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „In der Notiz prüfen“ (Welle 42, K-C, Design Runde A, F4 und F6): eine Karte je CriticMarkup-Änderung und je Kommentarfaden der aktiven Notiz, jede einzeln annehmen, ablehnen, kommentieren.
 //
 // Herkunft: diachronic `src/obsidian/review-panel.ts` (ins Kit gezogen unter `src/apps/diachronic/`, in Welle 42 zum Baustein gehoben; die App benutzt ihn selbst). Der Kern (Marken lesen,
@@ -11,7 +11,7 @@
 // - **Fremder Inhalt:** Notiztext und Kommentare erscheinen nur als Text (`review-list`, `redline` über `textContent`), nie als gerendertes Markdown.
 // - **Neu zeichnen** ist Sache des Aufrufers (`refresh` bei Dateiwechsel und Änderung); `critic-review-view` verdrahtet das samt Editor-Marken und Warnung beim Tippen.
 
-import { MarkdownView, Notice, type App, type Editor, type TFile } from "obsidian";
+import { Notice, type App, type Editor, type TFile } from "obsidian";
 import { criticReview, isForeignReviewId, reviewAuthorSlot, type CriticReview, type ReviewEdit, type ReviewModel, type ReviewPlace } from "../kit/critic-review";
 import { editAtomic, readNoteText, sameNoteText } from "../kit/note-edit";
 import { confirmAction } from "./confirm";
@@ -21,7 +21,7 @@ import type { HubPanel } from "./hub";
 import { mainMarkdownView } from "./main-markdown-view";
 import { promptText } from "./prompt-text";
 import { buildReviewList, type ReviewAction } from "./review-list";
-import { obsidianWritePorts } from "./write-ports";
+import { obsidianWritePorts, sourceEditor } from "./write-ports";
 import { errorMessage } from "../kit/error-message";
 
 const DEFAULT_RADIUS = 40;
@@ -81,11 +81,7 @@ export function noteReviewSource(app: App, file: TFile, opts: { pluginId: string
 function mainSourceEditor(app: App, path: string): Editor | null {
   const main = mainMarkdownView(app, { firstLeaf: true });
   if (main && main.file.path === path && main.editor) return main.editor;
-  for (const leaf of app.workspace.getLeavesOfType("markdown")) {
-    const view = leaf.view;
-    if (view instanceof MarkdownView && view.file?.path === path && view.getMode() === "source") return view.editor;
-  }
-  return null;
+  return sourceEditor(app, path);
 }
 
 /** Warum eine Notiz hier nicht geprüft werden kann, mit einem möglichen Ausweg. */
@@ -104,7 +100,8 @@ export interface CriticReviewPanelOptions<Id extends string = string> {
   /** Der Name für Kommentare; `null` bricht ab (der Aufrufer sagt, warum). */
   author: () => string | null;
   /** Fragt den Text eines Kommentars; `null` heißt Abbruch. */
-  askComment: (kind: "comment" | "reply") => Promise<string | null>;
+  /** `initial`: der zuletzt getippte Text, wenn die Notiz das Schreiben abgelehnt hat (Welle 47); er gehört ins Feld, damit er nicht verloren geht. */
+  askComment: (kind: "comment" | "reply", initial?: string) => Promise<string | null>;
   confirmBulk: (decision: "accept" | "reject") => Promise<boolean>;
   /** Sichert den Stand vor „Alle annehmen/ablehnen“; `false` oder ein Wurf schreibt nichts. */
   beforeBulk: (source: CriticReviewSource, text: string, author: string) => Promise<boolean>;
@@ -259,6 +256,17 @@ export class CriticReviewPanel<Id extends string = string> implements HubPanel<I
   private now(): Date { return this.opts.now?.() ?? new Date(); }
   private readonly newId = (): string => this.opts.newId?.() ?? `r${Date.now().toString(36)}-${String(++this.ids)}`;
 
+  /** Die Stelle nach neuem Lesen; `null`: nicht eindeutig wiederzuerkennen, dann wird nicht geschrieben. `before` ist die Zahl der Stellen mit diesem Rohtext vor der Frage: ist sie eine andere, ist eine verschwunden oder dazugekommen
+   *  und die verbliebene womöglich die falsche. Bei mehreren gleichen zählt nur die unverschobene. */
+  private relocate(id: string, old: ReviewPlace | undefined, before: number): { id: string; place: ReviewPlace | undefined } | null {
+    if (!old || old.entry) return { id, place: this.places.get(id) ?? old };
+    const hits = [...this.places].filter(([, p]) => p.raw === old.raw);
+    if (hits.length !== before) return null;
+    if (before === 1) return hits[0] ? { id: hits[0][0], place: hits[0][1] } : null;
+    const same = this.places.get(id);
+    return same && same.raw === old.raw && same.start === old.start ? { id, place: same } : null;
+  }
+
   private async act(action: ReviewAction, id: string, source: CriticReviewSource): Promise<void> {
     const place = this.places.get(id);
     const bodyStart = this.bodyStart;
@@ -280,14 +288,30 @@ export class CriticReviewPanel<Id extends string = string> implements HubPanel<I
       case "reply": {
         const author = this.opts.author();
         if (author === null) return;
-        const body = await this.opts.askComment(action);
-        if (body === null || body.trim() === "") return;
-        const input = this.commentInput(author, body, await source.read());
-        if (action === "reply") { const expect = expectOf(); await this.apply(source, (text) => this.review.reply(text, id, { ...input, ...expect })); return; }
-        const onSpan = place && !place.entry;
-        const at = onSpan ? { start: bodyStart + place.start, end: bodyStart + place.end } : { entryId: id };
-        await this.apply(source, (text) => this.review.addComment(text, at, onSpan ? { ...input, expect: place.raw } : input));
-        return;
+        // Lehnt die Notiz ab, kommt die Frage mit dem getippten Text wieder: er bleibt kopierbar und lässt sich erneut schicken; Abbrechen beendet.
+        let draft = "";
+        const before = [...this.places.values()].filter((p) => p.raw === place?.raw).length;
+        for (;;) {
+          const body = await this.opts.askComment(action, draft);
+          if (body === null || body.trim() === "") return;
+          // Während der Frage kann sich die Notiz geändert haben: Stellen neu lesen, sonst zählt jede Runde die veraltete Position.
+          await this.refresh();
+          const now = this.relocate(id, place, before);
+          if (!now) {
+            new Notice((this.opts.strings().refusal as Record<string, string | undefined>).stale ?? "stale");
+            draft = body;
+            continue;
+          }
+          const input = this.commentInput(author, body, await source.read());
+          const onSpan = now.place && !now.place.entry ? now.place : null;
+          const at = onSpan ? { start: this.bodyStart + onSpan.start, end: this.bodyStart + onSpan.end } : { entryId: now.id };
+          const expect = isForeignReviewId(now.id) && now.place ? { expect: now.place.raw } : {};
+          const written = action === "reply"
+            ? await this.apply(source, (text) => this.review.reply(text, now.id, { ...input, ...expect }))
+            : await this.apply(source, (text) => this.review.addComment(text, at, onSpan ? { ...input, expect: onSpan.raw } : input));
+          if (written) return;
+          draft = body;
+        }
       }
       case "resolve":
       case "reopen": {
@@ -341,9 +365,9 @@ export function criticReviewDefaults(app: App, o: DefaultCriticReviewOptions): C
     },
     strings,
     author: o.author ?? (() => strings().me),
-    askComment: (kind) => {
+    askComment: (kind, initial) => {
       const s = strings();
-      return promptText(app, { title: kind === "reply" ? s.replyTitle : s.commentTitle, placeholder: s.commentPlaceholder, okLabel: s.commentOk, cancelLabel: s.cancel, multiline: true });
+      return promptText(app, { initial, title: kind === "reply" ? s.replyTitle : s.commentTitle, placeholder: s.commentPlaceholder, okLabel: s.commentOk, cancelLabel: s.cancel, multiline: true });
     },
     confirmBulk: (decision) => {
       const s = strings();

@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { findVendoredCss, missingKitCss } from "./vendor/kit/kit-css";
 import DiachronicPlugin from "../src/main";
 import * as app from "../src/vendor/kit-app/diachronic";
-import { readStandFile } from "../src/vendor/kit-app/diachronic/core/stand-file";
+import { readStandFile } from "../src/vendor/kit/stand-file";
+import { STAND_FORMAT } from "../src/vendor/kit-app/diachronic/core/types";
 import { buildStyles } from "../scripts/build-styles.mjs";
 
 vi.mock("../src/vendor/kit-app/diachronic", async (original) => ({ ...(await original<typeof app>()), mountDiachronic: vi.fn() }));
@@ -38,7 +39,7 @@ describe("getrackte Fixture", () => {
     expect(names.length).toBeGreaterThan(0);
     for (const n of names) {
       expect(n.endsWith(".md")).toBe(true);
-      expect(readStandFile(readFileSync(join(dir, n), "utf8"))).toMatchObject({ problems: [], stand: { meta: { docId: "beispiel" } } });
+      expect(readStandFile(readFileSync(join(dir, n), "utf8"), STAND_FORMAT)).toMatchObject({ problems: [], stand: { meta: { docId: "beispiel" } } });
     }
   });
 });

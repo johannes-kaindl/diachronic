@@ -1,0 +1,332 @@
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// Koda-Werkzeuge (Spec § 12): Diachronic bietet dem Wirt (koda-agent) drei Werkzeuge nach dem Kit-Vertrag `tool-provider`.
+// Koda schreibt nie in den Text: es liefert Text, das Plugin vergleicht (wie „Änderungen markieren“) und setzt Vorschläge und Kommentare mit dem Autor „Koda“,
+// nach einer Bestätigung und mit Stand davor. Rein: alles Obsidian-Abhängige kommt über {@link KodaHost}. Fehler sind Werte, nie Ausnahmen.
+import type { ProviderResult, ToolLang, ToolProviderApi } from "../../../kit/tool-provider";
+import { createToolRunner, type ConfirmedWrite } from "../../../kit/tool-runner";
+import type { ObjectSchema } from "../../../kit/validate-input";
+import { neutralizeModelMarkdown } from "../../../kit/safe-markdown";
+import { notePathArg } from "../../../kit/note-path-arg";
+import { hasFetchFragment } from "../../../kit/fetch-fragment";
+import { visibleLine } from "../../../kit/visible-line";
+import { readDocMeta } from "./doc-meta";
+import { DIACHRONIC_TOOL_TEXTS } from "../strings";
+import { parseCritic } from "../../../kit/critic-markup";
+import { markRound } from "./marking";
+import { joinDoc, splitDoc, ZONE_MARKERS } from "./meta-zone";
+import { diachronicReview } from "./review";
+import type { DocMeta, ZoneEntry } from "./types";
+
+/** Der Autor der Vorschläge und Kommentare aus Koda (Spec § 12). */
+export const KODA_AUTHOR = "Koda";
+
+export interface KodaHost {
+  /** `false`, solange das Plugin nicht geladen ist: dann bietet es nichts an (`tools()` leer, Festlegung (h)). */
+  ready(): boolean;
+  now(): Date;
+  newId(): string;
+  readNote(path: string): Promise<{ ok: true; text: string } | { ok: false }>;
+  /** Die Pfade (Dateien oder Muster), die ein Stand vor einer Koda-Runde berührt: Ordner der Stände und der Stand-Notizen. */
+  standPaths(docId: string, path: string, text: string, meta: DocMeta): Promise<string[]>;
+  saveStand(docId: string, path: string, text: string, meta: DocMeta): Promise<void>;
+  /** Was ein Schreiben außer der Notiz und den Ständen berührt (Snapshot ohne Editor, Einstellungsdatei, Ordner der Ablage): Teil der Obergrenze `paths` (Vertrag (e)). */
+  sidePaths(path: string): string[];
+  /** Schreibt, was `edit` aus dem frischen Text macht (oder nichts, bei `{ ok: false }`). */
+  writeNote(path: string, mode: "edit" | "review", edit: (text: string) => { ok: true; text: string } | { ok: false; reason: string }): Promise<{ ok: true } | { ok: false; reason: string }>;
+}
+
+type Key = keyof typeof DIACHRONIC_TOOL_TEXTS.en;
+
+/** Eine unbekannte Sprache des Wirts fällt auf Englisch zurück (kein TypeError aus der Tabelle). */
+const langOf = (lang: unknown): ToolLang => (lang === "de" ? "de" : "en");
+
+function textsFor(lang: ToolLang): (key: Key, ...args: (string | number)[]) => string {
+  const table = DIACHRONIC_TOOL_TEXTS[langOf(lang)];
+  return (key, ...args) => table[key].replace(/\{(\d+)\}/g, (_m, i: string) => String(args[Number(i)] ?? ""));
+}
+type Say = ReturnType<typeof textsFor>;
+
+const line = (text: string): string => visibleLine(text, 120, { ellipsis: true });
+const bad = (field: string, message: string): ProviderResult => ({ ok: false, reason: "bad-args", field, message });
+const failed = (message: string): ProviderResult => ({ ok: false, reason: "failed", message });
+
+function schema(props: ObjectSchema["properties"], required: string[]): ObjectSchema {
+  return { type: "object", properties: props, required };
+}
+
+type ToolName = "diachronic_propose_revision" | "diachronic_comment" | "diachronic_read_feedback";
+
+/** Beschreibung und Schema eines Werkzeugs in der Sprache des Wirts. */
+function define(name: ToolName, lang: ToolLang): { description: string; parameters: ObjectSchema } {
+  const say = textsFor(lang);
+  const str = (key: Key) => ({ type: "string" as const, description: say(key) });
+  switch (name) {
+    case "diachronic_propose_revision": return { description: say("tool.proposeRevision"), parameters: schema({ path: str("arg.path"), revised: str("arg.revised"), section: str("arg.section") }, ["path", "revised"]) };
+    case "diachronic_comment": return { description: say("tool.comment"), parameters: schema({ path: str("arg.path"), quote: str("arg.quote"), text: str("arg.text") }, ["path", "quote", "text"]) };
+    case "diachronic_read_feedback": return { description: say("tool.readFeedback"), parameters: schema({ path: str("arg.path") }, ["path"]) };
+  }
+}
+
+interface Loaded { path: string; text: string; meta: DocMeta; parts: Extract<ReturnType<typeof splitDoc>, { ok: true }>["parts"] }
+
+/** Pfad prüfen, Notiz lesen, Kennung und Block lesen. Der Fehlerwert ist die fertige Antwort. */
+async function load(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<Loaded | ProviderResult> {
+  const path = notePathArg(args["path"]);
+  if (path === null) return bad("path", say("err.path"));
+  const read = await host.readNote(path);
+  if (!read.ok) return failed(say("err.noNote", path));
+  const meta = readDocMeta(read.text);
+  if (!meta) return failed(say("err.notTracked", path));
+  const split = splitDoc(read.text);
+  if (!split.ok) return failed(say("err.block", path, split.reason));
+  return { path, text: read.text, meta, parts: split.parts };
+}
+const isResult = (x: Loaded | ProviderResult): x is ProviderResult => "ok" in x;
+
+function stateWord(say: Say, e: ZoneEntry): string {
+  return e.state === "rejected" ? say("fb.rejected") : e.state === "accepted" ? say("fb.accepted") : say("fb.open");
+}
+
+async function readFeedback(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<ProviderResult> {
+  const l = await load(host, say, args);
+  if (isResult(l)) return l;
+  const { path, text, meta, parts } = l;
+  // „Seit der letzten Koda-Runde“: ab dem jüngsten Vorschlag von Koda; ohne einen solchen alles.
+  const own = parts.entries.filter((e) => e.kind !== "comment" && e.author === KODA_AUTHOR).map((e) => e.time).sort();
+  const since = own.at(-1) ?? "";
+  const suggestions = parts.entries.filter((e) => e.kind !== "comment" && e.time >= since);
+  const model = diachronicReview.readReview(text);
+  if ("error" in model) return failed(say("err.block", path, model.error));
+  const threads = model.threads.map((th) => ({
+    id: th.id,
+    anchor: th.anchor?.text ?? "",
+    resolved: th.resolved,
+    comments: th.comments.map((c) => ({ author: c.entry?.author ?? "", time: c.entry?.time ?? "", text: c.mark.text })),
+  }));
+  const rows = suggestions.map((e) => `- [${e.id}] ${e.kind} by ${line(e.author)} (${stateWord(say, e)}): ${line(e.quote.exact)}`);
+  const crows = threads.flatMap((th) => [
+    `- [${th.id}]${th.resolved ? ` (${say("fb.resolved")})` : ""} "${line(th.anchor)}"`,
+    ...th.comments.map((c) => `    ${line(c.text)}`),
+  ]);
+  const content = [
+    say("fb.head", path, meta.round),
+    say("fb.suggestions"), ...(rows.length > 0 ? rows : [say("fb.none")]),
+    say("fb.comments"), ...(crows.length > 0 ? crows : [say("fb.none")]),
+  ].join("\n");
+  const data = {
+    note: path, round: meta.round,
+    suggestions: suggestions.map((e) => ({ id: e.id, kind: e.kind, author: e.author, time: e.time, round: e.round, state: e.state, text: e.quote.exact })),
+    threads,
+  };
+  return { ok: true, content, data };
+}
+
+
+/** Alle Fundstellen von `needle` in `hay` (nicht überlappend gezählt wäre zu knapp: ein Zitat „aa“ in „aaa“ ist nicht eindeutig). */
+function occurrences(hay: string, needle: string): number[] {
+  const at: number[] = [];
+  for (let i = hay.indexOf(needle); i >= 0; i = hay.indexOf(needle, i + 1)) at.push(i);
+  return at;
+}
+
+/** Jeder Öffner und Schließer von CriticMarkup und die Grenzen des Plugin-Blocks: im Kommentartext nie zulässig (er stünde in einer Marke, und ein Schließer paarte sich mit einem Öffner der Notiz). */
+const DELIMITERS = ["{++", "{--", "{~~", "{==", "{>>", "++}", "--}", "~~}", "==}", "<<}", "~>", ZONE_MARKERS.begin, ZONE_MARKERS.end] as const;
+const hasDelimiter = (text: string): boolean => DELIMITERS.some((d) => text.includes(d));
+
+/** Längste Kommentare, die Koda setzen darf. */
+const MAX_COMMENT = 4000;
+/** Steuerzeichen und Richtungszeichen (NUL, LRM/RLM, Einbettungen und Isolate), die in Texten des Modells nichts zu suchen haben: sie verdrehen die Anzeige. */
+const isControl = (c: number): boolean => c === 0 || c === 0x200e || c === 0x200f || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069);
+const hasControl = (...texts: (string | null | undefined)[]): boolean => texts.some((t) => typeof t === "string" && [...t].some((ch) => isControl(ch.codePointAt(0) ?? 1)));
+
+
+/** Die Stücke, die der Vergleich NEU in die Notiz setzt (Einfügungen und die neue Seite von Ersetzungen), nicht der Text, der aus der Notiz stammt. Die Lesesicht zeigt einen Vorschlag `{++…++}` gerendert,
+ *  ein Fernbild lüde also vor der Annahme (Grenze für Modelltext: `neutralizeModelMarkdown`; bei Marken ginge es nur durch Ändern des Textes, das die Zeichen-für-Zeichen-Prüfung bricht). */
+const insertedPieces = (raws: readonly string[]): string[] => raws.flatMap((raw) => parseCritic(raw, { skipFrontmatter: false }).marks.flatMap((m) => (m.kind === "insertion" ? [m.text] : m.replacement !== undefined ? [m.replacement] : [])));
+
+/** Zitat und Text bleiben, wie das Modell sie schickt (nur die Enden werden gekappt); der Kommentar steht einzeilig im Text der Marke. */
+async function prepareComment(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<ProviderResult | ConfirmedWrite> {
+  // Das Schema hat `quote` und `text` als nicht leere Texte geprüft, `checkComment` den Inhalt.
+  const quote = args["quote"] as string;
+  const body = args["text"] as string;
+  const l = await load(host, say, args);
+  if (isResult(l)) return l;
+  const { path, meta } = l;
+  // Der Kommentar wird in der Lesesicht gerendert: Bilder, Einbettungen, HTML und Code-Zäune werden zu Text (Grenze für Modelltext).
+  const safe = neutralizeModelMarkdown(body).trim();
+  const place = (text: string): { ok: true; start: number; end: number } | { ok: false; message: string } => {
+    const model = diachronicReview.readReview(text);
+    if ("error" in model) return { ok: false, message: say("err.block", path, model.error) };
+    // Gesucht wird nur im Text der Notiz, nicht im Block dahinter.
+    const split = splitDoc(text);
+    if (!split.ok) return { ok: false, message: say("err.block", path, split.reason) };
+    const hits = occurrences(split.parts.body, quote);
+    if (hits.length === 0) return { ok: false, message: say("err.quoteNone", path) };
+    if (hits.length > 1) return { ok: false, message: say("err.quoteMany", path, hits.length) };
+    const at = model.bodyStart + (hits[0] ?? 0);
+    return { ok: true, start: at, end: at + quote.length };
+  };
+  const seen = place(l.text);
+  if (!seen.ok) return bad("quote", seen.message);
+  return {
+    preview: { summary: say("prev.comment", path, line(quote), line(safe)), paths: [path, ...host.sidePaths(path)] },
+    run: () => writeComment(host, say, { path, meta, quote, safe, place }),
+  };
+}
+
+async function writeComment(host: KodaHost, say: Say, c: { path: string; meta: DocMeta; quote: string; safe: string; place: (text: string) => { ok: true; start: number; end: number } | { ok: false; message: string } }): Promise<ProviderResult> {
+  const { path, meta, quote, safe, place } = c;
+  let refusal = "";
+  const out = await host.writeNote(path, "review", (text) => {
+    // Zwischen Vorschau und Schreiben kann sich die Notiz geändert haben: neu suchen, und nur schreiben, wenn das Zitat noch genau einmal dasteht.
+    const at = place(text);
+    if (!at.ok) { refusal = at.message; return { ok: false, reason: "stale" }; }
+    const r = diachronicReview.addComment(text, { start: at.start, end: at.end }, {
+      author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, body: safe, newId: () => host.newId(), expect: quote,
+    });
+    if (!r.ok) { refusal = say("err.commentRefused", r.reason); return { ok: false, reason: r.reason }; }
+    // Der Vertrag der Notiz bleibt heil: der Block lässt sich lesen, und es kam nichts als der eine Kommentar (und seine Hervorhebung) dazu.
+    if (!splitDoc(r.text).ok || !onlyAdded(text, r.text)) { refusal = say("err.commentRefused", "markup"); return { ok: false, reason: "stale" }; }
+    return r;
+  });
+  if (!out.ok) return failed(refusal !== "" ? refusal : say("err.write", path, out.reason));
+  return { ok: true, content: say("msg.commented", path), data: { note: path } };
+}
+
+/** Zusatzprüfung der Argumente von `diachronic_comment` (nach dem Schema, vor jeder Rückfrage). */
+function checkComment(args: Record<string, unknown>, lang: ToolLang): { field: string; message: string } | null {
+  const say = textsFor(lang);
+  const body = args["text"] as string;
+  if (hasDelimiter(body)) return { field: "text", message: say("err.commentMarkup") };
+  if (body.length > MAX_COMMENT) return { field: "text", message: say("err.commentLong", MAX_COMMENT) };
+  if (hasControl(body, args["quote"] as string)) return { field: "text", message: say("err.control") };
+  // Ein Kommentar braucht keine Bilder und Adressen: lieber ablehnen als neutralisieren.
+  if (hasFetchFragment(body)) return { field: "text", message: say("err.remote") };
+  return null;
+}
+
+/** Die Marken eines Textes im Wortlaut, sortiert: so lassen sich zwei Texte auf „dieselben Marken“ vergleichen. */
+const rawMarks = (text: string): string[] => parseCritic(text, { skipFrontmatter: false }).marks.map((m) => text.slice(m.start, m.end)).sort();
+
+const unclosedKinds = (text: string): string => parseCritic(text, { skipFrontmatter: false }).unclosed.map((u) => u.kind).sort().join(",");
+
+/** Nach dem Schreiben eines Kommentars: die alten Marken stehen unverändert da, dazu höchstens zwei neue (Hervorhebung und Kommentar), und es gibt keinen neuen offenen Öffner. */
+function onlyAdded(beforeNote: string, afterNote: string): boolean {
+  // Nur der Text der Notiz: der Block dahinter trägt die Zitate der Marken als JSON.
+  const b = splitDoc(beforeNote);
+  const a = splitDoc(afterNote);
+  if (!b.ok || !a.ok) return false;
+  const before = b.parts.body;
+  const after = a.parts.body;
+  const old = rawMarks(before);
+  const now = rawMarks(after);
+  const rest = [...now];
+  for (const m of old) {
+    const i = rest.indexOf(m);
+    if (i < 0) return false;
+    rest.splice(i, 1);
+  }
+  return rest.length <= 2 && rest.every((m) => m.startsWith("{==") || m.startsWith("{>>")) && unclosedKinds(before) === unclosedKinds(after);
+}
+
+/** Festlegung (Spec § 7, hier gebaut als Vergleich statt Platzhalter): die bestehenden Marken und Kommentare müssen im überarbeiteten Text Zeichen für Zeichen wiederkehren, und es darf keine fremde Marke hinzukommen.
+ *  Das deckt zwei Fälle mit einem Maß: fehlt oder ändert sich eine Marke, ist „die Runde abgelehnt“; schreibt das Modell eigenes CriticMarkup, wird es nicht als Marke ausgeführt, sondern abgelehnt. */
+function sameMarks(base: string, revised: string): boolean {
+  const a = rawMarks(base);
+  const b = rawMarks(revised);
+  // Ein Öffner ohne Schließer ist keine Marke, würde aber nach dem Schreiben mit etwas Späterem zusammenfinden: auch er muss gleich bleiben.
+  return a.length === b.length && a.every((x, i) => x === b[i]) && unclosedKinds(base) === unclosedKinds(revised);
+}
+
+type Proposal =
+  | { ok: true; text: string; entries: number; first: string[]; nothing: false }
+  | { ok: true; nothing: true }
+  | { ok: false; result: ProviderResult };
+
+/** Vorschläge aus dem überarbeiteten Text für genau diesen Stand der Notiz. Rein, schreibt nichts. */
+function propose(host: KodaHost, say: Say, path: string, text: string, meta: DocMeta, revisedIn: string, sectionIn: string | null): Proposal {
+  let revised = revisedIn;
+  let section = sectionIn;
+  const split = splitDoc(text);
+  if (!split.ok) return { ok: false, result: failed(say("err.block", path, split.reason)) };
+  const { parts } = split;
+  // Die Zeilenenden der Notiz gelten auch für den Text des Modells: sonst wäre jede Zeile eine Änderung.
+  const eol = parts.body.includes("\r\n") ? "\r\n" : "\n";
+  const lines = (x: string): string => x.replace(/\r\n|\n/g, eol);
+  revised = lines(revised);
+  if (section !== null) section = lines(section);
+  let body = revised;
+  if (section !== null) {
+    const hits = occurrences(parts.body, section);
+    if (hits.length === 0) return { ok: false, result: bad("section", say("err.sectionNone", path)) };
+    if (hits.length > 1) return { ok: false, result: bad("section", say("err.sectionMany", path, hits.length)) };
+    const at = hits[0] ?? 0;
+    body = parts.body.slice(0, at) + revised + parts.body.slice(at + section.length);
+  }
+  if (body.includes(ZONE_MARKERS.begin) || body.includes(ZONE_MARKERS.end) || (/^---\r?\n/.test(body) && !/^---\r?\n/.test(parts.body))) return { ok: false, result: bad("revised", say("err.zone")) };
+  if (!sameMarks(parts.body, body)) return { ok: false, result: bad("revised", say("err.markup")) };
+  const r = markRound({ text: joinDoc({ ...parts, body }), baseBody: parts.body, author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, newId: () => host.newId() });
+  if (!r.ok) return r.reason === "nothing-changed" ? { ok: true, nothing: true } : { ok: false, result: failed(say("err.refused", r.reason)) };
+  if (insertedPieces(r.added.map((e) => e.quote.exact)).some(hasFetchFragment)) return { ok: false, result: bad("revised", say("err.remote")) };
+  return { ok: true, nothing: false, text: r.text, entries: r.added.length, first: r.added.slice(0, 3).map((e) => line(e.quote.exact)) };
+}
+
+async function prepareProposal(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<ProviderResult | ConfirmedWrite> {
+  // Schema: `revised` ist ein nicht leerer Text, `section` fehlt oder ist ein Text; `checkProposal` prüft die Zeichen.
+  const revised = args["revised"] as string;
+  const sectionRaw = args["section"];
+  const section = typeof sectionRaw === "string" && sectionRaw !== "" ? sectionRaw : null;
+  const l = await load(host, say, args);
+  if (isResult(l)) return l;
+  const { path, meta } = l;
+  const seen = propose(host, say, path, l.text, meta, revised, section);
+  if (!seen.ok) return seen.result;
+  if (seen.nothing) return { ok: true, content: say("msg.nothingChanged"), data: { note: path, suggestions: 0 } };
+  const paths = [path, ...(await host.standPaths(meta.id, path, l.text, meta)), ...host.sidePaths(path)];
+  const summary = [say("prev.proposal", path, seen.entries), ...seen.first.map((f) => say("prev.first", f))].join("\n");
+  return { preview: { summary, paths }, run: () => writeProposal(host, say, { path, meta, original: l.text, revised, section }) };
+}
+
+async function writeProposal(host: KodaHost, say: Say, c: { path: string; meta: DocMeta; original: string; revised: string; section: string | null }): Promise<ProviderResult> {
+  const { path, meta, original, revised, section } = c;
+  // Zuerst der Stand, dann der Text (wie bei „Alle annehmen“): scheitert das Schreiben, liegt der Text im Stand.
+  // Erst prüfen, dann den Stand: ein Stand „vor Koda-Runde“ entsteht nur für eine Runde, die jetzt noch geschrieben werden kann.
+  const current = await host.readNote(path);
+  if (!current.ok || current.text !== original) return failed(say("err.stale", path));
+  const again = propose(host, say, path, current.text, meta, revised, section);
+  if (!again.ok) return again.result;
+  if (again.nothing) return { ok: true, content: say("msg.nothingChanged"), data: { note: path, suggestions: 0 } };
+  await host.saveStand(meta.id, path, original, meta);
+  let refusal = "";
+  let written = 0;
+  const out = await host.writeNote(path, "edit", (text) => {
+    // Nur schreiben, was die Vorschau zeigte: derselbe Text, dieselbe Zahl.
+    if (text !== original) { refusal = say("err.stale", path); return { ok: false, reason: "stale" }; }
+    const last = propose(host, say, path, text, meta, revised, section);
+    if (!last.ok || last.nothing) { refusal = last.ok ? say("msg.nothingChanged") : (last.result as { message: string }).message; return { ok: false, reason: "stale" }; }
+    written = last.entries;
+    return { ok: true, text: last.text };
+  });
+  if (!out.ok) return failed(refusal !== "" ? refusal : say("err.write", path, out.reason));
+  return { ok: true, content: say("msg.proposed", path, written), data: { note: path, suggestions: written } };
+}
+
+/** Zusatzprüfung der Argumente von `diachronic_propose_revision`. */
+function checkProposal(args: Record<string, unknown>, lang: ToolLang): { field: string; message: string } | null {
+  const section = args["section"];
+  return hasControl(args["revised"] as string, typeof section === "string" ? section : null) ? { field: "revised", message: textsFor(lang)("err.control") } : null;
+}
+
+/** Das Kit-Gerüst `createToolRunner` trägt Schema-Prüfung, Bestätigung (nur ein echtes `true`), Ausnahmen und die Reihenfolge; hier stehen nur die drei Werkzeuge. */
+export function createKodaToolProvider(host: KodaHost): ToolProviderApi {
+  const base = (name: ToolName) => ({ name, define: (lang: ToolLang) => define(name, langOf(lang)) });
+  return createToolRunner({
+    offered: () => host.ready(),
+    unavailable: () => (host.ready() ? null : { ok: false, reason: "unavailable", detail: "not-loaded", message: "Diachronic is not loaded" }),
+    tools: [
+      { ...base("diachronic_propose_revision"), writes: true, check: (args, lang) => checkProposal(args, lang), prepare: (args, lang) => prepareProposal(host, textsFor(lang), args) },
+      { ...base("diachronic_comment"), writes: true, check: (args, lang) => checkComment(args, lang), prepare: (args, lang) => prepareComment(host, textsFor(lang), args) },
+      { ...base("diachronic_read_feedback"), writes: false, run: (args, lang) => readFeedback(host, textsFor(lang), args) },
+    ],
+  });
+}

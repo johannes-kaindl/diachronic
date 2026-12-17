@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Diachronic als App im Kit (Welle 42): „Änderungen nachverfolgen“ für Markdown — Stände je Notiz, Änderungen als CriticMarkup-Vorschläge, Prüf-Seitenleiste, Versionsbrowser mit Wort-Diff, Zurückschicken und Freigeben, dazu die Befehle am Obsidian-CLI.
  *  Das Plugin im Repo trägt nur Manifest, `main.ts` (Klasse `extends Plugin`, ruft `mountDiachronic`), `styles.css` (`DIACHRONIC_CSS` aus `./styles` und die Kit-Bausteine) und Doku. Kein Export über das Haupt-Barrel; vendort wird `src/apps/diachronic/` nach `src/vendor/kit-app/diachronic/`. */
 import type { Plugin } from "obsidian";
@@ -16,6 +16,8 @@ export type { DiachronicSettings } from "./core/settings";
 export interface DiachronicSeam {
   settings: DiachronicApp["settings"];
   readonly stands: DiachronicApp["stands"];
+  /** Werkzeug-Anbieter für Koda (Kit-Vertrag `tool-provider`). */
+  readonly api: DiachronicApp["api"];
   saveSettings(): Promise<void>;
   activateView(): ReturnType<DiachronicApp["activateView"]>;
 }
@@ -28,6 +30,7 @@ export async function mountDiachronic(plugin: Plugin): Promise<DiachronicApp> {
   Object.defineProperties(plugin, {
     settings: { get: () => app.settings, set: (v: DiachronicApp["settings"]) => { app.settings = v; }, configurable: true },
     stands: { get: () => app.stands, configurable: true },
+    api: { get: () => app.api, configurable: true },
     saveSettings: { value: () => app.saveSettings(), configurable: true },
     activateView: { value: () => app.activateView(), configurable: true },
   });

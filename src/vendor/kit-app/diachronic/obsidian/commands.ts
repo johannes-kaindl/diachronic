@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.152.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, startDocument, type MarkResult } from "../core/marking";
@@ -14,7 +14,7 @@ import { readDoc, writeDoc, type ActiveDoc } from "./editor-io";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
-import type { StandInput, StandStore } from "./stand-store";
+import type { StandInput, StandStore } from "./stand-setup";
 
 /** `optional`: eine leere Eingabe ist eine gültige Antwort (leere Zeichenfolge), nur Abbruch liefert null. `rows`: Höhe des Feldes, Standard 5. */
 export interface CommentPrompt { title: string; placeholder: string; send: string; cancel: string; optional?: boolean; rows?: number; initial?: string }
