@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { cwd } from "node:process";
 
-import { Cdp, clearNotices, closeExtraLeaves, openNote, pollUntil, schliesseDialog } from "../../../tools/obsidian-cdp/cdp.js";
-import { ZERSTOEREND_SELEKTOR } from "../../../tools/obsidian-cdp/knoepfe.js";
+import { Cdp, clearNotices, closeExtraLeaves, openNote, pollUntil, schliesseDialog } from "../../tools/obsidian-cdp/cdp.js";
+import { ZERSTOEREND_SELEKTOR } from "../../tools/obsidian-cdp/knoepfe.js";
 
 export const REPO_NAME = "diachronic";
 export const PLUGIN_ID = "diachronic";

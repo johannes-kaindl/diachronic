@@ -2,7 +2,7 @@
 
 ## Project character
 
-Diachronic ist ein Obsidian-Plugin (ID `diachronic`, `isDesktopOnly: false`, läuft auf Mac und iPhone): Änderungen nachverfolgen für Markdown, ähnlich „Änderungen nachverfolgen“ in Word. Stände je Notiz, Änderungen als CriticMarkup-Vorschläge, Prüf-Seitenleiste mit Annehmen, Ablehnen und Kommentaren, Versionsbrowser mit Wort-Diff und Wiederherstellen, Zurückschicken und Freigeben. Spec, Pläne und Anhänge liegen im Cockpit `25_Coding/obsidian-plugins/diachronic/_SDD/` (nicht im Repo, CORE-META-14). Dach-Regeln (Kit-first, Bibliothek ab Eins, UI-STANDARD): `../../AGENTS.md`.
+Diachronic ist ein Obsidian-Plugin (ID `diachronic`, `isDesktopOnly: false`, läuft auf Mac und iPhone): Änderungen nachverfolgen für Markdown, ähnlich „Änderungen nachverfolgen“ in Word. Stände je Notiz, Änderungen als CriticMarkup-Vorschläge, Prüf-Seitenleiste mit Annehmen, Ablehnen und Kommentaren, Versionsbrowser mit Wort-Diff und Wiederherstellen, Zurückschicken und Freigeben. Spec, Pläne und Anhänge liegen im Cockpit `25_Coding/diachronic/_SDD/` (nicht im Repo, CORE-META-14). Dach-Regeln (Kit-first, Bibliothek ab Eins, UI-STANDARD): `../AGENTS.md`.
 
 Zuständigkeit: Diachronic besitzt Stände, Markieren und Prüfen von Textänderungen. Es hängt von keinem fremden Plugin ab; Marken sind CriticMarkup und bleiben ohne Plugin lesbar. Stufe 2 (Koda-Werkzeuge) und Stufe 3 (Redline-PDF) kommen als spätere Minor-Versionen.
 
@@ -25,7 +25,7 @@ Zuständigkeit: Diachronic besitzt Stände, Markieren und Prüfen von Textänder
 - `npm run smoke:gui -- --setup` baut den Staging-Vault, `npm run smoke:gui -- --port <n>` fährt S1–S25 gegen eine Zweitinstanz (Rezept im Kopfkommentar von `scripts/gui-smoke.ts`, Prüfpunkte und Gegenproben in `docs/SMOKE.md`). Je Messlauf ein frischer Obsidian-Prozess, Lock für den eigenen Port.
 - `npm run shots -- --port <n>` — nimmt `docs/images/*.png` auf (Vertrag in `docs/images/README.md`); Instanz mit `--lang=en-US` starten, Lock `--exclusive focus`.
 - `npm run deploy` — baut und kopiert nach `$OBSIDIAN_PLUGIN_DIR`.
-- `npm run release` — delegiert an `../../tools/release/`; fährt der Master nach Freigabe durch Johannes.
+- `npm run release` — delegiert an `../tools/release/`; fährt der Master nach Freigabe durch Johannes.
 
 ## Conventions
 
@@ -40,7 +40,7 @@ Zuständigkeit: Diachronic besitzt Stände, Markieren und Prüfen von Textänder
 - **Stände:** Basis für „Änderungen markieren“ ist der jüngere von „Eingang der Runde“ und „markiert“ (Stand nach jedem Markieren); Wiederherstellen eines dieser Stände speichert ihn noch einmal als jüngsten seiner Art. Die Kennung eines Standes trägt Runde und Anlass (`r2-incoming-<zufall>`), die Sprache des Namens spielt keine Rolle.
 - **Offener Editor gilt:** Wer eine Notiz liest, um zu entscheiden, ob sie überschrieben werden darf, liest den Editor-Text, nicht die Platte (die hinkt dem Tippen bis zu zwei Sekunden hinterher).
 - **Sprache in Zweitinstanzen:** `localStorage.language` (auch über `bereiteInstanzVor(sprache: "en")`) wirkt erst nach einem Neuladen; `--lang=en-US` beim Start stellt Englisch sofort ein. Der Smoke prüft deshalb beide Sprachen.
-- **Kit-Gate:** Der commit-msg-Hook der Bibliothek-Regel ist in diesem Repo installiert (`python3 ../../tools/bibliothek/installieren.py diachronic`); er fehlt in einem frischen Klon.
+- **Kit-Gate:** Der commit-msg-Hook der Bibliothek-Regel ist in diesem Repo installiert (`python3 ../tools/bibliothek/installieren.py diachronic`); er fehlt in einem frischen Klon.
 
 - `@codemirror/state` und `@codemirror/view` sind in `esbuild.config.mjs` extern (Obsidian liefert CM6 zur Laufzeit); die `package.json` pinnt sie exakt (6.5.0, 6.38.6) und `obsidian` auf 1.13.1, weil `obsidian` den State als exakte Peer-Version verlangt. Mit `obsidian: latest` (1.14.4, Peer 6.7.6) bricht `npm install` mit `ERESOLVE`. Hebung nur zusammen mit dem Kit.
 - Im Lesemodus schreibt das Plugin nie über den Editor (`replaceRange` verpufft dort), sondern über `vault.process`.
@@ -48,12 +48,12 @@ Zuständigkeit: Diachronic besitzt Stände, Markieren und Prüfen von Textänder
 
 ## Context index
 
-- Spec und Pläne: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/obsidian-plugins/diachronic/_SDD/`.
-- Reports der Welle 25: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/obsidian-plugins/diachronic/_Log/`.
+- Spec und Pläne: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/diachronic/_SDD/`.
+- Reports der Welle 25: Cockpit `$CODING_COCKPIT_VAULT/25_Coding/diachronic/_Log/`.
 
 ## Memory
 
-Befunde und Entscheidungen stehen im Cockpit `25_Coding/obsidian-plugins/diachronic/`; hier nur, was für jede Session im Repo gilt.
+Befunde und Entscheidungen stehen im Cockpit `25_Coding/diachronic/`; hier nur, was für jede Session im Repo gilt.
 
 ## Abweichungen von der Leitkonvention
 
