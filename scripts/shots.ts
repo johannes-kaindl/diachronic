@@ -13,9 +13,9 @@
  * mit Vorschlägen und Kommentar. Ein schmales Fenster ersetzt das iPhone (die Oberfläche ist dieselbe, die mobile Hülle von Obsidian fehlt).
  */
 import { join, resolve } from "node:path";
-import { Cdp, attachTo, bereiteInstanzVor, requireVisible } from "../../tools/obsidian-cdp/cdp.js";
-import { parseArgs, runDriver } from "../../tools/obsidian-cdp/bilanz.js";
-import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../tools/obsidian-cdp/shot.js";
+import { Cdp, attachTo, bereiteInstanzVor, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
+import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
+import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
 import { EXAMPLE, PLUGIN_ID, REPO_NAME, REPO_ROOT, fixtureText, klickeKnopf, klickeStand, oeffne, oeffneAnsicht, setzeZurueck, sleep, warte, EINGANG } from "./smoke-lib.js";
 
 const argv = parseArgs(process.argv.slice(2));
