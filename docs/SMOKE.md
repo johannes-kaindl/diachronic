@@ -1,6 +1,6 @@
 # GUI smoke
 
-`npm run smoke:gui -- --port <n>` runs S1 to S31 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 31 points.
+`npm run smoke:gui -- --port <n>` runs S1 to S32 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 32 points.
 
 Texts are checked in English and German because `bereiteInstanzVor(sprache: "en")` only switches the surface after a reload; `--lang=en-US` at start sets English at once.
 
@@ -37,6 +37,7 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S29 | Ctrl/Cmd+Z (a real key event) after “accept next” and after a comment takes back exactly that step, not the typing before it; the cursor or selection is where it was | an earlier step is undone too, the text differs or the cursor moves |
 | S30 | a comment the note refuses (selection inside code) shows the reason, and the question opens again with the typed text; cancelling leaves the note as it was | the typed text is gone, or the note changed |
 | S31 | the editor's context menu offers the comment on a selection; one unreadable saved entry of another plugin is reported in the singular (`--bilder` stores both as images) | the entry is missing, or the sentence is plural |
+| S32 | the note commands are buttons above the review cards (`--bilder` stores an image) | a button is missing or hidden |
 
 Measured against mutants of the plugin (build, `--setup`, fresh instance): writing always through the editor turns S17 red (`18 green · 1 red`); removing the open-changes check turns S14 and S15 red (`17 green · 2 red`). The other points are guarded at unit level (`npm test`, one mutation probe per rule); a GUI-level mutant for each is open.
 

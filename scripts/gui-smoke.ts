@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S31 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S32 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -66,6 +66,7 @@ const PUNKTE = [
   "S29 Strg+Z nimmt genau das Annehmen bzw. das Kommentieren zurück, die Schreibmarke bleibt",
   "S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder",
   "S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl",
+  "S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -562,6 +563,16 @@ async function s28(cdp: Cdp): Promise<void> {
     `Zeilen ${abschnitt.zeilen} in Gruppen ${abschnitt.gruppen.join("/")} (Stände-Zeilen insgesamt ${abschnitt.eigene}), Titel „${eins.titel}“ / „${zwei.titel}“, Knöpfe zum Zurückholen ${eins.knoepfe}+${eins.knoepfeListe}+${zwei.knoepfe}+${zwei.knoepfeListe}, Text verspricht Zurückholen ${String(versprochen)}, fremde Dateien ${vorher.length} unverändert ${String(gleich)} (Inhalt und Änderungszeit), Notiz unverändert ${String(notizGleich)}, eigener Kit-Ordner leer ${String(eigenerOrdner.length === 0)}`);
 }
 
+async function s32(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, "Knoepfe.md", MARKEN, "source");
+  await oeffneAnsicht(cdp, "review");
+  await sleep(600);
+  const namen = await cdp.evaluate<string[]>(`return [...document.querySelectorAll(".diachronic-actions button")].filter((b) => !b.hidden && b.offsetParent !== null).map((b) => b.textContent);`);
+  await bild(cdp, "s32-knoepfe");
+  record("S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten", namen.length === 5, `sichtbar: ${namen.join(" | ")}`);
+}
+
 /** Ordner für die Bilder aus `--bilder`; leer = keine. */
 let bilderOrdner = "";
 async function bild(cdp: Cdp, name: string): Promise<void> {
@@ -744,6 +755,7 @@ async function main(): Promise<void> {
     await gruppe(["S29 Strg+Z nimmt genau das Annehmen bzw. das Kommentieren zurück, die Schreibmarke bleibt"], () => s29(c));
     await gruppe(["S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder"], () => s30(c));
     await gruppe(["S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl"], () => s31(c));
+    await gruppe(["S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten"], () => s32(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);
