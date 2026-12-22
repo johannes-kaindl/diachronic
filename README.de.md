@@ -67,6 +67,7 @@ npm run build   # erzeugt main.js
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Wortgenauer Vergleich in einer Spalte: das gelöschte Wort durchgestrichen, die eingefügten Wörter unterstrichen">
 
+- **Knöpfe über den Karten:** Änderungen markieren, Auswahl kommentieren, Zurückschicken, Freigeben und Übernehmen stehen oben im Tab „Prüfen“, keiner davon braucht die Befehlspalette.
 - **Befehle:** Als Eingang festhalten, Änderungen markieren, Prüfung öffnen, Auswahl kommentieren, Nächste Änderung annehmen, Nächste Änderung ablehnen, Zurückschicken, Diese Datei als nächste Runde übernehmen, Freigeben. Hotkeys unter Einstellungen → Tastenkombinationen; es sind keine gesetzt.
 - **Farbe je Autor:** eine Einstellung, standardmäßig aus. Die Art einer Änderung zeigt immer die Form.
 
@@ -82,8 +83,60 @@ Mit eingeschaltetem Kommandozeilen-Zugang von Obsidian (allgemeine Einstellungen
 | `diachronic:diff` | `path=` oder `file=`; `stand=`; `against=`, `limit=` | Wort-Vergleich eines Standes mit dem jetzigen Text oder mit einem zweiten Stand |
 | `diachronic:hold-incoming` | `path=` oder `file=`; `dry-run` | schreibt: Notiz als Eingang festhalten |
 | `diachronic:mark-changes` | `path=` oder `file=`; `dry-run` | schreibt: Änderungen als Vorschläge markieren |
+| `diachronic:save-stand` | `path=` oder `file=`; `name=`, `dry-run` | schreibt: den jetzigen Text als Stand sichern; die Notiz bleibt |
+| `diachronic:accept`, `diachronic:reject` | `path=` oder `file=`; `id=`, `dry-run` | schreibt: einen offenen Vorschlag entscheiden (Kennung aus `diachronic:changes`) |
+| `diachronic:accept-all`, `diachronic:reject-all` | `path=` oder `file=`; `overwrite`, `dry-run` | schreibt: alle offenen Vorschläge entscheiden, vorher ein Stand |
+| `diachronic:comment`, `diachronic:reply` | `path=` oder `file=`; `id=`, `comment=`, `dry-run` | schreibt: Kommentar an eine Änderung oder Antwort in einem Faden |
+| `diachronic:resolve`, `diachronic:reopen` | `path=` oder `file=`; `id=`, `dry-run` | schreibt: Faden erledigen oder wieder öffnen |
+| `diachronic:restore` | `path=` oder `file=`; `stand=`, `overwrite`, `dry-run` | schreibt: einen Stand zurückholen; der jetzige Text wird vorher gesichert |
+| `diachronic:release` | `path=` oder `file=`; `overwrite`, `dry-run` | schreibt: die Notiz freigeben; abgelehnt, solange Änderungen offen sind |
 
-Die schreibenden Befehle legen neben der Notiz Stand und Stand-Notiz an, sind ohne Autorname abgelehnt, und `hold-incoming` legt den Stände-Ordner nicht zum ersten Mal an, solange die App noch nach dem Ausschluss aus der Suche fragen muss. Beispiele stehen in der englischen README.
+- **Der Schalter `overwrite`** steht für die Rückfrage, die die App vor `accept-all`, `reject-all`, `restore` und `release` stellt.
+- **Neben der Notiz** legen die schreibenden Befehle Stand und Stand-Notiz an; ein neuer Stand kann eine ältere Stand-Datei als Unterschied neu schreiben. `paths` nennt alle. Ein Trockenlauf nennt die Notiz und die Stand-Dateien, die neu geschrieben würden; die Namen neuer Dateien sind zufällig und erst danach bekannt.
+- **Eine im Bearbeitungsmodus offene Notiz** wird in ihrem Editor geändert, wie bei den Befehlen der App; Obsidian schreibt die Datei kurz danach.
+- **Schreibende Befehle sind ohne Autorname abgelehnt.** `hold-incoming` ist außerdem abgelehnt, solange es den Stände-Ordner noch nicht gibt und die App noch nicht gefragt hat, ob er aus der Suche ausgenommen werden soll: den ersten Stand in der App speichern.
+- Zurückschicken und das Übernehmen einer zurückgekommenen Datei gibt es nicht auf der Kommandozeile.
+
+Die offenen Änderungen einer Notiz lesen:
+
+```text
+$ obsidian vault=<vault> diachronic:changes path=Reviewed.md
+Reviewed.md: 1 open change, 1 comment thread (round 1).
+1. insertion [foreign:4] by Unknown: "The door is open today." -> "The red door is open today."
+2. comment [foreign:32] Bo Example: really?
+```
+
+Einen Stand mit dem jetzigen Text vergleichen (die Kennungen kommen aus `diachronic:stands`):
+
+```text
+$ obsidian vault=<vault> diachronic:diff path=Letter.md stand=r1-incoming-aaaa1111
+Letter.md: from "Round 1 – incoming" to the current text: 2 insertions, 2 deletions.
+del: would like
+ins: want
+del: by Friday
+ins: soon
+```
+
+Ein Trockenlauf des Markierens, dann der Lauf selbst (Antworten auf die Ergebnisfelder gekürzt):
+
+```text
+$ obsidian vault=<vault> diachronic:mark-changes path=Letter.md dry-run format=json
+{"ok":true,"effect":"none","dry_run":true,"planned":{"effect":"changed","paths":["Letter.md","Diachronic/seedletter/r1-manual-bbbb2222.md"]},"data":{"new_suggestions":2, …}, …}
+
+$ obsidian vault=<vault> diachronic:mark-changes path=Letter.md format=json
+{"ok":true,"effect":"changed","paths":["Letter.md","Diachronic/seedletter/r1-marked-….md","Diachronic/seedletter/r1-manual-bbbb2222.md","Stand notes/r1-marked-….md"], …}
+```
+
+Eine Ablehnung, ohne dass etwas geschrieben wird:
+
+```text
+$ obsidian vault=<vault> diachronic:hold-incoming path=Late.md format=json
+{"contract":1,"ok":false,"command":"diachronic:hold-incoming","error":{"code":"refused","message":"this would create the stand folder for the first time, and the app then asks a question","hint":"Hold the first note as incoming in the app; after that the command line can."}}
+```
+
+## Koda
+
+Ist [Koda](https://github.com/johannes-kaindl/koda-agent) installiert, bietet Diachronic ihm drei Werkzeuge an: eine Überarbeitung einer geführten Notiz vorschlagen (sie kommt als Vorschläge von „Koda“ an), eine Stelle kommentieren und die Rückmeldung lesen (offene, angenommene und abgelehnte Vorschläge, Kommentarfäden). Koda schreibt nie von selbst in den Text: jedes Schreiben zeigt eine Vorschau und wartet auf deine Bestätigung, vorher wird ein Stand gesichert. Ein in der laufenden Runde abgelehnter Vorschlag wird nicht erneut eingefügt. Modelltext mit Bildern, Links, Adressen oder HTML wird abgelehnt.
 
 ## Konfiguration
 

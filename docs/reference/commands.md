@@ -13,4 +13,6 @@
 | Take over this file as the next round | `diachronic:take-over` | Treats the open note as a returned file. |
 | Release | `diachronic:release` | Saves a version, removes comments, sets status released. |
 
+The Review tab offers Mark changes, Comment on selection, Send back, Release and Take over as buttons above the cards.
+
 Every command that writes needs your name in the settings. Commands that need a note are only offered while a note is open.

@@ -67,6 +67,7 @@ npm run build   # produces main.js
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Word-level comparison in one column: the deleted word struck through, the inserted words underlined">
 
+- **Buttons above the cards:** Mark changes, Comment on selection, Send back, Release and Take over sit at the top of the Review tab, so none of them needs the command palette.
 - **Commands:** Hold as incoming, Mark changes, Open review, Comment on selection, Accept next change, Reject next change, Send back, Take over this file as the next round, Release. Assign hotkeys under Settings → Hotkeys; none are set.
 - **Colour by author:** a setting, off by default. The kind of a change always shows by form.
 
@@ -82,13 +83,21 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `diachronic:diff` | `path=` or `file=`; `stand=<id>`; `against=<id>`, `limit=` | Reads: word-level changes from a stand to the current text, or between two stands (the older one first) |
 | `diachronic:hold-incoming` | `path=` or `file=`; `dry-run` | Writes: starts tracking the note and saves the first stand |
 | `diachronic:mark-changes` | `path=` or `file=`; `dry-run` | Writes: puts the changes since the incoming stand (or the last marking) into the note as suggestions and saves a stand |
+| `diachronic:save-stand` | `path=` or `file=`; `name=`, `dry-run` | Writes: saves the current text as a stand; the note stays as it is |
+| `diachronic:accept`, `diachronic:reject` | `path=` or `file=`; `id=<id>`, `dry-run` | Writes: decides one open suggestion, by the id from `diachronic:changes` |
+| `diachronic:accept-all`, `diachronic:reject-all` | `path=` or `file=`; `overwrite`, `dry-run` | Writes: decides every open suggestion, after saving a stand |
+| `diachronic:comment`, `diachronic:reply` | `path=` or `file=`; `id=<id>`, `comment=<text>`, `dry-run` | Writes: adds a comment behind a change, or a reply to a thread |
+| `diachronic:resolve`, `diachronic:reopen` | `path=` or `file=`; `id=<id>`, `dry-run` | Writes: marks a comment thread resolved, or opens it again |
+| `diachronic:restore` | `path=` or `file=`; `stand=<id>`, `overwrite`, `dry-run` | Writes: puts a saved stand back as the text; the current text is saved first |
+| `diachronic:release` | `path=` or `file=`; `overwrite`, `dry-run` | Writes: releases the note; refused while changes are open |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `limit=` is 1 to 500, 50 by default. A writing command takes exactly one note and never falls back to the active one.
 
-- **Besides the note**, the two writing commands add a stand under the stand folder and a stand note under the stand-note folder; marking may rewrite an older stand file as a difference. `paths` names all of them. A dry run names the note and the stand files that would be rewritten; the names of new files are random and known after the run.
+- **The switch `overwrite`** stands for the question the app asks before `accept-all`, `reject-all`, `restore` and `release`.
+- **Besides the note**, the writing commands add a stand under the stand folder and a stand note under the stand-note folder; a new stand may rewrite an older stand file as a difference. `paths` names all of them. A dry run names the note and the stand files that would be rewritten; the names of new files are random and known after the run.
 - **A note that is open in editing mode** is changed in its editor, as the commands in the app do; Obsidian writes the file shortly after.
-- **Both writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
-- Accepting, rejecting, commenting, restoring, sending back, taking over and releasing are not offered on the command line.
+- **Writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
+- Sending back and taking over a returned file are not offered on the command line.
 
 Reading the open changes of a note:
 
@@ -126,6 +135,10 @@ A refusal, with nothing written:
 $ obsidian vault=<vault> diachronic:hold-incoming path=Late.md format=json
 {"contract":1,"ok":false,"command":"diachronic:hold-incoming","error":{"code":"refused","message":"this would create the stand folder for the first time, and the app then asks a question","hint":"Hold the first note as incoming in the app; after that the command line can."}}
 ```
+
+## Koda
+
+With [Koda](https://github.com/johannes-kaindl/koda-agent) installed, Diachronic offers it three tools: propose a revision of a tracked note (the revision arrives as suggestions by "Koda"), comment on a passage, and read the feedback (open, accepted and rejected suggestions, comment threads). Koda never writes into the text by itself: each write shows a preview and waits for your confirmation, and a stand is saved first. A suggestion you rejected in the current round is not added again. Text from a model that holds images, links, addresses or HTML is refused.
 
 ## Configuration
 
