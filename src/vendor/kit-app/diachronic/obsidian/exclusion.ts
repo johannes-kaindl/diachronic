@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/exclusion.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/exclusion.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { t } from "../../../kit/i18n";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
 

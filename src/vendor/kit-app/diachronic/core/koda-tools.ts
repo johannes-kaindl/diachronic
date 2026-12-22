@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Koda-Werkzeuge (Spec § 12): Diachronic bietet dem Wirt (koda-agent) drei Werkzeuge nach dem Kit-Vertrag `tool-provider`.
 // Koda schreibt nie in den Text: es liefert Text, das Plugin vergleicht (wie „Änderungen markieren“) und setzt Vorschläge und Kommentare mit dem Autor „Koda“,
 // nach einer Bestätigung und mit Stand davor. Rein: alles Obsidian-Abhängige kommt über {@link KodaHost}. Fehler sind Werte, nie Ausnahmen.
@@ -12,7 +12,7 @@ import { visibleLine } from "../../../kit/visible-line";
 import { readDocMeta } from "./doc-meta";
 import { DIACHRONIC_TOOL_TEXTS } from "../strings";
 import { parseCritic } from "../../../kit/critic-markup";
-import { markRound } from "./marking";
+import { markRound, rejectedIn } from "./marking";
 import { joinDoc, splitDoc, ZONE_MARKERS } from "./meta-zone";
 import { diachronicReview } from "./review";
 import type { DocMeta, ZoneEntry } from "./types";
@@ -239,8 +239,8 @@ function sameMarks(base: string, revised: string): boolean {
 }
 
 type Proposal =
-  | { ok: true; text: string; entries: number; first: string[]; nothing: false }
-  | { ok: true; nothing: true }
+  | { ok: true; text: string; entries: number; first: string[]; nothing: false; skipped: string[] }
+  | { ok: true; nothing: true; skipped: string[] }
   | { ok: false; result: ProviderResult };
 
 /** Vorschläge aus dem überarbeiteten Text für genau diesen Stand der Notiz. Rein, schreibt nichts. */
@@ -265,10 +265,15 @@ function propose(host: KodaHost, say: Say, path: string, text: string, meta: Doc
   }
   if (body.includes(ZONE_MARKERS.begin) || body.includes(ZONE_MARKERS.end) || (/^---\r?\n/.test(body) && !/^---\r?\n/.test(parts.body))) return { ok: false, result: bad("revised", say("err.zone")) };
   if (!sameMarks(parts.body, body)) return { ok: false, result: bad("revised", say("err.markup")) };
-  const r = markRound({ text: joinDoc({ ...parts, body }), baseBody: parts.body, author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, newId: () => host.newId() });
-  if (!r.ok) return r.reason === "nothing-changed" ? { ok: true, nothing: true } : { ok: false, result: failed(say("err.refused", r.reason)) };
+  const r = markRound({ text: joinDoc({ ...parts, body }), baseBody: parts.body, author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, newId: () => host.newId(), rejected: rejectedIn(parts.entries, meta.round) });
+  if (!r.ok) return r.reason === "nothing-changed" ? { ok: true, nothing: true, skipped: r.skipped ?? [] } : { ok: false, result: failed(say("err.refused", r.reason)) };
   if (insertedPieces(r.added.map((e) => e.quote.exact)).some(hasFetchFragment)) return { ok: false, result: bad("revised", say("err.remote")) };
-  return { ok: true, nothing: false, text: r.text, entries: r.added.length, first: r.added.slice(0, 3).map((e) => line(e.quote.exact)) };
+  return { ok: true, nothing: false, skipped: r.skipped, text: r.text, entries: r.added.length, first: r.added.slice(0, 3).map((e) => line(e.quote.exact)) };
+}
+
+/** Nichts zu setzen: unverändert, oder alles davon hat die Person in dieser Runde schon abgelehnt. */
+function nothingResult(say: Say, path: string, suppressed: number): ProviderResult {
+  return { ok: true, content: suppressed > 0 ? say("msg.alreadyRejected", suppressed) : say("msg.nothingChanged"), data: { note: path, suggestions: 0, alreadyRejected: suppressed } };
 }
 
 async function prepareProposal(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<ProviderResult | ConfirmedWrite> {
@@ -281,9 +286,9 @@ async function prepareProposal(host: KodaHost, say: Say, args: Record<string, un
   const { path, meta } = l;
   const seen = propose(host, say, path, l.text, meta, revised, section);
   if (!seen.ok) return seen.result;
-  if (seen.nothing) return { ok: true, content: say("msg.nothingChanged"), data: { note: path, suggestions: 0 } };
+  if (seen.nothing) return nothingResult(say, path, seen.skipped.length);
   const paths = [path, ...(await host.standPaths(meta.id, path, l.text, meta)), ...host.sidePaths(path)];
-  const summary = [say("prev.proposal", path, seen.entries), ...seen.first.map((f) => say("prev.first", f))].join("\n");
+  const summary = [say("prev.proposal", path, seen.entries), ...seen.first.map((f) => say("prev.first", f)), ...(seen.skipped.length > 0 ? [say("msg.alreadyRejected", seen.skipped.length), ...seen.skipped.slice(0, 3).map((x) => say("prev.first", line(x)))] : [])].join("\n");
   return { preview: { summary, paths }, run: () => writeProposal(host, say, { path, meta, original: l.text, revised, section }) };
 }
 
@@ -295,20 +300,23 @@ async function writeProposal(host: KodaHost, say: Say, c: { path: string; meta: 
   if (!current.ok || current.text !== original) return failed(say("err.stale", path));
   const again = propose(host, say, path, current.text, meta, revised, section);
   if (!again.ok) return again.result;
-  if (again.nothing) return { ok: true, content: say("msg.nothingChanged"), data: { note: path, suggestions: 0 } };
+  if (again.nothing) return nothingResult(say, path, again.skipped.length);
   await host.saveStand(meta.id, path, original, meta);
   let refusal = "";
   let written = 0;
+  let suppressed = 0;
   const out = await host.writeNote(path, "edit", (text) => {
     // Nur schreiben, was die Vorschau zeigte: derselbe Text, dieselbe Zahl.
     if (text !== original) { refusal = say("err.stale", path); return { ok: false, reason: "stale" }; }
     const last = propose(host, say, path, text, meta, revised, section);
     if (!last.ok || last.nothing) { refusal = last.ok ? say("msg.nothingChanged") : (last.result as { message: string }).message; return { ok: false, reason: "stale" }; }
     written = last.entries;
+    suppressed = last.skipped.length;
     return { ok: true, text: last.text };
   });
   if (!out.ok) return failed(refusal !== "" ? refusal : say("err.write", path, out.reason));
-  return { ok: true, content: say("msg.proposed", path, written), data: { note: path, suggestions: written } };
+  const content = [say("msg.proposed", path, written), ...(suppressed > 0 ? [say("msg.alreadyRejected", suppressed)] : [])].join(" ");
+  return { ok: true, content, data: { note: path, suggestions: written, alreadyRejected: suppressed } };
 }
 
 /** Zusatzprüfung der Argumente von `diachronic_propose_revision`. */

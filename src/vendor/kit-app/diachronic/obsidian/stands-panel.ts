@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice } from "obsidian";
 import type { StoredStand } from "../../../kit/version-chain";
 import { reconstruct } from "../../../kit/version-chain";
@@ -14,6 +14,7 @@ import { standInfo } from "../core/stand-plan";
 import { refusal, authorOrNotice, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
 import { drawPluginStands, loadPluginStands } from "./plugin-stands";
 import { writeDoc } from "./editor-io";
+import { splitFileName } from "../../../kit/rel-path";
 
 /** Der lesbare Text eines Standes für den Vergleich: ohne Frontmatter und Metadaten-Block, Vorschläge als angenommen gelesen, ohne Kommentare. Ein Block, der sich nicht lesen lässt, fällt auf den ganzen Text zurück (vergleichen schadet nie). */
 export function readableText(text: string): string {
@@ -109,7 +110,7 @@ export class StandsPanel implements HubPanel<"stands"> {
       void saveStandCommand(this.deps, doc).then(() => this.refresh());
     });
     if (this.deps.stands.altered > 0) {
-      const names = this.deps.stands.alteredFiles.map((p) => p.slice(p.lastIndexOf("/") + 1).replace(/\.[^.]+$/, ""));
+      const names = this.deps.stands.alteredFiles.map((p) => splitFileName(p).stem);
       this.root.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("stands.altered", this.deps.stands.altered, names.join(", ")) });
     }
     this.root.createDiv({ cls: "diachronic-stands-hint", text: t(this.picking ? "stands.pickSecond" : "stands.pickFirst") });

@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Note commands as buttons in the review sidebar; rejected Koda suggestions are not proposed again at the same place.
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.161.0 and code-kit 0.131.0.
+
 ## [0.9.0] — 2026-12-17
 
 ### Added

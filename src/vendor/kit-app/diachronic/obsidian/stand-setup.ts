@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/stand-setup.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/stand-setup.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { createStandStore, type StandStore as KitStandStore } from "../../../kit-obsidian/stand-store";
 import { commitNotePath, renderCommitNote } from "../core/commit-note";

@@ -1,12 +1,15 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Tab „Prüfen“: der Kit-Baustein `critic-review-panel` (seit Welle 42, K-C; hier entstanden) mit Diachronics Ablage, Ständen, Dialogen und Texten.
+import { Notice } from "obsidian";
+import { errorMessage } from "../../../kit/error-message";
 import { CriticReviewPanel, noteReviewSource, type CriticReviewPanelOptions, type CriticReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import { resolveCriticReviewStrings, type CriticReviewStrings } from "../../../kit-obsidian/critic-review-strings";
 import type { ReviewListStrings } from "../../../kit-obsidian/review-list";
 import { t } from "../../../kit/i18n";
 import { readDocMeta } from "../core/doc-meta";
 import { authorSlotOf, diachronicReview } from "../core/review";
-import { authorOrNotice, holdIncoming, refusal, type CommandDeps } from "./commands";
+import { authorOrNotice, commentSelection, holdIncoming, markChangesCommand, readText, refusal, releaseCommand, type CommandDeps } from "./commands";
+import { findNoteById, handleArrival, sendBack } from "./exchange-io";
 import type { ActiveDoc } from "./editor-io";
 
 const CONTEXT_RADIUS = 40;
@@ -77,7 +80,78 @@ function panelOptions(deps: CommandDeps): CriticReviewPanelOptions<"review"> {
   };
 }
 
-/** Tab „Prüfen“: eine Karte je Änderung und je Kommentarfaden der aktiven Notiz. */
+interface Action { label: string; needsTracked: boolean; run: (doc: ActiveDoc) => Promise<void> }
+
+/** Die Befehle zur aktiven Notiz als Knöpfe über den Karten (UI-STANDARD §1: alles auch ohne Befehlspalette erreichbar). Annehmen und Ablehnen tragen die Karten, Stände und Vergleich der Tab „Stände“. */
+function actions(deps: CommandDeps): Action[] {
+  return [
+    { label: "cmd.markChanges", needsTracked: true, run: (doc) => markChangesCommand(deps, doc) },
+    { label: "cmd.comment", needsTracked: true, run: (doc) => commentSelection(deps, doc) },
+    { label: "cmd.send", needsTracked: true, run: (doc) => sendBack(deps, doc) },
+    { label: "cmd.release", needsTracked: true, run: (doc) => releaseCommand(deps, doc) },
+    { label: "cmd.takeOver", needsTracked: false, run: (doc) => {
+      // Am Original geklickt, wäre die neuere Kopie sonst das Ziel und das Original ginge in den Papierkorb: übernommen wird immer die jüngere Datei.
+      const meta = readDocMeta(doc.editor?.getValue() ?? "");
+      const other = meta ? findNoteById(deps, meta.id, doc.file) : null;
+      return handleArrival(deps, other && other.stat.ctime > doc.file.stat.ctime ? other : doc.file, true);
+    } },
+  ];
+}
+
+/** Tab „Prüfen“: eine Karte je Änderung und je Kommentarfaden der aktiven Notiz, darüber die Befehle zur Notiz. */
 export class ReviewPanel extends CriticReviewPanel<"review"> {
-  constructor(deps: CommandDeps) { super(panelOptions(deps)); }
+  private bar: HTMLElement | null = null;
+  private buttons: { action: Action; el: HTMLButtonElement }[] = [];
+  private barSeq = 0;
+  private busy = false;
+
+  constructor(private readonly deps: CommandDeps) { super(panelOptions(deps)); }
+
+  override mount(container: HTMLElement): void {
+    this.bar = container.createDiv({ cls: "diachronic-actions" });
+    this.bar.hidden = true;
+    this.buttons = actions(this.deps).map((action) => {
+      const el = this.bar!.createEl("button", { text: t(action.label), attr: { type: "button" } });
+      // Der Klick nimmt dem Editor den Fokus; die Auswahl bleibt dabei erhalten (CodeMirror behält sie).
+      el.addEventListener("click", () => { void this.press(action); });
+      return { action, el };
+    });
+    super.mount(container);
+  }
+
+  /** Ein Befehl zur Zeit: während er läuft, sind die Knöpfe gesperrt, sonst zählt ein Doppelklick die Runde zweimal hoch. */
+  private async press(action: Action): Promise<void> {
+    const doc = this.deps.doc();
+    if (!doc || this.busy) return;
+    this.setBusy(true);
+    try {
+      await action.run(doc);
+    } catch (e) {
+      new Notice(errorMessage(e));
+    } finally {
+      this.setBusy(false);
+      await this.refresh();
+    }
+  }
+
+  private setBusy(on: boolean): void {
+    this.busy = on;
+    for (const { el } of this.buttons) el.disabled = on;
+  }
+
+  override async refresh(): Promise<void> {
+    await Promise.all([super.refresh(), this.updateBar()]);
+  }
+
+  private async updateBar(): Promise<void> {
+    const token = ++this.barSeq;
+    const doc = this.deps.doc();
+    let tracked = false;
+    if (doc) {
+      try { tracked = readDocMeta(await readText(this.deps, doc)) !== null; } catch { /* die Karten zeigen den Lesefehler */ }
+    }
+    if (token !== this.barSeq || !this.bar) return;
+    this.bar.hidden = !doc;
+    for (const { action, el } of this.buttons) el.hidden = action.needsTracked && !tracked;
+  }
 }

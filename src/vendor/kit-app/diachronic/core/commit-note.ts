@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { serializeFrontmatter, wikilinkOf, type FmValue } from "../../../kit/frontmatter";
 import { oneLine } from "../../../kit/visible-line";
 import type { StoredStand } from "../../../kit/version-chain";
 import { standInfo } from "./stand-plan";
+import { joinVaultPath, vaultDirname } from "../../../kit/vault-path";
 
 /**
  * Eine Commit-Notiz je gespeichertem Stand: eine eigene Markdown-Datei, deren Frontmatter Bases lesen kann (Nachricht, Autor, Zeit, Anlass,
@@ -36,8 +37,7 @@ const HINT = "This note describes a saved stand, kept by the Diachronic plugin. 
 export function commitFolderOf(standFolder: string, chosen: string): string {
   const own = chosen.trim();
   if (own !== "") return own;
-  const slash = standFolder.lastIndexOf("/");
-  return slash > 0 ? `${standFolder.slice(0, slash)}/${COMMIT_SUBFOLDER}` : COMMIT_SUBFOLDER;
+  return joinVaultPath(vaultDirname(standFolder), COMMIT_SUBFOLDER);
 }
 
 export function commitNotePath(folder: string, standId: string): string {

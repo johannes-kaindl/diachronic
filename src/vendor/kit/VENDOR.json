@@ -1,10 +1,10 @@
 {
   "source": "code-kit",
-  "version": "0.129.2",
-  "sha": "4a23495",
-  "vendored": "bytes-equal.ts, cli-contract.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, decode-entities.ts, ensure-dir.ts, error-message.ts, fence-body.ts, fnv1a.ts, fold-case.ts, folder-scope.ts, format-bytes.ts, i18n.ts, is-record.ts, iso-date.ts, marker-zone.ts, rel-path.ts, replace-span.ts, rotation.ts, run-exclusive.ts, run-manifest.ts, safe-markdown.ts, settings.ts, sha256.ts, text-anchor.ts, text-window.ts, version-chain.ts, word-diff.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, regexp-escape.ts, string-list.ts, timeout.ts, validate-input.ts, visible-line.ts",
-  "obsidian_kit_version": "0.159.2",
-  "obsidian_kit_sha": "68b3191",
+  "version": "0.131.0",
+  "sha": "bd1495a",
+  "vendored": "bytes-equal.ts, cli-contract.ts, clip-context.ts, code-spans.ts, critic-compare.ts, critic-markup.ts, critic-proposal.ts, critic-review.ts, decode-entities.ts, ensure-dir.ts, error-message.ts, fence-body.ts, fnv1a.ts, fold-case.ts, folder-scope.ts, format-bytes.ts, i18n.ts, is-record.ts, iso-date.ts, marker-zone.ts, rel-path.ts, replace-span.ts, rotation.ts, run-exclusive.ts, run-manifest.ts, safe-markdown.ts, settings.ts, sha256.ts, text-anchor.ts, text-window.ts, version-chain.ts, word-diff.ts, filename-template.ts, frontmatter-field.ts, list-summary.ts, regexp-escape.ts, string-list.ts, timeout.ts, validate-input.ts, visible-line.ts, num.ts, settings_schema.ts",
+  "obsidian_kit_version": "0.161.0",
+  "obsidian_kit_sha": "4e7e2ea",
   "obsidian_kit_vendored": "block-writer.ts, folder-hide.ts, frontmatter.ts, frontmatter-patch.ts, link-retarget.ts, link-sources.ts, note-edit.ts, plugin-id.ts, vault-path.ts, vault-write-guard.ts, stand-file.ts, fetch-fragment.ts, note-path-arg.ts, output-target.ts, shared-settings.ts, tool-provider.ts, tool-runner.ts",
   "license": "AGPL-3.0-or-later"
 }

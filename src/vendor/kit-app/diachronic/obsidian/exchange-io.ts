@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
@@ -24,7 +24,7 @@ const inStandFolder = (deps: CommandDeps, path: string): boolean => {
 };
 
 /** Die Notiz mit dieser Kennung unter einem anderen Pfad (die Stände folgen der Kennung, nicht dem Pfad). */
-function findNoteById(deps: CommandDeps, id: string, except: TFile): TFile | null {
+export function findNoteById(deps: CommandDeps, id: string, except: TFile): TFile | null {
   for (const f of deps.app.vault.getMarkdownFiles()) {
     if (f.path === except.path || inStandFolder(deps, f.path)) continue;
     const fm = deps.app.metadataCache.getFileCache(f)?.frontmatter;

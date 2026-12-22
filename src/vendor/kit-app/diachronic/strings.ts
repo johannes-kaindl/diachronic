@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -381,6 +381,7 @@ export const DIACHRONIC_TOOL_TEXTS_EN = {
   "msg.nothingChanged": "The revised text equals the note; no suggestion was written.",
   "msg.proposed": "Inserted {1} suggestion(s) by Koda into {0}. A stand \"before Koda round\" was saved first.",
   "msg.commented": "Comment placed in {0}.",
+  "msg.alreadyRejected": "{0} suggestion(s) were already rejected in this round and were not added again.",
   "prev.proposal": "Insert {1} suggestion(s) by Koda into {0}",
   "prev.first": "First: {0}",
   "prev.comment": "Comment in {0} on \"{1}\": {2}",
@@ -424,6 +425,7 @@ export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS
   "msg.nothingChanged": "Der überarbeitete Text gleicht der Notiz; es wurde kein Vorschlag geschrieben.",
   "msg.proposed": "{1} Vorschlag/Vorschläge von Koda in {0} eingefügt. Vorher wurde ein Stand „Vor Koda-Runde“ gespeichert.",
   "msg.commented": "Kommentar in {0} gesetzt.",
+  "msg.alreadyRejected": "{0} Vorschlag/Vorschläge sind in dieser Runde schon abgelehnt und wurden nicht erneut eingefügt.",
   "prev.proposal": "{1} Vorschlag/Vorschläge von Koda in {0} einfügen",
   "prev.first": "Zuerst: {0}",
   "prev.comment": "Kommentar in {0} zu „{1}“: {2}",

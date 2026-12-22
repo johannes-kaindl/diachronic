@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
@@ -26,6 +26,7 @@ import type { StandPlan } from "../../../kit-obsidian/stand-store";
 import type { StandInput, StandStore } from "./stand-setup";
 import { compareTexts, newestFirst, olderFirst } from "./stands-panel";
 import { isForeignReviewId } from "../../../kit/critic-review";
+import { vaultDirname } from "../../../kit/vault-path";
 
 /** A store of its own for one call: what it could not read and what it wrote belongs to that call. */
 export type OpenStore = (onCommitFailed: (path: string, error: unknown) => void, onWritten?: (path: string) => void) => StandStore;
@@ -252,7 +253,7 @@ async function preparedIncoming(deps: CommandDeps, openStore: OpenStore, call: C
 async function previewIncoming(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<CliOutcome> {
   const { read, plan } = await preparedIncoming(deps, openStore, call);
   // The document id is made when it is written, so the folder of its stands is named only up to the stand folder.
-  const folder = plan.folder.slice(0, plan.folder.lastIndexOf("/"));
+  const folder = vaultDirname(plan.folder);
   const shown: StandPlan = { ...plan, folder };
   return {
     summary: `Would hold ${read.file.path} as incoming (round 1).`,

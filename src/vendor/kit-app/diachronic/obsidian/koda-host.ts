@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Obsidian-Teil der Koda-Werkzeuge (`core/koda-tools.ts`): Notiz lesen und schreiben, Stand „vor Koda-Runde“. Dieselben Schreibwege wie die Befehle.
 import { TFile } from "obsidian";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
@@ -15,8 +15,8 @@ const kodaStand = (path: string, meta: DocMeta): StandInput => ({ note: path, re
 /** `deps` kommt erst mit `load()`; davor ist das Plugin für Koda nicht da. */
 export function createKodaHost(deps: () => CommandDeps | null): KodaHost {
   const fileAt = (d: CommandDeps, path: string): TFile | null => {
-    const f = d.app.vault.getAbstractFileByPath(path);
-    return f instanceof TFile && f.extension === "md" ? f : null;
+    const f = d.app.vault.getFileByPath(path);
+    return f && f.extension === "md" ? f : null;
   };
   return {
     ready: () => deps() !== null,

@@ -1,8 +1,8 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { markChanges, type MarkChangesRefusal } from "../../../kit/critic-compare";
-import type { CriticKind } from "../../../kit/critic-markup";
+import { resolveAll, type CriticKind } from "../../../kit/critic-markup";
 import type { FrontmatterPatchResult } from "../../../kit/frontmatter-patch";
-import { quoteAt } from "../../../kit/text-anchor";
+import { quoteAt, type TextQuote } from "../../../kit/text-anchor";
 import { writeDocMeta } from "./doc-meta";
 import { joinDoc, splitDoc } from "./meta-zone";
 import type { DocMeta, EntryKind, ZoneEntry } from "./types";
@@ -17,11 +17,35 @@ export interface MarkInput {
   time: string;
   round: number;
   newId: () => string;
+  /** Ablehnungs-Gedächtnis (Spec § 8.2): die abgelehnten Vorschläge dieser Runde ({@link rejectedIn}). Ein solcher Vorschlag wird nicht noch einmal gesetzt, an seiner Stelle bleibt der Ausgangstext; `skipped` nennt ihn. */
+  rejected?: readonly Rejection[];
+}
+
+export interface Rejection { kind: EntryKind; quote: TextQuote }
+
+/** Die in dieser Runde abgelehnten Vorschläge, gleich von wem. */
+export function rejectedIn(entries: readonly ZoneEntry[], round: number): Rejection[] {
+  return entries.filter((e) => e.state === "rejected" && e.round === round && e.kind !== "comment").map((e) => ({ kind: e.kind, quote: e.quote }));
+}
+
+/** Das Umfeld direkt an der Stelle, höchstens 12 Zeichen und nur bis zur nächsten Marke: was weiter weg steht, hat sich inzwischen oft entschieden. */
+const NEAR = 12;
+const nearBefore = (prefix: string): string => prefix.slice(-NEAR).split("}").pop() ?? "";
+const nearAfter = (suffix: string): string => suffix.slice(0, NEAR).split("{")[0] ?? "";
+
+/** „Derselbe Vorschlag“ heißt gleiche Art, gleicher Rohtext der Marke und gleiches Umfeld: dieselbe Ersetzung an anderer Stelle ist ein neuer Vorschlag. */
+function isRejected(rejected: readonly Rejection[], kind: EntryKind, here: TextQuote): boolean {
+  return rejected.some((r) => {
+    if (r.kind !== kind || r.quote.exact !== here.exact) return false;
+    const [a, b] = [nearBefore(r.quote.prefix ?? ""), nearBefore(here.prefix ?? "")];
+    const [c, d] = [nearAfter(r.quote.suffix ?? ""), nearAfter(here.suffix ?? "")];
+    return (a.endsWith(b) || b.endsWith(a)) && (c.startsWith(d) || d.startsWith(c));
+  });
 }
 
 export type MarkResult =
-  | { ok: true; text: string; added: ZoneEntry[]; exact: boolean }
-  | { ok: false; reason: MarkChangesRefusal | "zone-broken" | "zone-unreadable" | "nothing-changed"; at: number };
+  | { ok: true; text: string; added: ZoneEntry[]; exact: boolean; skipped: string[] }
+  | { ok: false; reason: MarkChangesRefusal | "zone-broken" | "zone-unreadable" | "nothing-changed"; at: number; skipped?: string[] };
 
 const KIND_OF: Partial<Record<CriticKind, EntryKind>> = { insertion: "insertion", deletion: "deletion", substitution: "substitution" };
 
@@ -38,17 +62,34 @@ export function markRound(input: MarkInput): MarkResult {
   const r = markChanges(input.baseBody, parts.body);
   if (!r.ok) return r;
   if (r.added.length === 0) return { ok: false, reason: "nothing-changed", at: 0 };
-  const added: ZoneEntry[] = [];
-  for (const mark of r.added) {
+  // Abgelehntes (Gedächtnis) zurück auf den Ausgangstext; die Stellen der übrigen Marken verschieben sich dabei.
+  let body = "";
+  let pos = 0;
+  const skipped: string[] = [];
+  const kept: { kind: EntryKind; start: number; end: number }[] = [];
+  for (const mark of [...r.added].sort((a, b) => a.start - b.start)) {
     const kind = KIND_OF[mark.kind];
-    if (kind === undefined) continue;
-    added.push({
-      id: input.newId(), kind, author: input.author, time: input.time, round: input.round, state: "open",
-      quote: quoteAt(r.text, mark.start, mark.end),
-    });
+    const raw = r.text.slice(mark.start, mark.end);
+    body += r.text.slice(pos, mark.start);
+    pos = mark.end;
+    if (kind !== undefined && input.rejected && isRejected(input.rejected, kind, { exact: raw, prefix: body, suffix: r.text.slice(mark.end) })) {
+      body += resolveAll(raw, "reject");
+      skipped.push(raw);
+      continue;
+    }
+    if (kind !== undefined) kept.push({ kind, start: body.length, end: body.length + raw.length });
+    body += raw;
   }
-  const text = joinDoc({ ...parts, body: r.text, entries: [...parts.entries, ...added] });
-  return { ok: true, text, added, exact: r.exact };
+  body += r.text.slice(pos);
+  if (kept.length === 0) return { ok: false, reason: "nothing-changed", at: 0, skipped };
+  // Nach dem Zurücknehmen die Rundlauf-Probe noch einmal: alle ablehnen muss denselben Text ergeben wie vorher.
+  if (skipped.length > 0 && resolveAll(body, "reject") !== resolveAll(r.text, "reject")) return { ok: false, reason: "roundtrip", at: 0 };
+  const added: ZoneEntry[] = kept.map((k) => ({
+    id: input.newId(), kind: k.kind, author: input.author, time: input.time, round: input.round, state: "open",
+    quote: quoteAt(body, k.start, k.end),
+  }));
+  const text = joinDoc({ ...parts, body, entries: [...parts.entries, ...added] });
+  return { ok: true, text, added, exact: r.exact, skipped };
 }
 
 /** „Als Eingang festhalten“: Kennung, Runde 1, Status in Prüfung; die Autorin steht einmal bei den Beteiligten. */

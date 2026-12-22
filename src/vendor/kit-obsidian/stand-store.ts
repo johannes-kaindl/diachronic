@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/obsidian/stand-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/obsidian/stand-store.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * stand-store — Ablage für code-kit `version-chain` im Vault: je Dokument ein Ordner `<Stände-Ordner>/<docId>/`, je Stand eine
  * Markdown-Datei (`pure/stand-file`). Optional je Stand eine zweite Notiz (z. B. mit Frontmatter für Bases).

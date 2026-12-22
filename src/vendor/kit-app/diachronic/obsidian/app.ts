@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.159.2, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -54,6 +54,7 @@ export class DiachronicApp {
   private folderHide: FolderHideHandle | null = null;
   /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
   cli: CliRegistration | null = null;
+  private settingTab: DiachronicSettingTab | null = null;
   /** Autoren-Platz je Marke der aktiven Notiz, für „Farbe je Autor“ im Editor (Anzeige, kein Vertrag). */
   private authorSlots = new Map<string, number>();
 
@@ -99,6 +100,7 @@ export class DiachronicApp {
 
     const settingTab = new DiachronicSettingTab(this.app, plugin, this);
     plugin.addSettingTab(settingTab);
+    this.settingTab = settingTab;
     plugin.register(() => { settingTab.dispose(); });
     // Der Ordner der Stände bleibt im Vault und wird nur im Datei-Explorer ausgeblendet; das Hauptfenster, nicht `activeDocument` (beim Laden ungewiss).
     this.app.workspace.onLayoutReady(() => {
@@ -160,6 +162,18 @@ export class DiachronicApp {
     plugin.registerEvent(this.app.workspace.on("active-leaf-change", () => { this.rebuildAuthors(); this.view()?.notifyFileOpen(activeDoc(this.app)?.file.path ?? null); }));
     plugin.registerEvent(this.app.vault.on("modify", (file) => { if (file.path === activeDoc(this.app)?.file.path) rebuild(); }));
     plugin.registerEvent(this.app.workspace.on("editor-change", () => { if (this.settings.colorByAuthor) rebuild(); }));
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    const offered = this.settings.exclusionOffered;
+    this.settings = loadSettings(data);
+    // Merker, kein Schalter: ein älterer Stand des anderen Geräts holt das Angebot nicht zurück.
+    this.settings.exclusionOffered = this.settings.exclusionOffered || offered;
+    this.folderHide?.update(this.settings.standFolder, this.settings.hideStandFolder);
+    this.rebuildAuthors();
+    this.view()?.refresh();
+    this.settingTab?.update();
   }
 
   async saveSettings(): Promise<void> {
