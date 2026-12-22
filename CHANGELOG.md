@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-22
+
 ### Added
 
 - Note commands as buttons in the review sidebar; rejected Koda suggestions are not proposed again at the same place.
