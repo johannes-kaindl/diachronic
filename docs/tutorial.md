@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: tutorial
+summary: "You received a letter as a Markdown file and want to send it back with your changes as suggestions."
+---
+
 # Tutorial: your first round
 
 You received a letter as a Markdown file and want to send it back with your changes as suggestions. About ten minutes.

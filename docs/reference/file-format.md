@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: reference
+summary: "Diachronic writes them only at deliberate steps (hold, mark, send, take over, release), never for a click in the sidebar."
+---
+
 # File format
 
 ## Properties

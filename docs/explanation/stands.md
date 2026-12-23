@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: explanation
+summary: "A stand is a saved version of one note."
+---
+
 # Stands and the file format
 
 A **stand** is a saved version of one note. Diachronic saves one only at a deliberate step, never when you merely save the file:

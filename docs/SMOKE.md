@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: internal
+summary: "npm run smoke:gui -- --port <n> runs S1 to S32 against a running second instance of Obsidian (recipe in the header of scripts/gui-smoke.ts)."
+---
+
 # GUI smoke
 
 `npm run smoke:gui -- --port <n>` runs S1 to S32 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 32 points.

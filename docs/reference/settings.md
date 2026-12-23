@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: reference
+summary: "The settings tab does not hold the one-time question whether to exclude the folder from search and graph; Diachronic asks it when it first creates the folder, and never again."
+---
+
 # Settings
 
 | Setting | Default | Meaning |

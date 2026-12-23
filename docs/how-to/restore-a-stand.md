@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: how-to
+summary: "Restore a saved stand of a note from the review sidebar."
+---
+
 # Restore or compare a stand
 
 Open the review sidebar and switch to **Stands**. The stands of the active note are listed by round, newest first.

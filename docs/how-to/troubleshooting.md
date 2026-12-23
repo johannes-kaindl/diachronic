@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: how-to
+summary: "Messages the plugin shows, what they mean and what to do."
+---
+
 # Troubleshooting
 
 - **"Enter your name in the Diachronic settings first."** The name stands on every suggestion; set it under Settings → Diachronic.

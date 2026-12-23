@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: how-to
+summary: "Release a text, which ends its rounds."
+---
+
 # Release a note
 
 *Release* ends the rounds of a text. It refuses while a change is still open and names how many. When none is open:

@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: reference
+summary: "The Review tab offers Mark changes, Comment on selection, Send back, Release and Take over as buttons above the cards."
+---
+
 # Commands
 
 | Command | Id | Does |

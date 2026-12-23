@@ -1,3 +1,9 @@
+---
+plugin: diachronic
+bereich: explanation
+summary: "The suggestions are written as CriticMarkup, an open convention for tracked changes in plain text."
+---
+
 # Why CriticMarkup
 
 The suggestions are written as [CriticMarkup](https://criticmarkup.com/), an open convention for tracked changes in plain text. Three reasons:
