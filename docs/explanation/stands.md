@@ -8,6 +8,10 @@ A **stand** is a saved version of one note. Diachronic saves one only at a delib
 - *Save stand…* (command, and a button above the list in the Stands tab): the text as it is now, with a name if you give one. A named stand is an anchor. It belongs to the current round and changes neither round nor status.
 - Before anything that touches more than one card (accept all, reject all, restore, take over, release) and on *Release* itself ("v1").
 
+## Why not Git
+
+Diachronic does not use a Git program or a Git library. It has to run on the phone as well as on the desktop, where a plugin cannot start other programs, and the community store's review warns about plugins that do. A stand carries the things a commit would (an identifier, time, author, predecessor and an optional name). Branches and remote repositories are not part of Diachronic today.
+
 ## Why Markdown files in a folder
 
 A stand has to survive three things: Obsidian Sync, renaming the note, and indexing by search and by other plugins. A folder without a leading dot is synced (Obsidian Sync skips folders that begin with a dot). Of all file types only Markdown reaches the phone without the sync switch "Sync all other types" (off by default, set per device), so a stand is a `.md` file. The price: Obsidian sees every stand as a note. Diachronic therefore writes a stand as one JSON line inside a fenced block, without frontmatter. Links, tags, tasks, headings and comments inside a fence are not read by Obsidian, so a stand never adds a link to the graph or a task to your task list (checked in the smoke test against an ordinary note with the same text).
