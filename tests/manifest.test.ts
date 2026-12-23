@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 const lies = (datei: string): string => readFileSync(datei, "utf8");
 const manifest = JSON.parse(lies("manifest.json")) as { minAppVersion: string };
 
-// Die Untergrenze ist der Floor des Dachs (Welle 40, 2026-12-02): die aktuelle öffentliche Version, und der GUI-Smoke fährt dagegen.
+// Die Untergrenze ist der Floor des Dachs (Welle 40, 2026-12-02; Welle 50, 2026-12-23: 1.16.2): die aktuelle öffentliche Version, und der GUI-Smoke fährt dagegen.
 // Wer sie senkt, braucht eine Messung auf der niedrigeren Version und ändert diese Konstante mit.
-const GEMESSENE_UNTERGRENZE = "1.15.1";
+const GEMESSENE_UNTERGRENZE = "1.16.2";
 
 describe("minAppVersion", () => {
   it("steht auf der gemessenen Untergrenze", () => {
