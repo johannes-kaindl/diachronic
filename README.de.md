@@ -24,7 +24,7 @@ Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-
 ## Voraussetzungen
 
 - **Obsidian 1.15.1+**, Desktop und Mobil (iPhone und iPad).
-- Kein weiteres Plugin und kein Netzzugriff. Diachronic schreibt nur die Notizen, an denen du arbeitest, und ihre eigenen Ordner der Stände und der Stand-Notizen.
+- Kein weiteres Plugin und kein Netzzugriff. Diachronic schreibt die Notizen, an denen du arbeitest, ihre eigenen Ordner der Stände und der Stand-Notizen, ihre Einstellungen und Sicherungskopien in ihrem Plugin-Ordner und beim **Zurückschicken** eine Kopie der Notiz zum Teilen in den Vault-Ordner `.diachronic-export`. Nach der Übernahme einer zurückgekommenen Datei wandert diese in den Papierkorb (wie in Obsidian eingestellt).
 
 ## Installation
 
@@ -148,7 +148,7 @@ Ein Vorschlag ist eine CriticMarkup-Marke im Text (`{++neu++}`, `{--alt--}`, `{~
 
 ## Bekannte Grenzen
 
-- Stände sind Markdown-Dateien, Obsidian führt sie deshalb in Suche, Graph und Schnellwechsler, bis du den Ordner unter „Ausgeschlossene Dateien“ einträgst (Diachronic fragt einmal und öffnet die Einstellung). Die Stand-Notizen liegen in einem Unterordner davon und fallen unter denselben Eintrag; wählst du dafür einen anderen Ordner, trag auch ihn ein. Plugins, die deine Notizen indexieren, etwa die semantische Suche, brauchen den Ordner in ihrer eigenen Ausschlussliste.
+- Stände sind Markdown-Dateien, Obsidian führt sie deshalb in Suche, Graph und Schnellwechsler, bis du den Ordner unter „Ausgeschlossene Dateien“ einträgst (Diachronic fragt einmal und öffnet die Einstellung). Die Stand-Notizen liegen in einem eigenen Ordner, ab Werk daneben, und bleiben dort sichtbar; trag auch ihn ein, wenn sie aus Suche und Graph verschwinden sollen. Plugins, die deine Notizen indexieren, etwa die semantische Suche, brauchen den Ordner in ihrer eigenen Ausschlussliste.
 - Am Mac öffnet *Zurückschicken* die exportierte Datei mit der Standard-App statt mit einem Teilen-Menü.
 - Die Leseansicht zeigt die Marken als schlichten Text; der Editor markiert sie.
 - Eine zurückgekommene Datei mit neuen Marken der Absenderin neben nicht markierten Änderungen lässt sich nicht automatisch vergleichen.

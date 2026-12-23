@@ -24,7 +24,7 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 ## Requirements
 
 - **Obsidian 1.15.1+**, desktop and mobile (iPhone and iPad).
-- No other plugin and no network access. Diachronic writes only the notes you work on and its own folders of stands and stand notes.
+- No other plugin and no network access. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
 
 ## Install
 
@@ -150,7 +150,7 @@ A suggestion is a CriticMarkup mark in the text (`{++new++}`, `{--old--}`, `{~~o
 
 ## Known limits
 
-- Stands are Markdown files, so Obsidian lists them in search, the graph and the quick switcher until you add the folder under Excluded files (Diachronic asks once and opens the setting). The stand notes lie in a subfolder of it and are covered by the same entry; if you choose another folder for them, add that one too. Plugins that index your notes, such as semantic search, need the folder in their own exclude list.
+- Stands are Markdown files, so Obsidian lists them in search, the graph and the quick switcher until you add the folder under Excluded files (Diachronic asks once and opens the setting). The stand notes lie in a folder of their own, by default next to it, and stay visible there; add that folder too if you want them out of search and graph. Plugins that index your notes, such as semantic search, need the folder in their own exclude list.
 - On the Mac, *Send back* opens the exported file with your default app instead of a share menu.
 - The reading view shows the marks as plain text; the editor marks them.
 - A returned file that holds new marks of the sender next to unmarked changes cannot be compared automatically.
