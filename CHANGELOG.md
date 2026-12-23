@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the README now names every place Diachronic writes (including the share copy in .diachronic-export and the trash after a take-over) and where stand notes live.
+
 ## [0.10.0] — 2026-12-22
 
 ### Added

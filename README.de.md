@@ -23,7 +23,7 @@ Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1+**, Desktop und Mobil (iPhone und iPad).
+- **Obsidian 1.16.2+**, Desktop und Mobil (iPhone und iPad).
 - Kein weiteres Plugin und kein Netzzugriff. Diachronic schreibt die Notizen, an denen du arbeitest, ihre eigenen Ordner der Stände und der Stand-Notizen, ihre Einstellungen und Sicherungskopien in ihrem Plugin-Ordner und beim **Zurückschicken** eine Kopie der Notiz zum Teilen in den Vault-Ordner `.diachronic-export`. Nach der Übernahme einer zurückgekommenen Datei wandert diese in den Papierkorb (wie in Obsidian eingestellt).
 
 ## Installation

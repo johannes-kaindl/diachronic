@@ -23,7 +23,7 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 
 ## Requirements
 
-- **Obsidian 1.15.1+**, desktop and mobile (iPhone and iPad).
+- **Obsidian 1.16.2+**, desktop and mobile (iPhone and iPad).
 - No other plugin and no network access. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
 
 ## Install
@@ -73,7 +73,7 @@ npm run build   # produces main.js
 
 ## Command line
 
-The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer; this plugin needs 1.15.1 anyway. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default one, only `vault=<name>` as the **first** argument reaches them; without it the interface answers `Error: Command … not found`. Add `format=json` for scripts and read `ok` there: the exit code of the interface is 0 for errors too and stderr stays empty (`obsidian-shell run` turns that into exit 20).
+The plugin adds commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings). The commands need Obsidian 1.12.2 or newer; this plugin needs 1.16.2 anyway. They run as `obsidian <command>` against the running desktop app and answer in English. In a vault that is not the default one, only `vault=<name>` as the **first** argument reaches them; without it the interface answers `Error: Command … not found`. Add `format=json` for scripts and read `ok` there: the exit code of the interface is 0 for errors too and stderr stays empty (`obsidian-shell run` turns that into exit 20).
 
 | Command | Parameters | What it does |
 |---|---|---|
