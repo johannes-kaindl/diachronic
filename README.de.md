@@ -14,14 +14,14 @@ Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-
 
 - **Stände je Notiz.** Jede Runde beginnt mit einem gespeicherten Stand; du kannst die Stände einer Notiz auflisten, zwei beliebige Wort für Wort vergleichen und einen wiederherstellen. Ältere Stände liegen als kleine Änderungen vor, nicht als Kopien.
 - **Eine Notiz je Stand.** Zu jedem gespeicherten Stand entsteht auch eine kleine Notiz mit Nachricht, Autor, Zeit und einem Link auf die Notiz, zu der er gehört, als Eigenschaften für eine Base (zum Beispiel: wer wann welchen Stand festgehalten hat, an welchen Notizen). Die Stand-Datei selbst bleibt, wie sie ist.
-- **Vorschläge, die du einzeln entscheidest.** „Änderungen markieren“ macht aus dem Unterschied zum Eingang Einfügungen, Löschungen und Ersetzungen. Ohne Knopfdruck wird nichts geschrieben.
+- **Vorschläge, die du einzeln entscheidest.** „Änderungen markieren“ macht aus dem Unterschied zum Eingang Einfügungen, Löschungen und Ersetzungen. Geschrieben wird erst, wenn du einen Befehl startest.
 - **Prüf-Seitenleiste.** Eine Karte je Änderung mit Annehmen, Ablehnen und Kommentar, Kommentarfäden mit Antworten und „Erledigt“, in Textreihenfolge. Funktioniert auch auf dem Telefon.
 - **Kommentare** an Änderungen und an beliebigen Textstellen.
 - **Zurückschicken und übernehmen.** „Zurückschicken“ zählt die Runde hoch und öffnet das Teilen-Menü; eine zurückgekommene Datei mit derselben Dokument-Kennung wird als nächste Runde angeboten. Haben beide Seiten geändert, werden die Änderungen zusammengeführt, wo das sicher ist: Was die Gegenseite am Text geändert hat, steht als Vorschlag da; wo es nicht sicher ist, wird nichts geschrieben und du siehst den Unterschied. Siehe [Zurückschicken und die Antwort übernehmen](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md) (auf Englisch).
 - **Drei Prüfansichten.** Karten in der Seitenleiste, auf Wunsch auch Knöpfe ✓ und ✕ im Text oder eine Prüffassung, die wie das Redline-PDF aussieht.
 - **KI-Korrektur (wahlweise).** „KI-Korrektur“ schickt den Text der Notiz an ein Sprachmodell deiner Wahl und schreibt dessen Korrekturen als Vorschläge, die du wie alle anderen annimmst oder ablehnst.
 - **Freigeben.** Sind keine Änderungen mehr offen, speichert „Freigeben“ die Version v1, nimmt die Kommentare aus dem Text und setzt den Status im Frontmatter.
-- **Ohne Plugin lesbar.** Einfügungen sind unterstrichen, Löschungen durchgestrichen, nie allein über Farbe. Andere CriticMarkup-Plugins können die Marken lesen.
+- **Ohne Plugin lesbar.** Die Marken stehen als einfacher CriticMarkup-Text in der Notiz, andere CriticMarkup-Plugins können sie lesen. Mit Diachronic sind Einfügungen unterstrichen und Löschungen durchgestrichen, nie allein über Farbe.
 
 ## Voraussetzungen
 

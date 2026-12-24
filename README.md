@@ -14,14 +14,14 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 
 - **Stands per note.** Every round starts with a saved stand; you can list the stands of a note, compare any two word by word and restore one. Older stands are stored as small changes, not as copies.
 - **A note per stand.** Each saved stand also gets a small note with its message, author, time and a link to the note it belongs to, as properties for a base (for example: who held which stand, when, on which notes). The stand file itself stays as it is.
-- **Suggestions you accept one by one.** "Mark changes" turns the difference to the incoming text into insertions, deletions and replacements. Nothing is written unless you press a button.
+- **Suggestions you accept one by one.** "Mark changes" turns the difference to the incoming text into insertions, deletions and replacements. Nothing is written until you start a command.
 - **Review sidebar.** One card per change with Accept, Reject and Comment, comment threads with replies and "Resolve", all in text order. Works on the phone, too.
 - **Comments** on changes and on any passage of text.
 - **Send back and take over.** "Send back" counts the round up and opens the share sheet; a returned file with the same document id is offered as the next round. If both sides changed, the changes are combined where that is safe: what the other side changed in the text stands as suggestions, and where it is not safe nothing is written and you see the difference. See [Send a note back and take over the answer](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md).
 - **Three review views.** Cards in the sidebar, optionally also ✓ and ✕ buttons in the text, or a review page that looks like the redline PDF.
 - **AI correction (optional).** "AI correction" sends the text of the note to a language model you choose and writes its corrections as suggestions you accept or reject like any other.
 - **Release.** When no change is open, "Release" saves version v1, removes the comments from the text and sets the status in the frontmatter.
-- **Readable without the plugin.** Insertions are underlined, deletions struck through, never by colour alone. Other CriticMarkup plugins can read the marks.
+- **Readable without the plugin.** The marks are plain CriticMarkup text in the note, which other CriticMarkup plugins can read. With Diachronic, insertions are underlined and deletions struck through, never by colour alone.
 
 ## Requirements
 
