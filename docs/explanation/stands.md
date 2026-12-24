@@ -10,7 +10,7 @@ A **stand** is a saved version of one note. Diachronic saves one only at a delib
 
 - *Hold as incoming* and taking over a returned file: "Round N – incoming".
 - *Mark changes*: "Round N – marked" (so a second marking in the same round compares against the first).
-- *Send back*: "Round N – outgoing", the base for the collision check of the next round.
+- *Send back*: "Round N – outgoing", the base for comparing and combining the answer of the next round.
 - *Save stand…* (command, and a button above the list in the Stands tab): the text as it is now, with a name if you give one. A named stand is an anchor. It belongs to the current round and changes neither round nor status.
 - Before anything that touches more than one card (accept all, reject all, restore, take over, release) and on *Release* itself ("v1").
 
@@ -40,4 +40,4 @@ The newest stand is stored in full, older ones as changes towards the next newer
 
 ## What Diachronic does not do
 
-It does not write into your note without a step of yours, it does not merge two changed versions (it shows the difference and stops), and it has no network access.
+It does not write into your note without a step of yours. When a returned file and your note have both changed, it combines them only where that is safe and otherwise writes nothing (see [Send a note back and take over the answer](../how-to/send-and-take-over.md)). It uses the network only for the AI correction and the connection settings behind it.

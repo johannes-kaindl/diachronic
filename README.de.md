@@ -17,14 +17,17 @@ Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-
 - **Vorschläge, die du einzeln entscheidest.** „Änderungen markieren“ macht aus dem Unterschied zum Eingang Einfügungen, Löschungen und Ersetzungen. Ohne Knopfdruck wird nichts geschrieben.
 - **Prüf-Seitenleiste.** Eine Karte je Änderung mit Annehmen, Ablehnen und Kommentar, Kommentarfäden mit Antworten und „Erledigt“, in Textreihenfolge. Funktioniert auch auf dem Telefon.
 - **Kommentare** an Änderungen und an beliebigen Textstellen.
-- **Zurückschicken und übernehmen.** „Zurückschicken“ zählt die Runde hoch und öffnet das Teilen-Menü; eine zurückgekommene Datei mit derselben Dokument-Kennung wird als nächste Runde angeboten, und es wird nichts überschrieben, wenn beide Seiten geändert haben.
+- **Zurückschicken und übernehmen.** „Zurückschicken“ zählt die Runde hoch und öffnet das Teilen-Menü; eine zurückgekommene Datei mit derselben Dokument-Kennung wird als nächste Runde angeboten. Haben beide Seiten geändert, werden die Änderungen zusammengeführt, wo das sicher ist: Was die Gegenseite am Text geändert hat, steht als Vorschlag da; wo es nicht sicher ist, wird nichts geschrieben und du siehst den Unterschied. Siehe [Zurückschicken und die Antwort übernehmen](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md) (auf Englisch).
+- **Drei Prüfansichten.** Karten in der Seitenleiste, auf Wunsch auch Knöpfe ✓ und ✕ im Text oder eine Prüffassung, die wie das Redline-PDF aussieht.
+- **KI-Korrektur (wahlweise).** „KI-Korrektur“ schickt den Text der Notiz an ein Sprachmodell deiner Wahl und schreibt dessen Korrekturen als Vorschläge, die du wie alle anderen annimmst oder ablehnst.
 - **Freigeben.** Sind keine Änderungen mehr offen, speichert „Freigeben“ die Version v1, nimmt die Kommentare aus dem Text und setzt den Status im Frontmatter.
 - **Ohne Plugin lesbar.** Einfügungen sind unterstrichen, Löschungen durchgestrichen, nie allein über Farbe. Andere CriticMarkup-Plugins können die Marken lesen.
 
 ## Voraussetzungen
 
 - **Obsidian 1.16.2+**, Desktop und Mobil (iPhone und iPad).
-- Kein weiteres Plugin und kein Netzzugriff. Diachronic schreibt die Notizen, an denen du arbeitest, ihre eigenen Ordner der Stände und der Stand-Notizen, ihre Einstellungen und Sicherungskopien in ihrem Plugin-Ordner und beim **Zurückschicken** eine Kopie der Notiz zum Teilen in den Vault-Ordner `.diachronic-export`. Nach der Übernahme einer zurückgekommenen Datei wandert diese in den Papierkorb (wie in Obsidian eingestellt).
+- Kein weiteres Plugin. Alles außer der KI-Korrektur läuft ohne Netz. Diachronic schreibt die Notizen, an denen du arbeitest, ihre eigenen Ordner der Stände und der Stand-Notizen, ihre Einstellungen und Sicherungskopien in ihrem Plugin-Ordner und beim **Zurückschicken** eine Kopie der Notiz zum Teilen in den Vault-Ordner `.diachronic-export`. Nach der Übernahme einer zurückgekommenen Datei wandert diese in den Papierkorb (wie in Obsidian eingestellt).
+- **Netz:** Der Text einer Notiz wird nur gesendet, wenn du **KI-Korrektur** startest (ohne Eigenschaften und verborgenen Block), an den dafür eingestellten Endpunkt: einen aus dem [LLM Endpoint Manager](https://github.com/johannes-kaindl/llm-endpoint-manager), falls installiert, sonst einen aus der Liste in den Einstellungen von Diachronic. Der Endpunkt kann auf deinem Rechner liegen oder auf einem Server anderswo; du entscheidest. Beim Öffnen des Verbindungs-Abschnitts der Einstellungen werden die Endpunkte außerdem gefragt, ob sie erreichbar sind und welche Modelle sie anbieten, ohne Text aus Notizen.
 
 ## Installation
 
@@ -55,7 +58,7 @@ npm run build   # erzeugt main.js
 2. Die erhaltene Notiz öffnen und **Als Eingang festhalten** ausführen (Befehlspalette). Die Notiz bekommt eine Dokument-Kennung in den Eigenschaften und einen ersten Stand.
 3. Den Text frei überarbeiten, ohne besonderen Modus.
 4. **Änderungen markieren** ausführen. Deine Änderungen erscheinen als Vorschläge im Text.
-5. **Prüfung öffnen**: die Vorschläge als Karten, annehmen, ablehnen oder kommentieren.
+5. **Seitenleiste öffnen**: die Vorschläge als Karten, annehmen, ablehnen oder kommentieren.
 6. **Zurückschicken** zählt die Runde hoch und öffnet das Teilen-Menü für die Datei.
 
 ## Verwendung
@@ -67,8 +70,10 @@ npm run build   # erzeugt main.js
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Wortgenauer Vergleich in einer Spalte: das gelöschte Wort durchgestrichen, die eingefügten Wörter unterstrichen">
 
-- **Knöpfe über den Karten:** Änderungen markieren, Auswahl kommentieren, Zurückschicken, Freigeben und Übernehmen stehen oben im Tab „Prüfen“, keiner davon braucht die Befehlspalette.
-- **Befehle:** Als Eingang festhalten, Änderungen markieren, Prüfung öffnen, Auswahl kommentieren, Nächste Änderung annehmen, Nächste Änderung ablehnen, Zurückschicken, Diese Datei als nächste Runde übernehmen, Freigeben. Hotkeys unter Einstellungen → Tastenkombinationen; es sind keine gesetzt.
+- **Knöpfe über den Karten:** Änderungen markieren, Auswahl kommentieren, KI-Korrektur, Prüffassung öffnen, Zurückschicken, Freigeben, Diese Datei als nächste Runde übernehmen, Stand festhalten…, Redline-PDF und Saubere Fassung als PDF stehen oben im Tab „Prüfen“, keiner davon braucht die Befehlspalette. Bei einer nicht geführten Notiz steht dort nur das Übernehmen.
+- **Prüfansicht** (Einstellung): *Karten in der Seitenleiste*, *Auch Knöpfe im Text* (✓ und ✕ hinter jeder offenen Änderung) oder die Prüffassung wie das Redline-PDF (Kommentare am Rand, ein Klick auf eine Marke öffnet sie). Die Karten bleiben in jeder Stellung.
+- **KI-Korrektur:** braucht eine geführte Notiz ohne offene und ohne unmarkierte Änderung mit höchstens 24 000 Zeichen. Der Text davor wird als Stand gesichert, die Korrekturen kommen als Vorschläge an. Eine Antwort, die Code, Links oder vorhandene Marken ändert oder in der Länge weit abweicht, wird abgelehnt, und nichts wird geschrieben.
+- **Befehle:** Seitenleiste öffnen, Als Eingang festhalten, Stand festhalten…, Änderungen markieren, Auswahl kommentieren, KI-Korrektur, Prüffassung öffnen, Nächste Änderung annehmen, Nächste Änderung ablehnen, Zurückschicken, Diese Datei als nächste Runde übernehmen, Freigeben, Redline-PDF, Saubere Fassung als PDF. Hotkeys unter Einstellungen → Tastenkombinationen; es sind keine gesetzt.
 - **Farbe je Autor:** eine Einstellung, standardmäßig aus. Die Art einer Änderung zeigt immer die Form.
 
 ## Kommandozeile
@@ -86,16 +91,22 @@ Mit eingeschaltetem Kommandozeilen-Zugang von Obsidian (allgemeine Einstellungen
 | `diachronic:save-stand` | `path=` oder `file=`; `name=`, `dry-run` | schreibt: den jetzigen Text als Stand sichern; die Notiz bleibt |
 | `diachronic:accept`, `diachronic:reject` | `path=` oder `file=`; `id=`, `dry-run` | schreibt: einen offenen Vorschlag entscheiden (Kennung aus `diachronic:changes`) |
 | `diachronic:accept-all`, `diachronic:reject-all` | `path=` oder `file=`; `overwrite`, `dry-run` | schreibt: alle offenen Vorschläge entscheiden, vorher ein Stand |
-| `diachronic:comment`, `diachronic:reply` | `path=` oder `file=`; `id=`, `comment=`, `dry-run` | schreibt: Kommentar an eine Änderung oder Antwort in einem Faden |
+| `diachronic:comment` | `path=` oder `file=`; `id=` oder `quote=` (mit `occurrence=`), `comment=`, `dry-run` | schreibt: Kommentar an eine Änderung oder an zitierte Wörter der Notiz |
+| `diachronic:reply` | `path=` oder `file=`; `id=`, `comment=`, `dry-run` | schreibt: Antwort in einem Kommentarfaden |
 | `diachronic:resolve`, `diachronic:reopen` | `path=` oder `file=`; `id=`, `dry-run` | schreibt: Faden erledigen oder wieder öffnen |
 | `diachronic:restore` | `path=` oder `file=`; `stand=`, `overwrite`, `dry-run` | schreibt: einen Stand zurückholen; der jetzige Text wird vorher gesichert |
 | `diachronic:release` | `path=` oder `file=`; `overwrite`, `dry-run` | schreibt: die Notiz freigeben; abgelehnt, solange Änderungen offen sind |
+| `diachronic:send-back` | `path=` oder `file=`; `unmarked=send`, `dry-run` | schreibt: Runde hochzählen, Ausgangs-Stand sichern, Kopie nach `.diachronic-export` legen (ohne Teilen-Menü) |
+| `diachronic:take-over` | `path=` oder `file=` (die zurückgekommene Datei); `delete`, `dry-run` | schreibt: die Datei in die Notiz mit derselben Dokument-Kennung übernehmen, die Datei in den Papierkorb |
+| `diachronic:adopt` | `path=` oder `file=`; `into=`, `delete`, `dry-run` | schreibt: eine Datei mit unbekannter Kennung in die genannte Notiz übernehmen |
+| `diachronic:keep-as-new` | `path=` oder `file=`; `dry-run` | schreibt: eine Datei mit unbekannter Kennung als eigenes Dokument führen |
+| `diachronic:mark-returned` | `path=` oder `file=`; `sender=`, `dry-run` | schreibt: nach der Übernahme markieren, was die Gegenseite unmarkiert geändert hat |
 
-- **Der Schalter `overwrite`** steht für die Rückfrage, die die App vor `accept-all`, `reject-all`, `restore` und `release` stellt.
+- **Die Schalter `overwrite` und `delete`** stehen für die Rückfrage der App: `overwrite` vor `accept-all`, `reject-all`, `restore` und `release`, `delete` vor `take-over` und `adopt`, die die zurückgekommene Datei in den Papierkorb legen.
 - **Neben der Notiz** legen die schreibenden Befehle Stand und Stand-Notiz an; ein neuer Stand kann eine ältere Stand-Datei als Unterschied neu schreiben. `paths` nennt alle. Ein Trockenlauf nennt die Notiz und die Stand-Dateien, die neu geschrieben würden; die Namen neuer Dateien sind zufällig und erst danach bekannt.
 - **Eine im Bearbeitungsmodus offene Notiz** wird in ihrem Editor geändert, wie bei den Befehlen der App; Obsidian schreibt die Datei kurz danach.
 - **Schreibende Befehle sind ohne Autorname abgelehnt.** `hold-incoming` ist außerdem abgelehnt, solange es den Stände-Ordner noch nicht gibt und die App noch nicht gefragt hat, ob er aus der Suche ausgenommen werden soll: den ersten Stand in der App speichern.
-- Zurückschicken und das Übernehmen einer zurückgekommenen Datei gibt es nicht auf der Kommandozeile.
+- **Wo die App nur warnt oder nicht entscheiden kann, lehnt der Befehl ab** und schreibt nichts: unmarkierte Änderungen bei `send-back` (außer mit `unmarked=send`), bei `take-over` mehrere Notizen mit derselben Dokument-Kennung, eine ältere oder unveränderte Datei oder beidseitige Änderungen, die sich nicht zusammenführen lassen.
 
 Die offenen Änderungen einer Notiz lesen:
 
@@ -140,7 +151,7 @@ Ist [Koda](https://github.com/johannes-kaindl/koda-agent) installiert, bietet Di
 
 ## Konfiguration
 
-**Einstellungen → Community-Plugins → Diachronic:** dein Name, der Ordner der Stände (Standard `Diachronic`), der Ordner der Stand-Notizen (Standard: der Ordner `Stand notes` daneben, mit Absicht außerhalb, weil eine Base Dateien unter Ausgeschlossene Dateien nicht zeigt), Ausblenden des Ordners der Stände im Datei-Explorer (an) und Farbe je Autor (aus). Einzelheiten in der [Referenz](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).
+**Einstellungen → Community-Plugins → Diachronic:** dein Name, die Prüfansicht, das Modell für die KI-Korrektur, der Ordner der Stände (Standard `Diachronic`), der Ordner der Stand-Notizen (Standard: der Ordner `Stand notes` daneben, mit Absicht außerhalb, weil eine Base Dateien unter Ausgeschlossene Dateien nicht zeigt), Ausblenden des Ordners der Stände im Datei-Explorer (an) und Farbe je Autor (aus). Einzelheiten in der [Referenz](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).
 
 ## Funktionsweise
 

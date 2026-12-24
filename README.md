@@ -17,14 +17,17 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 - **Suggestions you accept one by one.** "Mark changes" turns the difference to the incoming text into insertions, deletions and replacements. Nothing is written unless you press a button.
 - **Review sidebar.** One card per change with Accept, Reject and Comment, comment threads with replies and "Resolve", all in text order. Works on the phone, too.
 - **Comments** on changes and on any passage of text.
-- **Send back and take over.** "Send back" counts the round up and opens the share sheet; a returned file with the same document id is offered as the next round, and nothing is overwritten when both sides changed.
+- **Send back and take over.** "Send back" counts the round up and opens the share sheet; a returned file with the same document id is offered as the next round. If both sides changed, the changes are combined where that is safe: what the other side changed in the text stands as suggestions, and where it is not safe nothing is written and you see the difference. See [Send a note back and take over the answer](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md).
+- **Three review views.** Cards in the sidebar, optionally also ✓ and ✕ buttons in the text, or a review page that looks like the redline PDF.
+- **AI correction (optional).** "AI correction" sends the text of the note to a language model you choose and writes its corrections as suggestions you accept or reject like any other.
 - **Release.** When no change is open, "Release" saves version v1, removes the comments from the text and sets the status in the frontmatter.
 - **Readable without the plugin.** Insertions are underlined, deletions struck through, never by colour alone. Other CriticMarkup plugins can read the marks.
 
 ## Requirements
 
 - **Obsidian 1.16.2+**, desktop and mobile (iPhone and iPad).
-- No other plugin and no network access. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
+- No other plugin. Everything except the AI correction works offline. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
+- **Network:** the text of a note is sent only when you start **AI correction** (the text without properties and hidden block), to the endpoint set for it: one from [LLM Endpoint Manager](https://github.com/johannes-kaindl/llm-endpoint-manager) if it is installed, otherwise one from the list in Diachronic's settings. That endpoint can be on your computer or on a server elsewhere; you decide. Opening the connection section of the settings also asks the endpoints whether they are reachable and which models they offer, without any note text.
 
 ## Install
 
@@ -55,7 +58,7 @@ npm run build   # produces main.js
 2. Open the note you received and run **Hold as incoming** (command palette). The note gets a document id in its properties and a first stand.
 3. Rework the text as you like, without any special mode.
 4. Run **Mark changes**. Your changes appear as suggestions in the text.
-5. Run **Open review** to see them as cards; accept, reject or comment.
+5. Run **Open sidebar** to see them as cards; accept, reject or comment.
 6. **Send back** counts the round up and opens the share sheet for the file.
 
 ## Usage
@@ -67,8 +70,10 @@ npm run build   # produces main.js
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/diff.png" width="820" alt="Word-level comparison in one column: the deleted word struck through, the inserted words underlined">
 
-- **Buttons above the cards:** Mark changes, Comment on selection, Send back, Release and Take over sit at the top of the Review tab, so none of them needs the command palette.
-- **Commands:** Hold as incoming, Mark changes, Open review, Comment on selection, Accept next change, Reject next change, Send back, Take over this file as the next round, Release. Assign hotkeys under Settings → Hotkeys; none are set.
+- **Buttons above the cards:** Mark changes, Comment on selection, AI correction, Open review page, Send back, Release, Take over this file as the next round, Save stand…, Redline PDF and Clean version as PDF sit at the top of the Review tab, so none of them needs the command palette. On a note that is not tracked only Take over is shown.
+- **Review view** (setting): *Cards in the sidebar*, *Also buttons in the text* (✓ and ✕ behind each open change) or *Also a review page, like the redline PDF* (comments in the margin, a click on a mark opens it). The cards stay in every setting.
+- **AI correction:** needs a tracked note with no open change and no unmarked change, and at most 24,000 characters. The text before is saved as a stand, and the corrections arrive as suggestions by "AI". An answer that changes code, links or existing marks, or whose length is far off, is refused and nothing is written.
+- **Commands:** Open sidebar, Hold as incoming, Save stand…, Mark changes, Comment on selection, AI correction, Open review page, Accept next change, Reject next change, Send back, Take over this file as the next round, Release, Redline PDF, Clean version as PDF. Assign hotkeys under Settings → Hotkeys; none are set.
 - **Colour by author:** a setting, off by default. The kind of a change always shows by form.
 
 ## Command line
@@ -86,18 +91,24 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 | `diachronic:save-stand` | `path=` or `file=`; `name=`, `dry-run` | Writes: saves the current text as a stand; the note stays as it is |
 | `diachronic:accept`, `diachronic:reject` | `path=` or `file=`; `id=<id>`, `dry-run` | Writes: decides one open suggestion, by the id from `diachronic:changes` |
 | `diachronic:accept-all`, `diachronic:reject-all` | `path=` or `file=`; `overwrite`, `dry-run` | Writes: decides every open suggestion, after saving a stand |
-| `diachronic:comment`, `diachronic:reply` | `path=` or `file=`; `id=<id>`, `comment=<text>`, `dry-run` | Writes: adds a comment behind a change, or a reply to a thread |
+| `diachronic:comment` | `path=` or `file=`; `id=<id>` or `quote=<text>` (with `occurrence=<n>`), `comment=<text>`, `dry-run` | Writes: adds a comment behind a change, or on quoted words of the note |
+| `diachronic:reply` | `path=` or `file=`; `id=<id>`, `comment=<text>`, `dry-run` | Writes: adds a reply to a comment thread |
 | `diachronic:resolve`, `diachronic:reopen` | `path=` or `file=`; `id=<id>`, `dry-run` | Writes: marks a comment thread resolved, or opens it again |
 | `diachronic:restore` | `path=` or `file=`; `stand=<id>`, `overwrite`, `dry-run` | Writes: puts a saved stand back as the text; the current text is saved first |
 | `diachronic:release` | `path=` or `file=`; `overwrite`, `dry-run` | Writes: releases the note; refused while changes are open |
+| `diachronic:send-back` | `path=` or `file=`; `unmarked=send`, `dry-run` | Writes: counts the round up, saves the outgoing stand and puts a copy into `.diachronic-export` (no share sheet) |
+| `diachronic:take-over` | `path=` or `file=` (the returned file); `delete`, `dry-run` | Writes: takes the file over into the note with the same document id and moves the file to the trash |
+| `diachronic:adopt` | `path=` or `file=`; `into=<path>`, `delete`, `dry-run` | Writes: takes a file with an unknown id over into the note you name |
+| `diachronic:keep-as-new` | `path=` or `file=`; `dry-run` | Writes: keeps a file with an unknown id as a document of its own |
+| `diachronic:mark-returned` | `path=` or `file=`; `sender=<name>`, `dry-run` | Writes: after a take-over, marks what the other side changed without marking it |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `limit=` is 1 to 500, 50 by default. A writing command takes exactly one note and never falls back to the active one.
 
-- **The switch `overwrite`** stands for the question the app asks before `accept-all`, `reject-all`, `restore` and `release`.
+- **The switches `overwrite` and `delete`** stand for the question the app asks: `overwrite` before `accept-all`, `reject-all`, `restore` and `release`, `delete` before `take-over` and `adopt`, which move the returned file to the trash.
 - **Besides the note**, the writing commands add a stand under the stand folder and a stand note under the stand-note folder; a new stand may rewrite an older stand file as a difference. `paths` names all of them. A dry run names the note and the stand files that would be rewritten; the names of new files are random and known after the run.
 - **A note that is open in editing mode** is changed in its editor, as the commands in the app do; Obsidian writes the file shortly after.
 - **Writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
-- Sending back and taking over a returned file are not offered on the command line.
+- **Where the app would only warn or cannot decide, the command refuses** and writes nothing: unmarked changes on `send-back` (unless `unmarked=send`), and for `take-over` several notes with the same document id, an older or unchanged file, or changes on both sides that cannot be combined.
 
 Reading the open changes of a note:
 
@@ -142,7 +153,7 @@ With [Koda](https://github.com/johannes-kaindl/koda-agent) installed, Diachronic
 
 ## Configuration
 
-**Settings → Community plugins → Diachronic:** your name, the folder for stands (default `Diachronic`), the folder for stand notes (default: the folder `Stand notes` next to it, outside it on purpose, because a base does not list files under Excluded files), hiding the folder for stands in the file explorer (on) and colour by author (off). Details in the [reference](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).
+**Settings → Community plugins → Diachronic:** your name, the review view, the model for the AI correction, the folder for stands (default `Diachronic`), the folder for stand notes (default: the folder `Stand notes` next to it, outside it on purpose, because a base does not list files under Excluded files), hiding the folder for stands in the file explorer (on) and colour by author (off). Details in the [reference](https://github.com/johannes-kaindl/diachronic/blob/main/docs/reference/settings.md).
 
 ## How it works
 

@@ -12,6 +12,8 @@ summary: "The settings tab does not hold the one-time question whether to exclud
 | Folder for stands | `Diachronic` | Where the versions are kept. Use a folder without a leading dot: Obsidian Sync skips those. |
 | Folder for stand notes | empty | Where the note per stand goes. Empty means the folder `Stand notes` next to the folder for stands, outside it on purpose (a base does not list files under Excluded files). |
 | Hide in the file explorer | on | Hides the folder for stands in the file explorer only; a folder for stand notes outside it stays visible. |
+| Review view | Cards in the sidebar | Where else to decide changes: also buttons in the text, or also a review page. The cards stay in every setting. |
+| Model for the AI correction | automatic | The endpoint and model the AI correction uses, from LLM Endpoint Manager if installed, otherwise from the list here. The note text is sent only when you start the correction. |
 | Colour by author | off | Colours suggestions by person instead of by kind. The kind always shows by form. |
 
 The settings tab does not hold the one-time question whether to exclude the folder from search and graph; Diachronic asks it when it first creates the folder, and never again.

@@ -14,9 +14,10 @@ Run *Send back*. If you changed the text but did not mark the changes, a notice 
 
 When a file with the same document id as one of your notes appears in the vault under another name (for example "Letter (1).md"), a notice offers *Take over as round N*. You can also open the file and run *Take over this file as the next round*.
 
-1. Diachronic compares your note with the stand you sent. If **both** your note and the returned file changed since then, **nothing is written**: a comparison shows the difference and you decide by hand.
-2. Otherwise you confirm. The current text of your note is saved as a stand, the content of the returned file goes into your note, the stand "Round N – incoming" is saved, and the copy goes to the trash (as set in Obsidian).
-3. If the returned file holds changes that are **not marked**, Diachronic offers to compare them with what you sent and mark them as suggestions by the sender (name from the participants, or you type it).
+1. Diachronic compares your note with the stand you sent. If only the returned file changed, it replaces your note. A file from an earlier round, or one that is unchanged since you sent it, is refused, and so is a take-over while several other files carry the same document id.
+2. If **both** changed, the changes are combined only when the returned file is clearly the answer to your last sending (its round is the next one), the stands can be read, no lines were moved and the changes do not collide in a way that cannot be shown. What the other side changed in the text then stands as suggestions (*Accept* takes their version, *Reject* keeps yours); your own changes stay unmarked. Their changes to the properties and behind the hidden block are taken over directly, without a suggestion. In every other case **nothing is written**: a comparison shows the difference with the reason, and you decide by hand.
+3. You confirm. The current text of your note is saved as a stand, the result goes into your note, the stand "Round N – incoming" is saved, and the returned file goes to the trash (as set in Obsidian).
+4. If the returned file replaced your note and holds changes that are **not marked**, Diachronic offers to compare them with what you sent and mark them as suggestions by the sender (name from the participants, or you type it).
 
 ## A file with an unknown id
 
