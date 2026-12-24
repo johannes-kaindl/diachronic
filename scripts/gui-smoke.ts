@@ -570,7 +570,9 @@ async function s32(cdp: Cdp): Promise<void> {
   await sleep(600);
   const namen = await cdp.evaluate<string[]>(`return [...document.querySelectorAll(".diachronic-actions button")].filter((b) => !b.hidden && b.offsetParent !== null).map((b) => b.textContent);`);
   await bild(cdp, "s32-knoepfe");
-  record("S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten", namen.length === 5, `sichtbar: ${namen.join(" | ")}`);
+  // Seit Kit 0.164: jeder Notiz-Befehl ist aus der Seitenleiste erreichbar.
+  const soll = ["Mark changes", "AI correction", "Open review page", "Send back", "Release"];
+  record("S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten", namen.length === 10 && soll.every((n) => namen.includes(n)), `sichtbar: ${namen.join(" | ")}`);
 }
 
 /** Ordner für die Bilder aus `--bilder`; leer = keine. */
