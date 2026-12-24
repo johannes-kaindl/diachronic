@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { resolveAll, stripComments } from "../../../kit/critic-markup";
 import { readDocMeta, writeDocMeta } from "./doc-meta";
 import type { DocMeta } from "./types";
@@ -14,19 +14,27 @@ export function classifyIncoming(incoming: DocMeta | null, isKnown: (docId: stri
 export type TakeOver =
   /** `text` gehört in die bestehende Notiz. */
   | { ok: true; text: string; round: number }
-  | { ok: false; reason: "both-changed"; ours: string; theirs: string };
+  | { ok: false; reason: "both-changed"; ours: string; theirs: string; base: string | null }
+  /** Die Datei ist aus einer früheren Runde, oder sie steht unverändert so da, wie sie hinausging. */
+  | { ok: false; reason: "older-round" | "unchanged" };
+
+const lf = (s: string): string => s.replace(/\r\n/g, "\n");
 
 /**
- * Darf die zurückgekommene Datei die Notiz ersetzen? Nur, wenn nicht beide Seiten seit dem letzten Ausgang etwas geändert haben;
- * sonst wird nichts überschrieben (kein Drei-Wege-Zusammenführen in Stufe 1, Spec § 10.2). Ohne bekannten Ausgang gilt die eigene
- * Notiz als möglicherweise geändert. Die Runde kommt aus der Datei (die Zahl reist mit ihr), sonst die eigene plus eins.
+ * Darf die zurückgekommene Datei die Notiz ersetzen? Nur, wenn die eigene Notiz seit dem letzten Ausgang unverändert ist.
+ * Eine Datei aus einer früheren Runde oder eine gegenüber der Basis unveränderte ersetzt nichts (so wird auch eine vertauschte Richtung erkannt).
+ * Ohne bekannte Basis gilt die eigene Notiz als möglicherweise geändert. `fresh`: die Notiz trägt keine Vorgeschichte (in Notiz übernehmen).
  */
-export function planTakeOver(current: string, lastOutgoing: string | null, incoming: string): TakeOver {
-  const oursChanged = lastOutgoing === null ? current !== incoming : current !== lastOutgoing;
-  const theirsChanged = lastOutgoing === null ? current !== incoming : incoming !== lastOutgoing;
-  if (oursChanged && theirsChanged) return { ok: false, reason: "both-changed", ours: current, theirs: incoming };
-  const round = readDocMeta(incoming)?.round ?? (readDocMeta(current)?.round ?? 1) + 1;
-  return { ok: true, text: theirsChanged ? incoming : current, round };
+export function planTakeOver(current: string, lastOutgoing: string | null, incoming: string, fresh = false): TakeOver {
+  const mine = readDocMeta(current);
+  const theirs = readDocMeta(incoming);
+  if (!fresh) {
+    if (mine && theirs && theirs.round < mine.round) return { ok: false, reason: "older-round" };
+    if (lastOutgoing !== null && lf(incoming) === lf(lastOutgoing)) return { ok: false, reason: "unchanged" };
+  }
+  const same = lf(current) === lf(incoming);
+  if (!same && (lastOutgoing === null || lf(current) !== lf(lastOutgoing))) return { ok: false, reason: "both-changed", ours: current, theirs: incoming, base: lastOutgoing };
+  return { ok: true, text: incoming, round: theirs?.round ?? (mine?.round ?? 1) + 1 };
 }
 
 /**

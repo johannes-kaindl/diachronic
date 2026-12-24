@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Command "Open sidebar"; every note command is reachable from the sidebar.
+- Review changes with buttons in the text or on a review page.
+- New command "AI correction" writes its suggestions as changes you can accept or reject.
+- CLI: send back, take over, adopt, keep as new, mark returned changes, comment on quoted words.
+
+### Changed
+
+- Taking over a returned file now combines changes of both sides; only overlapping passages are put up for decision.
+
+### Fixed
+
+- Several data-safety problems in take-over, sending back and the command line (take-over and adopt now need delete).
+
 ## [0.10.1] — 2026-12-23
 
 ### Changed

@@ -1,15 +1,18 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { PluginSettingTab, type App, type Plugin, type SettingDefinitionItem } from "obsidian";
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
-import { DEFAULT_SETTINGS, type DiachronicSettings } from "../core/settings";
+import { DEFAULT_SETTINGS, REVIEW_VIEWS, type DiachronicSettings, type ReviewView } from "../core/settings";
 import { folderHideSettingDefinition } from "../../../kit-obsidian/folder-hide";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
 import { installUpdateOnShow } from "../../../kit-obsidian/settings_walker";
+import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
+import { settingBodyHost } from "../../../kit-obsidian/setting-body-host";
 import { getLang, t } from "../../../kit/i18n";
 
 /** Was der Tab vom Plugin braucht: die Werte und das Speichern (das auch den Ordner-Schalter und den Editor nachzieht). */
 export interface SettingsHost {
   settings: DiachronicSettings;
+  llm: Pick<LlmConnection, "renderSettings" | "hideSettings">;
   saveSettings(): Promise<void>;
 }
 
@@ -27,10 +30,15 @@ export class DiachronicSettingTab extends PluginSettingTab {
     this.uninstallOverview = installSettingsOverviewRefresh(this, () => this.areas());
   }
 
+  override hide(): void {
+    super.hide?.();
+    this.host.llm.hideSettings();
+  }
+
   /** Beim Entladen die Haken wieder lösen. */
   dispose(): void { this.uninstallOverview(); this.uninstallRefresh(); }
 
-  /** Die Bereiche der Seite: Fachbereich „Autor“, dann Ablage und Darstellung (Einstellungs-Angleichung Runde 2). Sechs Zeilen: Abschnitte statt Unterseiten. */
+  /** Die Bereiche der Seite: Fachbereich „Autor“, dann Ablage und Darstellung (Einstellungs-Angleichung Runde 2). Wenige Zeilen: Abschnitte statt Unterseiten. */
   private areas(): SettingsArea[] {
     const lang = getLang();
     const s = this.host.settings;
@@ -46,7 +54,11 @@ export class DiachronicSettingTab extends PluginSettingTab {
         folderHideSettingDefinition({ key: "hideStandFolder", defaultValue: DEFAULT_SETTINGS.hideStandFolder, folder: lang === "de" ? "Stände-Ordner" : "stand folder", path: s.standFolder, lang }),
       ] },
       { kind: "appearance", items: [
+        { name: t("set.reviewView"), desc: t("set.reviewViewDesc"), control: { type: "dropdown", key: "reviewView", options: { cards: t("set.reviewView.cards"), inline: t("set.reviewView.inline"), page: t("set.reviewView.page") } } },
         { name: t("set.colorByAuthor"), desc: t("set.colorByAuthorDesc"), control: { type: "toggle", key: "colorByAuthor" } },
+      ] },
+      { kind: "connection", items: [
+        { name: t("set.model"), desc: t("set.modelDesc"), render: (setting: Setting) => { this.host.llm.renderSettings(settingBodyHost(setting), { lang }); } },
       ] },
     ] as SettingsArea[];
   }
@@ -63,6 +75,7 @@ export class DiachronicSettingTab extends PluginSettingTab {
       case "commitFolder": return s.commitFolder;
       case "hideStandFolder": return s.hideStandFolder;
       case "colorByAuthor": return s.colorByAuthor;
+      case "reviewView": return s.reviewView;
       default: return undefined;
     }
   }
@@ -77,6 +90,7 @@ export class DiachronicSettingTab extends PluginSettingTab {
       case "commitFolder": s.commitFolder = typeof value === "string" ? value.trim() : s.commitFolder; break;
       case "hideStandFolder": s.hideStandFolder = value === true; break;
       case "colorByAuthor": s.colorByAuthor = value === true; break;
+      case "reviewView": if (REVIEW_VIEWS.includes(value as ReviewView)) s.reviewView = value as ReviewView; break;
       default: return Promise.resolve();
     }
     return this.host.saveSettings();

@@ -1,14 +1,14 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
-import { markRound, startDocument, type MarkResult } from "../core/marking";
+import { markRound, settledBase, startDocument, type MarkResult } from "../core/marking";
 import { prepareRelease } from "../core/release";
 import { diachronicReview } from "../core/review";
 import { splitDoc } from "../core/meta-zone";
 import { findStand } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
 import type { DiachronicSettings } from "../core/settings";
-import { reconstruct } from "../../../kit/version-chain";
+import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { t } from "../../../kit/i18n";
 import { readDoc, writeDoc, type ActiveDoc } from "./editor-io";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
@@ -34,6 +34,9 @@ export interface CommandDeps {
   when: (iso: string) => string;
   /** Die Notiz, an der gearbeitet wird. */
   doc: () => ActiveDoc | null;
+  /** KI-Korrektur und Prüffassung (Variante C); ohne sie fehlen die Knöpfe. */
+  correct?: (doc: ActiveDoc) => Promise<void>;
+  openPage?: (doc: ActiveDoc) => void;
   ui: {
     confirm: (opts: ConfirmOptions) => Promise<boolean>;
     askComment: (opts: CommentPrompt) => Promise<string | null>;
@@ -105,12 +108,45 @@ export async function writeIncoming(deps: CommandDeps, doc: ActiveDoc, author: s
   return { ok: true, text: written };
 }
 
+/**
+ * Wogegen die Notiz in der laufenden Runde verglichen wird: der jüngste unter Eingang, „markiert“ und dem eigenen Ausgang. „markiert“ allein zählt nicht.
+ * `null`, wenn die Runde weder einen Eingang noch einen Ausgang hat.
+ */
+export function roundBase(chain: readonly StoredStand[], round: number): StoredStand | null {
+  const anchors = [findStand(chain, "incoming", round), findStand(chain, "outgoing", round)];
+  if (anchors.every((s) => s === null)) return null;
+  let best: StoredStand | null = null;
+  for (const s of [...anchors, findStand(chain, "marked", round)]) if (s && (best === null || s.meta.time >= best.meta.time)) best = s;
+  return best;
+}
+
+/** Ob der Eingang der laufenden Runde fehlt (Notiz empfangen, Stände nicht mitgekommen): dann findet „Änderungen markieren“ keine Basis. Bei unlesbaren Stand-Dateien gilt nichts als fehlend, der Eingang kann darunter sein. */
+export async function incomingMissing(stands: StandStore, meta: DocMeta): Promise<boolean> {
+  const chain = await stands.load(meta.id);
+  return stands.skipped === 0 && roundBase(chain, meta.round) === null;
+}
+
+/** Der Ausweg aus dieser Sackgasse: den jetzigen Text als Eingang der Runde speichern. Die Notiz selbst bleibt, wie sie ist. */
+async function holdMissingIncoming(deps: CommandDeps, doc: ActiveDoc, author: string): Promise<boolean> {
+  const text = await readText(deps, doc);
+  const meta = readDocMeta(text);
+  if (!meta || !(await incomingMissing(deps.stands, meta))) return false;
+  await deps.stands.add(meta.id, text, { note: doc.file.path, reason: "incoming", author, round: meta.round, version: meta.version });
+  return true;
+}
+
+async function sentInRound(stands: StandStore, meta: DocMeta | null): Promise<boolean> {
+  return meta !== null && findStand(await stands.load(meta.id), "outgoing", meta.round) !== null;
+}
+
 /** „Als Eingang festhalten“: Kennung vergeben, Frontmatter schreiben, Stand „Runde 1 – Eingang“ speichern. */
 export async function holdIncoming(deps: CommandDeps, doc: ActiveDoc): Promise<void> {
   const author = authorOrNotice(deps);
   if (author === null) return;
   const r = await writeIncoming(deps, doc, author);
   if (r.ok) { new Notice(t("notice.held", 1)); return; }
+  if (r.reason === "already-held" && await holdMissingIncoming(deps, doc, author)) { new Notice(t("notice.held", r.round)); return; }
+  if (r.reason === "already-held" && await sentInRound(deps.stands, readDocMeta(await readText(deps, doc)))) { new Notice(t("notice.sentNotHeld", r.round)); return; }
   new Notice(r.reason === "already-held" ? t("notice.alreadyHeld", r.round) : refusal(r.why));
 }
 
@@ -119,17 +155,17 @@ export type MarkBase =
   | { ok: false; reason: "no-incoming"; round: number }
   | { ok: false; reason: "zone-broken" | "zone-unreadable" };
 
-/** Wogegen „Änderungen markieren“ vergleicht. Liest die Stände (danach stehen Probleme in `stands.skipped` und `stands.altered`). */
-export async function loadMarkBase(stands: StandStore, meta: DocMeta): Promise<MarkBase> {
+/** Wogegen „Änderungen markieren“ vergleicht. `current` ist der jetzige Text: seine Entscheidungen gelten auch für die Basis. Liest die Stände (danach stehen Probleme in `stands.skipped` und `stands.altered`). */
+export async function loadMarkBase(stands: StandStore, meta: DocMeta, current: string): Promise<MarkBase> {
   const chain = await stands.load(meta.id);
-  // Basis ist der Eingang der Runde, nach einem ersten Markieren der Stand mit den Marken: sonst wäre jede Marke von eben beim zweiten Mal eine „neu getippte“ und würde abgelehnt.
-  const incoming = findStand(chain, "incoming", meta.round);
-  const marked = findStand(chain, "marked", meta.round);
-  const baseStand = incoming && marked ? (marked.meta.time >= incoming.meta.time ? marked : incoming) : incoming;
+  // Nach einem ersten Markieren ist der Stand mit den Marken die Basis: sonst wäre jede Marke von eben beim zweiten Mal eine „neu getippte“ und würde abgelehnt.
+  const baseStand = roundBase(chain, meta.round);
   const base = baseStand ? reconstruct(chain, baseStand.meta.id) : null;
   if (!base || !base.ok) return { ok: false, reason: "no-incoming", round: meta.round };
   const split = splitDoc(base.text);
-  return split.ok ? { ok: true, meta, baseBody: split.parts.body } : { ok: false, reason: split.reason };
+  if (!split.ok) return { ok: false, reason: split.reason };
+  const now = splitDoc(current);
+  return { ok: true, meta, baseBody: settledBase(split.parts.body, now.ok ? now.parts.entries : []) };
 }
 
 /** Der Text der Notiz mit den Unterschieden zur Basis als Vorschlägen. Schreibt nichts. */
@@ -163,9 +199,10 @@ export async function writeMarks(deps: CommandDeps, doc: ActiveDoc, author: stri
 export async function markChangesCommand(deps: CommandDeps, doc: ActiveDoc): Promise<void> {
   const author = authorOrNotice(deps);
   if (author === null) return;
-  const meta = readDocMeta(await readText(deps, doc));
+  const current = await readText(deps, doc);
+  const meta = readDocMeta(current);
   if (!meta) { new Notice(t("notice.noIncoming", 1)); return; }
-  const base = await loadMarkBase(deps.stands, meta);
+  const base = await loadMarkBase(deps.stands, meta, current);
   reportStandProblems(deps.stands);
   if (!base.ok) { new Notice(base.reason === "no-incoming" ? t("notice.noIncoming", base.round) : refusal(base.reason)); return; }
   const r = await writeMarks(deps, doc, author, base);

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/review-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Tab „Prüfen“: der Kit-Baustein `critic-review-panel` (seit Welle 42, K-C; hier entstanden) mit Diachronics Ablage, Ständen, Dialogen und Texten.
 import { Notice } from "obsidian";
 import { errorMessage } from "../../../kit/error-message";
@@ -8,9 +8,10 @@ import type { ReviewListStrings } from "../../../kit-obsidian/review-list";
 import { t } from "../../../kit/i18n";
 import { readDocMeta } from "../core/doc-meta";
 import { authorSlotOf, diachronicReview } from "../core/review";
-import { authorOrNotice, commentSelection, holdIncoming, markChangesCommand, readText, refusal, releaseCommand, type CommandDeps } from "./commands";
-import { findNoteById, handleArrival, sendBack } from "./exchange-io";
+import { authorOrNotice, commentSelection, holdIncoming, markChangesCommand, readText, refusal, releaseCommand, saveStandCommand, type CommandDeps } from "./commands";
+import { findNotesById, handleArrival, sendBack } from "./exchange-io";
 import type { ActiveDoc } from "./editor-io";
+import { exportPdf } from "./pdf-export";
 
 const CONTEXT_RADIUS = 40;
 
@@ -82,19 +83,26 @@ function panelOptions(deps: CommandDeps): CriticReviewPanelOptions<"review"> {
 
 interface Action { label: string; needsTracked: boolean; run: (doc: ActiveDoc) => Promise<void> }
 
-/** Die Befehle zur aktiven Notiz als Knöpfe über den Karten (UI-STANDARD §1: alles auch ohne Befehlspalette erreichbar). Annehmen und Ablehnen tragen die Karten, Stände und Vergleich der Tab „Stände“. */
+/** Die Befehle zur aktiven Notiz als Knöpfe über den Karten (UI-STANDARD §1: alles auch ohne Befehlspalette erreichbar). Annehmen und Ablehnen tragen die Karten, Liste und Vergleich der Stände der Tab „Stände“. */
 function actions(deps: CommandDeps): Action[] {
   return [
     { label: "cmd.markChanges", needsTracked: true, run: (doc) => markChangesCommand(deps, doc) },
     { label: "cmd.comment", needsTracked: true, run: (doc) => commentSelection(deps, doc) },
+    ...(deps.correct ? [{ label: "cmd.aiCorrect", needsTracked: true, run: (doc: ActiveDoc) => deps.correct!(doc) }] : []),
+    ...(deps.openPage ? [{ label: "cmd.reviewPage", needsTracked: true, run: (doc: ActiveDoc) => { deps.openPage!(doc); return Promise.resolve(); } }] : []),
     { label: "cmd.send", needsTracked: true, run: (doc) => sendBack(deps, doc) },
     { label: "cmd.release", needsTracked: true, run: (doc) => releaseCommand(deps, doc) },
     { label: "cmd.takeOver", needsTracked: false, run: (doc) => {
       // Am Original geklickt, wäre die neuere Kopie sonst das Ziel und das Original ginge in den Papierkorb: übernommen wird immer die jüngere Datei.
       const meta = readDocMeta(doc.editor?.getValue() ?? "");
-      const other = meta ? findNoteById(deps, meta.id, doc.file) : null;
+      const others = meta ? findNotesById(deps, meta.id, doc.file) : [];
+      if (others.length > 1) { new Notice(t("arrive.several", doc.file.basename, others.map((f) => f.path).join(", "))); return Promise.resolve(); }
+      const other = others[0];
       return handleArrival(deps, other && other.stat.ctime > doc.file.stat.ctime ? other : doc.file, true);
     } },
+    { label: "cmd.saveStand", needsTracked: true, run: (doc) => saveStandCommand(deps, doc) },
+    { label: "cmd.redlinePdf", needsTracked: true, run: (doc) => exportPdf(deps, doc, "redline") },
+    { label: "cmd.cleanPdf", needsTracked: true, run: (doc) => exportPdf(deps, doc, "clean") },
   ];
 }
 

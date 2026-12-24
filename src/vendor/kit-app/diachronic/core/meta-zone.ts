@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/meta-zone.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { parseFrontmatter } from "../../../kit/frontmatter";
 import { splitZone, wrapZone, type ZoneMarkers } from "../../../kit/marker-zone";
 import { isRecord } from "../../../kit/is-record";
@@ -102,7 +102,8 @@ export function zoneSummary(block: string): ZoneSummary {
 
 /** Setzt die Notiz zusammen; der Block entsteht nur bei mindestens einem Eintrag. Ein leerer Rest nach dem Block wird ein Zeilenumbruch. */
 export function joinDoc(parts: DocParts): string {
-  if (parts.entries.length === 0) return parts.head + parts.body;
+  // Ohne Eintrag entfällt der Block, Text dahinter nie.
+  if (parts.entries.length === 0) return parts.head + parts.body + (parts.tail.trim() === "" ? "" : parts.tail);
   const eol = eolOf(parts.head, parts.body, parts.tail);
   const zone = wrapZone(parts.entries.map(serializeEntry).join("\n"), ZONE_MARKERS, eol);
   return parts.head + parts.body + eol + zone + (parts.tail === "" ? eol : parts.tail);

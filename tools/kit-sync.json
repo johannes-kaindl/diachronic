@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.0"
+      "ref": "0.164.4"
     },
     "code-kit": {
-      "ref": "0.131.0"
+      "ref": "0.138.1"
     }
   },
   "targets": [
@@ -54,7 +54,39 @@
         "validate-input",
         "visible-line",
         "num",
-        "settings_schema"
+        "settings_schema",
+        "answer-retry",
+        "anthropic-wire",
+        "backend-probe",
+        "capabilities",
+        "embed-prefix",
+        "embeddings-client",
+        "endpoint",
+        "endpoint_config",
+        "endpoint_diagnostics",
+        "error_body",
+        "filename-policy",
+        "llm-answer",
+        "loopback",
+        "model-choice",
+        "model-context",
+        "model-list-cache",
+        "race-abort",
+        "reasoning",
+        "redact",
+        "sampling-profiles",
+        "secrets",
+        "sse",
+        "text-clip",
+        "think-splitter",
+        "data-url",
+        "css-color",
+        "css-rules",
+        "html-escape",
+        "print-document",
+        "print-profile",
+        "theme-css-check",
+        "theme-roles"
       ]
     },
     {
@@ -78,7 +110,14 @@
         "output-target",
         "shared-settings",
         "tool-provider",
-        "tool-runner"
+        "tool-runner",
+        "endpoint-source",
+        "llm-settings",
+        "endpoint-origin",
+        "endpoint-secret-hook",
+        "override-guard",
+        "unknown-overrides",
+        "print-css"
       ],
       "rewrite": [
         [
@@ -136,7 +175,31 @@
         "plugin-api",
         "replace-file-safely",
         "shared-settings",
-        "external-settings"
+        "external-settings",
+        "anthropic-transport",
+        "backend-probe",
+        "chat-client",
+        "chat-transport",
+        "clipboard",
+        "clock",
+        "collapsible",
+        "desktop-require",
+        "embedding-connection",
+        "endpoint-list",
+        "endpoint-plumbing",
+        "endpoint-secrets",
+        "endpoint-source",
+        "endpoint-status-text",
+        "export-output",
+        "llm-ask",
+        "llm-connection",
+        "llm-connection-strings",
+        "model-picker",
+        "request-section",
+        "request-session",
+        "safe-redirect-request",
+        "secrets",
+        "shortcuts-bridge"
       ],
       "rewrite": [
         [
@@ -196,7 +259,11 @@
         "settings",
         "stand-plan",
         "types",
-        "koda-tools"
+        "koda-tools",
+        "correction",
+        "merge",
+        "page-model",
+        "redline-pdf"
       ],
       "rewrite": [
         [
@@ -235,7 +302,11 @@
         "stands-panel",
         "view",
         "koda-host",
-        "stand-setup"
+        "stand-setup",
+        "correct",
+        "decide-mark",
+        "page-review",
+        "pdf-export"
       ],
       "rewrite": [
         [
@@ -266,6 +337,53 @@
           "name": "linear-probe"
         },
         "obsidian-mock"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/web",
+      "modules": [
+        "clipboard"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit/pdf",
+      "source": "obsidian-kit",
+      "from": "src/pure/pdf",
+      "modules": [
+        "callout-kinds",
+        "code-blocks",
+        "comments",
+        "dom-to-ir",
+        "dropped-chars",
+        "encoding",
+        "geometry",
+        "image",
+        "index",
+        "ir",
+        "layout",
+        "metrics",
+        "note-export-core",
+        "options",
+        "outline",
+        "text-layer",
+        "wrap",
+        "writer"
+      ],
+      "rewrite": [
+        [
+          "../../vendor/code-kit/pure/",
+          "../"
+        ],
+        [
+          "../../pure/",
+          "../"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../"
+        ]
       ]
     }
   ]

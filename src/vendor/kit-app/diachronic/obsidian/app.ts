@@ -1,14 +1,14 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
-import { Notice, TFile, debounce, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
+import { Notice, TFile, debounce, editorInfoField, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import "../strings";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
 import { splitDoc, zoneSummary, ZONE_MARKERS } from "../core/meta-zone";
 import { authorSlotOf } from "../core/review";
-import { DEFAULT_SETTINGS, loadSettings, type DiachronicSettings } from "../core/settings";
+import { DEFAULT_SETTINGS, loadSettings, loadSettingsReport, type DiachronicSettings } from "../core/settings";
 import { offerExclusion } from "./exclusion";
 import { createDiachronicStandStore, type StandStore } from "./stand-setup";
 import { canCommentSelection, commentSelection, decideNext, holdIncoming, markChangesCommand, releaseCommand, saveStandCommand, type CommandDeps } from "./commands";
@@ -18,9 +18,16 @@ import { cliState, diachronicCliActions } from "./cli";
 import { createKodaToolProvider } from "../core/koda-tools";
 import { createKodaHost } from "./koda-host";
 import { activeDoc } from "./editor-io";
+import { exportPdf } from "./pdf-export";
 import { handleArrival, pickTarget, sendBack } from "./exchange-io";
 import { DiachronicSettingTab } from "./settings";
 import { DiachronicView, VIEW_TYPE } from "./view";
+import { createCorrection } from "./correct";
+import { decideMark } from "./decide-mark";
+import { openChangeMarks } from "../../../kit/critic-review";
+import { diachronicReview } from "../core/review";
+import { PageReviewModal } from "./page-review";
+import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import { registerCliActions, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { confirmAction } from "../../../kit-obsidian/confirm";
@@ -29,7 +36,7 @@ import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { criticEditorExtension, criticRefresh } from "../../../kit-obsidian/critic-editor";
 import { parseCritic, type CriticMark } from "../../../kit/critic-markup";
 import { errorMessage } from "../../../kit/error-message";
-import { t } from "../../../kit/i18n";
+import { getLang, t } from "../../../kit/i18n";
 import type { StandNameStrings } from "../core/stand-plan";
 
 /** Kennung für Dokumente, Stände und Einträge: `crypto.randomUUID` ohne Bindestriche (Kleinbuchstaben und Ziffern, dateinamentauglich), wie die anderen Plugins. */
@@ -55,6 +62,7 @@ export class DiachronicApp {
   /** Was die Anmeldung am Obsidian-CLI ergeben hat (`./cli`); `null` vor `load()`. */
   cli: CliRegistration | null = null;
   private settingTab: DiachronicSettingTab | null = null;
+  llm!: LlmConnection;
   /** Autoren-Platz je Marke der aktiven Notiz, für „Farbe je Autor“ im Editor (Anzeige, kein Vertrag). */
   private authorSlots = new Map<string, number>();
 
@@ -69,7 +77,9 @@ export class DiachronicApp {
 
   async load(): Promise<void> {
     const plugin = this.plugin;
-    this.settings = loadSettings(await plugin.loadData());
+    const loaded = loadSettingsReport(await plugin.loadData());
+    this.settings = loaded.settings;
+    if (loaded.dropped.length > 0) new Notice(t("notice.settingsDropped", loaded.dropped.join(", ")));
     const openStore = (onCommitFailed: (path: string, error: unknown) => void, onWritten?: (path: string) => void): StandStore =>
       createDiachronicStandStore(this.app, () => this.settings.standFolder, standNames, () => new Date(), randomId, () => { void this.offerExclusion(); }, {
         folder: () => commitFolderOf(this.settings.standFolder, this.settings.commitFolder),
@@ -95,6 +105,29 @@ export class DiachronicApp {
     };
     const deps = this.deps;
 
+    this.llm = createLlmConnection({
+      app: this.app,
+      pluginId: plugin.manifest.id,
+      caller: "diachronic",
+      capability: "chat",
+      // Ein ausdrücklich gewählter Endpunkt wird nicht ersetzt. Bei „automatisch“ ohne Endpoint Manager nimmt die Verbindung die erste erreichbare Zeile der Liste.
+      strictChoice: true,
+      mode: "transform",
+      maxTokens: 16384,
+      lang: () => getLang(),
+      getSettings: () => ({ endpoints: this.settings.llm.endpoints, choice: this.settings.llm.choice, request: this.settings.llm.request }),
+      persist: (patch) => {
+        if (patch.endpoints !== undefined) this.settings.llm.endpoints = patch.endpoints;
+        if (patch.choice !== undefined) this.settings.llm.choice = patch.choice;
+        if (patch.request !== undefined) this.settings.llm.request = patch.request;
+        return this.saveSettings();
+      },
+    });
+    const correction = createCorrection(deps, () => this.llm);
+    deps.correct = (doc) => correction.run(doc);
+    deps.openPage = (doc) => { new PageReviewModal(deps, doc).open(); };
+    plugin.register(() => { correction.cancel(); this.llm.hideSettings(); });
+
     // Die Befehle am Obsidian-CLI (`diachronic:…`). Jeder Aufruf liest mit einem eigenen Store: dessen Merker für übersprungene Dateien gehört dem Aufruf.
     this.cli = registerCliActions(plugin, diachronicCliActions(deps, openStore), { state: () => cliState(this.settings) });
 
@@ -110,7 +143,11 @@ export class DiachronicApp {
 
     plugin.registerView(VIEW_TYPE, (leaf: WorkspaceLeaf) => new DiachronicView(leaf, deps));
     plugin.registerEditorExtension(criticEditorExtension({
-      onMarkClick: (mark) => { void this.focusCard(mark); },
+      onMarkClick: (mark) => {
+        const doc = this.settings.reviewView === "page" ? activeDoc(this.app) : null;
+        if (doc && readDocMeta(doc.editor?.getValue() ?? "")) deps.openPage?.(doc);
+        else void this.focusCard(mark);
+      },
       authorSlot: (mark) => this.authorSlots.get(markKey(mark.kind, mark.text, mark.replacement)),
       colorByAuthor: () => this.settings.colorByAuthor,
       // Der Metadaten-Block steht im Live Preview als eine gedämpfte Zeile; im Quelltext-Modus bleibt er sichtbar und editierbar.
@@ -124,6 +161,19 @@ export class DiachronicApp {
         },
       }],
       foldActive: (state) => state.field(editorLivePreviewField),
+      // Prüf-Variante B: ✓/✕ im Text, nur in geführten Notizen und in der Stellung „im Text“.
+      decisions: {
+        active: () => this.settings.reviewView === "inline",
+        changes: (text) => {
+          const model = readDocMeta(text) ? diachronicReview.readReview(text) : null;
+          return model && !("error" in model) ? openChangeMarks(model, text) : [];
+        },
+        labels: () => ({ accept: t("review.accept"), reject: t("review.reject") }),
+        decide: (state, seen, decision) => {
+          const file = state.field(editorInfoField, false)?.file ?? activeDoc(this.app)?.file;
+          if (file) void decideMark(deps, file, seen, decision);
+        },
+      },
     }));
 
     const withDoc = (run: (doc: NonNullable<ReturnType<typeof activeDoc>>) => Promise<void>) => (checking: boolean): boolean => {
@@ -132,13 +182,17 @@ export class DiachronicApp {
       if (!checking) void run(doc);
       return true;
     };
-    plugin.addCommand({ id: "open-view", name: t("cmd.openView"), callback: () => { void this.activateView(); } });
+    plugin.addCommand({ id: "open-view", name: t("cmd.openSidebar"), callback: () => { void this.activateView(); } });
     plugin.addCommand({ id: "hold-incoming", name: t("cmd.holdIncoming"), checkCallback: withDoc((doc) => holdIncoming(deps, doc)) });
     plugin.addCommand({ id: "save-stand", name: t("cmd.saveStand"), checkCallback: withDoc((doc) => saveStandCommand(deps, doc)) });
     plugin.addCommand({ id: "mark-changes", name: t("cmd.markChanges"), checkCallback: withDoc((doc) => markChangesCommand(deps, doc)) });
     plugin.addCommand({ id: "comment", name: t("cmd.comment"), checkCallback: withDoc((doc) => commentSelection(deps, doc)) });
     plugin.addCommand({ id: "send", name: t("cmd.send"), checkCallback: withDoc((doc) => sendBack(deps, doc)) });
     plugin.addCommand({ id: "release", name: t("cmd.release"), checkCallback: withDoc((doc) => releaseCommand(deps, doc)) });
+    plugin.addCommand({ id: "ai-correct", name: t("cmd.aiCorrect"), checkCallback: withDoc((doc) => correction.run(doc)) });
+    plugin.addCommand({ id: "review-page", name: t("cmd.reviewPage"), checkCallback: withDoc((doc) => { deps.openPage?.(doc); return Promise.resolve(); }) });
+    plugin.addCommand({ id: "redline-pdf", name: t("cmd.redlinePdf"), checkCallback: withDoc((doc) => exportPdf(deps, doc, "redline")) });
+    plugin.addCommand({ id: "clean-pdf", name: t("cmd.cleanPdf"), checkCallback: withDoc((doc) => exportPdf(deps, doc, "clean")) });
     plugin.addCommand({ id: "take-over", name: t("cmd.takeOver"), checkCallback: withDoc((doc) => handleArrival(deps, doc.file, true)) });
     plugin.addCommand({ id: "accept-next", name: t("cmd.acceptNext"), checkCallback: withDoc((doc) => decideNext(deps, doc, "accept")) });
     plugin.addCommand({ id: "reject-next", name: t("cmd.rejectNext"), checkCallback: withDoc((doc) => decideNext(deps, doc, "reject")) });
@@ -178,6 +232,11 @@ export class DiachronicApp {
 
   async saveSettings(): Promise<void> {
     await this.plugin.saveData(this.settings);
+    // Ein Wechsel der Prüfansicht muss offene Editoren erreichen.
+    this.app.workspace.iterateAllLeaves?.((leaf) => {
+      const cm = (leaf.view as { editor?: { cm?: unknown } }).editor?.cm;
+      if (cm instanceof EditorView) cm.dispatch({ effects: criticRefresh.of(null) });
+    });
     this.folderHide?.update(this.settings.standFolder, this.settings.hideStandFolder);
     this.rebuildAuthors();
   }

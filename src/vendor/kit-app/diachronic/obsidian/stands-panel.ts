@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice } from "obsidian";
 import type { StoredStand } from "../../../kit/version-chain";
 import { reconstruct } from "../../../kit/version-chain";
@@ -11,7 +11,7 @@ import { splitDoc } from "../core/meta-zone";
 import { t } from "../../../kit/i18n";
 import { readDocMeta } from "../core/doc-meta";
 import { standInfo } from "../core/stand-plan";
-import { refusal, authorOrNotice, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
+import { refusal, authorOrNotice, holdIncoming, incomingMissing, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
 import { drawPluginStands, loadPluginStands } from "./plugin-stands";
 import { writeDoc } from "./editor-io";
 import { splitFileName } from "../../../kit/rel-path";
@@ -65,10 +65,14 @@ export class StandsPanel implements HubPanel<"stands"> {
   onFileOpen(): void { this.selected = null; this.picking = false; void this.refresh(); }
   destroy(): void { this.seq++; }
 
-  private empty(text: string): void {
+  /** Leerzustand; `buttons` sind die Auswege, damit niemand dafür die Befehlspalette braucht (UI-STANDARD §1). */
+  private empty(text: string, ...buttons: { cls: string; label: string; run: () => Promise<void> }[]): void {
     if (!this.root) return;
     this.root.empty();
-    this.root.createDiv({ cls: "diachronic-empty pane-empty", text });
+    const box = this.root.createDiv({ cls: "diachronic-empty pane-empty" });
+    if (buttons.length === 0) { box.textContent = text; return; }
+    box.createDiv({ text });
+    for (const b of buttons) box.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { void b.run().then(() => this.refresh()); });
   }
 
   /** Erst die eigenen Stände der Notiz, darunter, was Plugins vor ihren Änderungen an der Datei gesichert haben (`plugin-stands`, nur lesend). */
@@ -90,11 +94,15 @@ export class StandsPanel implements HubPanel<"stands"> {
     if (!doc) { this.empty(t("review.noNote")); return; }
     const text = await readText(this.deps, doc);
     const meta = readDocMeta(text);
-    if (!meta) { this.empty(t("stands.notTracked")); return; }
+    const hold = { cls: "diachronic-stands-hold", label: t("cmd.holdIncoming"), run: () => holdIncoming(this.deps, doc) };
+    if (!meta) { this.empty(t("stands.notTracked"), hold); return; }
+    const missing = await incomingMissing(this.deps.stands, meta);
+    if (token !== this.seq || !this.root) return;
     const chain = await this.deps.stands.load(meta.id);
     if (token !== this.seq || !this.root) return;
     reportStandProblems(this.deps.stands);
-    if (chain.length === 0) { this.empty(t("stands.empty")); return; }
+    const save = { cls: "diachronic-stands-save", label: t("stands.save"), run: () => saveStandCommand(this.deps, doc) };
+    if (chain.length === 0) { this.empty(t("stands.empty"), save, ...(missing ? [hold] : [])); return; }
 
     const sorted = newestFirst(chain);
     const items: VersionListItem[] = sorted.map((s) => {
@@ -106,9 +114,9 @@ export class StandsPanel implements HubPanel<"stands"> {
       };
     });
     this.root.empty();
-    this.root.createEl("button", { cls: "diachronic-stands-save", text: t("stands.save"), attr: { type: "button" } }).addEventListener("click", () => {
-      void saveStandCommand(this.deps, doc).then(() => this.refresh());
-    });
+    for (const b of [save, ...(missing ? [hold] : [])]) {
+      this.root.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { void b.run().then(() => this.refresh()); });
+    }
     if (this.deps.stands.altered > 0) {
       const names = this.deps.stands.alteredFiles.map((p) => splitFileName(p).stem);
       this.root.createDiv({ cls: "diachronic-stands-hint mod-warning", text: t("stands.altered", this.deps.stands.altered, names.join(", ")) });

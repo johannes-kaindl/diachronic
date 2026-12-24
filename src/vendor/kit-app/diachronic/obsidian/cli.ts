@@ -1,15 +1,17 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
-import type { TFile } from "obsidian";
+import { TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
 import { authorSlotOf, diachronicReview } from "../core/review";
+import { splitDoc } from "../core/meta-zone";
 import type { DiachronicSettings } from "../core/settings";
 import { prepareRelease } from "../core/release";
-import { standInfo } from "../core/stand-plan";
+import { findStand, standInfo } from "../core/stand-plan";
 import type { DocMeta } from "../core/types";
+import { markSpan } from "../../../kit/critic-compare";
 import { cliTargetNote, type CliAction, type CliCall } from "../../../kit-obsidian/cli-actions";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import type { ReviewChange, ReviewComment, ReviewItem } from "../../../kit-obsidian/review-list";
@@ -18,10 +20,13 @@ import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { t } from "../../../kit/i18n";
 import { visibleLine } from "../../../kit/visible-line";
 import {
-  incomingStand, loadMarkBase, manualStand, markedStand, markText, planIncoming, readText, writeIncoming, writeMarks,
+  incomingMissing, incomingStand, loadMarkBase, manualStand, markedStand, markText, planIncoming, readText, writeIncoming, writeMarks,
   type CommandDeps, type Incoming, type MarkBase,
 } from "./commands";
 import { docFor, writeDoc, type ActiveDoc } from "./editor-io";
+import { applyTakeOver, EXPORT_DIR, findNotesById, markReturned, planArrival, unmarkedState, writeSend } from "./exchange-io";
+import { unmarkedChanges } from "../core/exchange";
+import { sameNoteText } from "../../../kit/note-edit";
 import type { StandPlan } from "../../../kit-obsidian/stand-store";
 import type { StandInput, StandStore } from "./stand-setup";
 import { compareTexts, newestFirst, olderFirst } from "./stands-panel";
@@ -43,6 +48,7 @@ export function cliState(s: DiachronicSettings): Record<string, unknown> {
     stand_note_folder: cliStateText(commitFolderOf(s.standFolder, s.commitFolder)),
     hide_stand_folder: s.hideStandFolder,
     color_by_author: s.colorByAuthor,
+    review_view: s.reviewView,
     exclusion_offered: s.exclusionOffered,
   };
 }
@@ -289,7 +295,7 @@ async function preparedMarking(deps: CommandDeps, openStore: OpenStore, call: Cl
   const name = author(deps);
   const read = await readNote(deps, call);
   if (!read.meta) throw notTracked(read.file.path);
-  const base = await loadMarkBase(openStore(() => {}), read.meta);
+  const base = await loadMarkBase(openStore(() => {}), read.meta, read.text);
   if (!base.ok) {
     if (base.reason !== "no-incoming") throw unreadableBlock(read.file.path, base.reason);
     throw new CliActionError("refused", `${read.file.path} has no readable incoming stand for round ${base.round}`, "List its stands with diachronic:stands.");
@@ -633,7 +639,7 @@ const THREAD_DONE: Record<ThreadOp, [string, string]> = {
 };
 
 /** `text` with the comment, reply or resolved state applied at `id`; refuses in the words of the command line. */
-function threadEdited(deps: CommandDeps, text: string, path: string, id: string, op: ThreadOp, body: string): string {
+function threadEdited(deps: CommandDeps, text: string, path: string, { id, body, quote, occurrence }: ThreadInput, op: ThreadOp): string {
   // A thread typed by hand is known by its position only, which moves with every edit before it; the command line refuses it as it does for a decision.
   if (isForeignReviewId(id)) throw new CliActionError("refused", `"${id}" in ${path} is a comment typed by hand, known only by its position; nothing was written`, "Use the review view.");
   const meta = readDocMeta(text);
@@ -642,7 +648,8 @@ function threadEdited(deps: CommandDeps, text: string, path: string, id: string,
   if ("error" in model) throw unreadableBlock(path, model.error);
   const time = deps.now().toISOString();
   const input = { author: author(deps), time, round: meta.round, body, newId: deps.newId };
-  const r = op === "comment" ? diachronicReview.addComment(text, { entryId: id }, input)
+  const at = quote === undefined ? { entryId: id } : quotedSpan(text, path, quote, occurrence);
+  const r = op === "comment" ? diachronicReview.addComment(text, at, input)
     : op === "reply" ? diachronicReview.reply(text, id, input)
       : diachronicReview.setResolved(text, id, op === "resolve", { time, round: meta.round, newId: deps.newId, unknownAuthor: "Unknown" });
   if (!r.ok) {
@@ -652,17 +659,48 @@ function threadEdited(deps: CommandDeps, text: string, path: string, id: string,
   return r.text;
 }
 
-async function prepareThread(deps: CommandDeps, call: CliCall, op: ThreadOp): Promise<{ read: Read; id: string; body: string }> {
+/** Where the quoted words stand in the body of the note; refuses when they are not there, or more than once without `occurrence=`. */
+function quotedSpan(text: string, path: string, quote: string, occurrence: string | undefined): { start: number; end: number } {
+  const model = diachronicReview.readReview(text);
+  const split = splitDoc(text);
+  if ("error" in model) throw unreadableBlock(path, model.error);
+  if (!split.ok) throw unreadableBlock(path, split.reason);
+  const found: number[] = [];
+  const body = split.parts.body;
+  for (let i = body.indexOf(quote); i >= 0; i = body.indexOf(quote, i + quote.length)) found.push(model.bodyStart + i);
+  const nth = occurrence === undefined ? null : Number(occurrence);
+  if (nth !== null && !(Number.isInteger(nth) && nth >= 1)) throw new CliActionError("usage", "occurrence= is not a positive number", "Count from 1.");
+  if (found.length === 0) throw new CliActionError("not-found", `the quoted words are not in the text of ${path}`, "Give quote= exactly as it stands in the note.");
+  if (nth === null && found.length > 1) throw new CliActionError("usage", `the quoted words stand ${found.length} times in ${path}`, "Say which with occurrence=, or quote more.");
+  const start = found[(nth ?? 1) - 1];
+  if (start === undefined) throw new CliActionError("not-found", `${path} has only ${found.length} occurrence(s) of the quoted words`, "Count from 1.");
+  const end = start + quote.length;
+  // A quote that begins or ends inside a link, an embed, code or an address would cut it in two.
+  const from = start - model.bodyStart;
+  const to = end - model.bodyStart;
+  const cutsUrl = Array.from(body.matchAll(/https?:\/\/[^\s)>\]]+/g)).some((m) => [from, to].some((at) => at > m.index && at < m.index + m[0].length));
+  const probe = markSpan(body, from, to, body.slice(from, to));
+  if (cutsUrl || (!probe.ok && (probe.reason === "cuts-unit" || probe.reason === "code-block"))) throw new CliActionError("usage", "quote= begins or ends inside a link, an embed, code or a web address", "Quote the whole of it.");
+  return { start, end };
+}
+
+interface ThreadInput { id: string; body: string; quote?: string | undefined; occurrence?: string | undefined }
+
+async function prepareThread(deps: CommandDeps, call: CliCall, op: ThreadOp): Promise<{ read: Read } & ThreadInput> {
   const id = call.values.id ?? "";
   const body = (call.values.comment ?? "").trim();
   if ((op === "comment" || op === "reply") && body === "") throw new CliActionError("usage", "comment= is empty", "Give the words of the comment.");
+  const quote = op === "comment" ? call.values.quote : undefined;
+  if (quote !== undefined && quote.trim() === "") throw new CliActionError("usage", "quote= is empty", "Quote words of the note.");
+  if (op === "comment" && (quote === undefined) === (id === "")) throw new CliActionError("usage", "give either id= or quote=", "id= puts the comment behind a change, quote= behind words of the text.");
   const read = await readNote(deps, call);
-  threadEdited(deps, read.text, read.file.path, id, op, body);
-  return { read, id, body };
+  const input: ThreadInput = { id, body, quote, occurrence: call.values.occurrence };
+  threadEdited(deps, read.text, read.file.path, input, op);
+  return { read, ...input };
 }
 
-const threadOutcome = (path: string, id: string, op: ThreadOp, preview: boolean): CliOutcome =>
-  ({ summary: `${THREAD_DONE[op][preview ? 0 : 1]} [${id}] in ${path}.`, effect: "changed", paths: [path], data: { note: path, id, action: op } });
+const threadOutcome = (path: string, { id, quote }: ThreadInput, op: ThreadOp, preview: boolean): CliOutcome =>
+  ({ summary: `${THREAD_DONE[op][preview ? 0 : 1]} ${quote === undefined ? `[${id}]` : `"${line(quote)}"`} in ${path}.`, effect: "changed", paths: [path], data: { note: path, id: quote === undefined ? id : null, action: op } });
 
 const threadAction = (deps: CommandDeps, op: ThreadOp): CliAction => {
   const words = op === "comment" || op === "reply";
@@ -678,17 +716,232 @@ const threadAction = (deps: CommandDeps, op: ThreadOp): CliAction => {
     dryRun: true,
     scope: ["path", "file"],
     params: [
-      { name: "id", value: "<id>", description: op === "comment" ? "The change or comment to put the comment behind, by its id from diachronic:changes." : "The comment thread, by its id from diachronic:changes. A thread typed by hand (id “foreign:…”) is known by its position only and is handled in the review view.", required: true },
+      { name: "id", value: "<id>", description: op === "comment" ? "The change or comment to put the comment behind, by its id from diachronic:changes. Either id= or quote=." : "The comment thread, by its id from diachronic:changes. A thread typed by hand (id “foreign:…”) is known by its position only and is handled in the review view.", required: op !== "comment" },
+      ...(op === "comment" ? [
+        { name: "quote", value: "<text>", description: "Words of the note to comment on, exactly as they stand. Either id= or quote=." },
+        { name: "occurrence", value: "<n>", description: "Which occurrence of quote= is meant, counted from 1, when it stands more than once." },
+      ] : []),
       ...(words ? [{ name: "comment", value: "<text>", description: "The words of the comment.", required: true }] : []),
     ],
-    preview: async (call) => { const { read, id } = await prepareThread(deps, call, op); return threadOutcome(read.file.path, id, op, true); },
+    preview: async (call) => { const { read, ...input } = await prepareThread(deps, call, op); return threadOutcome(read.file.path, input, op, true); },
     run: async (call) => {
-      const { read, id, body } = await prepareThread(deps, call, op);
-      await throughSource(deps, call, read.file, (text) => threadEdited(deps, text, read.file.path, id, op, body));
-      return threadOutcome(read.file.path, id, op, false);
+      const { read, ...input } = await prepareThread(deps, call, op);
+      await throughSource(deps, call, read.file, (text) => threadEdited(deps, text, read.file.path, input, op));
+      return threadOutcome(read.file.path, input, op, false);
     },
   };
 };
+
+/** The actions that move a note between the two sides; `exchange-io` does the writing, as the buttons do. */
+function exchangeActions(deps: CommandDeps, openStore: OpenStore): CliAction[] {
+  const common = { dryRun: true as const, scope: ["path", "file"] as ["path", "file"], writesTo: WRITES_TO };
+  return [
+    {
+      ...common,
+      writes: true,
+      name: "send-back",
+      description: "Count the round of one tracked note up, save it as the outgoing stand and put a copy into the vault folder .diachronic-export. The share sheet of the app is not opened. Refused while the note has changes that are not marked as suggestions, unless unmarked=send.",
+      params: [{ name: "unmarked", value: "<send>", description: "send: send although changes are not marked." }],
+      preview: async (call) => { const { read, meta } = await preparedSend(deps, openStore, call); return sendOutcome(read.file, await exportPath(call, read.file, meta.id), meta.round + 1, true); },
+      run: async (call) => {
+        const { read, name } = await preparedSend(deps, openStore, call);
+        const w = writing(deps, openStore);
+        const r = await writeSend(w.deps, read.doc, name);
+        if (!r.ok) throw new CliActionError("refused", `${read.file.path} could not be written (${r.reason}); nothing was written`, "Open the note and try again.");
+        if (!(await call.app.vault.adapter.exists(EXPORT_DIR))) await call.app.vault.adapter.mkdir(EXPORT_DIR);
+        const copy = await exportPath(call, read.file, readDocMeta(r.text)?.id ?? "");
+        await call.app.vault.adapter.write(copy, r.text);
+        const done = writtenOutcome(w, read.file.path, sendOutcome(read.file, copy, r.round, false).summary, { round: r.round, copy });
+        return { ...done, paths: [...(done.paths ?? []), copy] };
+      },
+    },
+    {
+      ...common,
+      writes: true,
+      name: "take-over",
+      description: "Take a returned file (path=) over as the next round of the note that carries the same document id: its text replaces the note, the text before is saved as a stand, and the returned file goes to the trash. When both sides changed, the two are combined only if the file answers the last sending of this round (its round is the next one) and no line was moved; changes of the other side to the text then stand as suggestions, its changes to the frontmatter are taken over directly. Otherwise nothing is written. The switch delete stands for the question of the app.",
+      confirm: "delete",
+      preview: async (call) => takeOverOutcome(await preparedTakeOver(deps, openStore, call, false), true),
+      run: (call) => doTakeOver(deps, openStore, call, false),
+    },
+    {
+      ...common,
+      writes: true,
+      name: "adopt",
+      description: "Take a returned file (path=) with a document id no note has yet into an existing note (into=): as take-over, with the note you name. The switch delete stands for the question of the app.",
+      confirm: "delete",
+      params: [{ name: "into", value: "<path>", description: "The note that receives the text, by its path in the vault.", required: true }],
+      preview: async (call) => takeOverOutcome(await preparedTakeOver(deps, openStore, call, true), true),
+      run: (call) => doTakeOver(deps, openStore, call, true),
+    },
+    {
+      ...common,
+      writes: true,
+      name: "keep-as-new",
+      description: "Keep a returned file with a document id no note has yet as a document of its own: save its text as the incoming stand. The file itself stays as it is.",
+      preview: async (call) => { const { read, meta } = await preparedKeep(deps, openStore, call); return keepOutcome(read.file.path, meta.round, true, []); },
+      run: async (call) => {
+        const { read, meta, name } = await preparedKeep(deps, openStore, call);
+        const w = writing(deps, openStore);
+        await w.deps.stands.add(meta.id, read.text, { note: read.file.path, reason: "incoming", author: name, round: meta.round, version: meta.version });
+        return keepOutcome(read.file.path, meta.round, false, w.written);
+      },
+    },
+    {
+      ...common,
+      writes: true,
+      name: "mark-returned",
+      description: "After a take-over, write what the other side changed without marking it, compared with the last outgoing stand, into the note as suggestions of sender=. Refused when the note changed since it arrived.",
+      params: [{ name: "sender", value: "<name>", description: "Who made the changes.", required: true }],
+      preview: async (call) => { const m = await preparedReturned(deps, openStore, call); return returnedOutcome(m.read.file.path, m.sender, m.changed, true); },
+      run: async (call) => {
+        const m = await preparedReturned(deps, openStore, call);
+        if (!m.changed) return returnedOutcome(m.read.file.path, m.sender, false, false);
+        const w = writing(deps, openStore);
+        await w.deps.stands.add(m.meta.id, m.read.text, { note: m.read.file.path, reason: "manual", author: m.name, round: m.meta.round, version: m.meta.version, custom: t("stand.beforeReturned") });
+        const out = await markReturned(w.deps, m.read.doc, m.baseBody, m.sender, m.meta.round, m.read.text);
+        if (!out.ok) throw markRefusal(m.read.file.path, out.reason);
+        return writtenOutcome(w, m.read.file.path, returnedOutcome(m.read.file.path, m.sender, true, false).summary, { sender: m.sender });
+      },
+    },
+  ];
+}
+
+async function preparedSend(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<{ read: Read; meta: DocMeta; name: string }> {
+  const name = author(deps);
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  const unmarked = call.values.unmarked;
+  if (unmarked !== undefined && unmarked !== "send") throw new CliActionError("usage", "unmarked= knows only send", "Leave it out, or give unmarked=send.");
+  const store = openStore(() => {});
+  const state = unmarked === undefined ? await unmarkedState({ ...deps, stands: store }, read.text, read.meta) : "clean";
+  if (state !== "clean") {
+    const why = state === "unmarked" ? "has changes that are not marked as suggestions" : "has no stand to compare with, so unmarked changes cannot be found";
+    throw new CliActionError("refused", `${read.file.path} ${why}; nothing was written`, "Mark them first (diachronic:mark-changes), or give unmarked=send.");
+  }
+  await refuseFirstFolder(deps, store, "Save the first stand in the app; after that the command line can send.");
+  return { read, meta: read.meta, name };
+}
+
+/** Where the copy goes: the name of the note, numbered when a copy of another document already has it. */
+async function exportPath(call: CliCall, file: TFile, id: string): Promise<string> {
+  const adapter = call.app.vault.adapter;
+  for (let n = 1; ; n++) {
+    const path = `${EXPORT_DIR}/${n === 1 ? file.name : `${file.basename} (${n}).${file.extension}`}`;
+    if (!(await adapter.exists(path)) || readDocMeta(await adapter.read(path))?.id === id) return path;
+  }
+}
+
+const sendOutcome = (file: TFile, copy: string, round: number, preview: boolean): CliOutcome => ({
+  summary: `${preview ? "Would send" : "Sent"} ${file.path} back (round ${round}); the copy is ${copy}.`,
+  effect: "changed", paths: [file.path, copy], data: { note: file.path, round, copy },
+});
+
+async function preparedTakeOver(deps: CommandDeps, openStore: OpenStore, call: CliCall, adopt: boolean) {
+  const name = author(deps);
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  const matches = findNotesById(deps, read.meta.id, read.file);
+  if (matches.length > 1) throw new CliActionError("refused", `several notes carry this document id: ${matches.map((f) => f.path).join(", ")}; nothing was written`, "Move or delete the extra copies.");
+  const known = matches[0];
+  let target: TFile;
+  if (adopt) {
+    if (known) throw new CliActionError("refused", `${known.path} already carries this document id; nothing was written`, "Use diachronic:take-over.");
+    const into = call.values.into ?? "";
+    const file = call.app.vault.getAbstractFileByPath(into);
+    if (!(file instanceof TFile) || file.extension !== "md" || file.path === read.file.path) throw new CliActionError("usage", "into= does not name another note", "Give the path of the note that receives the text.");
+    if (readDocMeta(await readText(deps, docFor(call.app, file)))) throw new CliActionError("refused", `${file.path} is tracked under another document id; nothing was written`, "Choose a note that is not tracked.");
+    target = file;
+  } else {
+    if (!known) throw new CliActionError("not-found", `no other note carries the document id of ${read.file.path}`, "Use diachronic:adopt or diachronic:keep-as-new.");
+    target = known;
+  }
+  const store = openStore(() => {});
+  await refuseFirstFolder(deps, store, "Save the first stand in the app; after that the command line can take over.");
+  const open = docFor(call.app, target);
+  const a = await planArrival({ ...deps, stands: store }, target, read.text, adopt, open);
+  if (!a) throw notTracked(read.file.path);
+  if (!a.plan.ok) {
+    const why = {
+      "older-round": `${read.file.path} is from an earlier round than ${target.path}`,
+      unchanged: `${read.file.path} is unchanged since it was sent`,
+      "both-changed": `${target.path} and ${read.file.path} have both changed and cannot be merged (${a.plan.reason === "both-changed" ? a.plan.why : ""})`,
+    }[a.plan.reason];
+    throw new CliActionError("refused", `${why}; nothing was written`, "Check which file is the returned one, or compare them in the app.");
+  }
+  // Times of files say little (sync, restore): a hint, never a refusal.
+  const hints = [
+    ...(a.noOutgoing ? ["no outgoing stand: compared with the latest stand instead"] : []),
+    ...(!adopt && (target.stat?.ctime ?? 0) > (read.file.stat?.ctime ?? 0) ? [`${read.file.path} is older than ${target.path}: check that path= names the returned file`] : []),
+    ...(a.plan.merged === null ? [] : [`both sides changed: merged, ${a.plan.merged} overlapping passage(s) become suggestions`]),
+  ];
+  return { read, name, target, open, hints, arrival: { ...a, plan: a.plan } };
+}
+
+/** The action throws a file away, so it answers `deleted` and names only that file; the note it wrote stands in `data`. */
+const takeOverOutcome = (p: Awaited<ReturnType<typeof preparedTakeOver>>, preview: boolean): CliOutcome => ({
+  summary: `${preview ? "Would take" : "Took"} ${p.read.file.path} over into ${p.target.path} (round ${p.arrival.plan.round}); the returned file ${preview ? "would go" : "went"} to the trash.`,
+  details: p.hints,
+  effect: "deleted", paths: [p.read.file.path], data: { note: p.target.path, from: p.read.file.path, round: p.arrival.plan.round, merged_conflicts: p.arrival.plan.merged },
+});
+
+async function doTakeOver(deps: CommandDeps, openStore: OpenStore, call: CliCall, adopt: boolean): Promise<CliOutcome> {
+  const p = await preparedTakeOver(deps, openStore, call, adopt);
+  const w = writing(deps, openStore);
+  const r = await applyTakeOver(w.deps, p.read.file, p.target, p.arrival, p.name, p.open);
+  if (!r.ok) throw new CliActionError("refused", `${p.target.path} could not be written (${r.reason}); nothing was written to it`, "Repeat the call.");
+  const done = takeOverOutcome(p, false);
+  const data = { ...done.data, stands: w.written, stand_notes_failed: w.failedNotes };
+  const details = [...p.hints, ...w.failedNotes.map((n) => `the stand note could not be written (the stand is saved): ${n}`)];
+  if (!r.kept) return { ...done, details, data };
+  return {
+    summary: `Took ${p.read.file.path} over into ${p.target.path} (round ${p.arrival.plan.round}); the returned file could not go to the trash (changed meanwhile) and was kept.`,
+    details, effect: "changed", paths: [p.target.path, ...w.written], data,
+  };
+}
+
+async function preparedKeep(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<{ read: Read; meta: DocMeta; name: string }> {
+  const name = author(deps);
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  if (findNotesById(deps, read.meta.id, read.file).length > 0) throw new CliActionError("refused", `another note carries the document id of ${read.file.path}; nothing was written`, "Use diachronic:take-over.");
+  const store = openStore(() => {});
+  if (!(await incomingMissing(store, read.meta))) throw new CliActionError("refused", `${read.file.path} already has a stand it is compared with (received or sent from here), or a stand file cannot be read; nothing was written`, "List its stands with diachronic:stands.");
+  await refuseFirstFolder(deps, store, "Save the first stand in the app; after that the command line can.");
+  return { read, meta: read.meta, name };
+}
+
+const keepOutcome = (path: string, round: number, preview: boolean, written: string[]): CliOutcome => ({
+  summary: `${preview ? "Would keep" : "Keeping"} ${path} as a document of its own (round ${round}).`,
+  effect: "created", paths: written.length > 0 ? written : [path], data: { note: path, round },
+});
+
+async function preparedReturned(deps: CommandDeps, openStore: OpenStore, call: CliCall): Promise<{ read: Read; meta: DocMeta; name: string; sender: string; baseBody: string; changed: boolean }> {
+  const name = author(deps);
+  const sender = (call.values.sender ?? "").replace(/\s+/g, " ").trim();
+  if (sender === "") throw new CliActionError("usage", "sender= is empty", "Give the name of the other side.");
+  const read = await readNote(deps, call);
+  if (!read.meta) throw notTracked(read.file.path);
+  const chain = await openStore(() => {}).load(read.meta.id);
+  const bodyOf = (s: StoredStand | null): string | null => {
+    const r = s ? reconstruct(chain, s.meta.id) : null;
+    const split = r && r.ok ? splitDoc(r.text) : null;
+    return split && split.ok ? split.parts.body : null;
+  };
+  const baseBody = bodyOf(findStand(chain, "outgoing"));
+  const arrived = bodyOf(findStand(chain, "incoming", read.meta.round));
+  if (baseBody === null || arrived === null) throw new CliActionError("refused", `${read.file.path} has no outgoing stand and incoming stand to compare`, "List its stands with diachronic:stands.");
+  const current = splitDoc(read.text);
+  if (!current.ok) throw unreadableBlock(read.file.path, current.reason);
+  const changed = unmarkedChanges(current.parts.body, baseBody);
+  // Anything written here since the arrival would be put down to the sender.
+  if (changed && !sameNoteText(current.parts.body, arrived)) throw new CliActionError("refused", `${read.file.path} changed since it arrived; nothing was written`, "Mark it by hand in the app.");
+  return { read, meta: read.meta, name, sender, baseBody, changed };
+}
+
+const returnedOutcome = (path: string, sender: string, changed: boolean, preview: boolean): CliOutcome => (changed
+  ? { summary: `${preview ? "Would mark" : "Marked"} the changes in ${path} as suggestions of ${line(sender)}.`, effect: "changed", paths: [path], data: { note: path, sender } }
+  : { summary: `${path} has no unmarked changes compared with the last outgoing stand.`, effect: "unchanged", data: { note: path, sender } });
 
 /** The actions of this plugin. `deps` are those of the commands and the view; `openStore` gives each call a store of its own. */
 export function diachronicCliActions(deps: CommandDeps, openStore: OpenStore): CliAction[] {
@@ -783,5 +1036,6 @@ export function diachronicCliActions(deps: CommandDeps, openStore: OpenStore): C
     threadAction(deps, "reply"),
     threadAction(deps, "resolve"),
     threadAction(deps, "reopen"),
+    ...exchangeActions(deps, openStore),
   ];
 }

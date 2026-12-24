@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.161.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { markChanges, type MarkChangesRefusal } from "../../../kit/critic-compare";
-import { resolveAll, type CriticKind } from "../../../kit/critic-markup";
+import { parseCritic, resolveAll, type CriticKind } from "../../../kit/critic-markup";
 import type { FrontmatterPatchResult } from "../../../kit/frontmatter-patch";
 import { quoteAt, type TextQuote } from "../../../kit/text-anchor";
 import { writeDocMeta } from "./doc-meta";
@@ -41,6 +41,28 @@ function isRejected(rejected: readonly Rejection[], kind: EntryKind, here: TextQ
     const [c, d] = [nearAfter(r.quote.suffix ?? ""), nearAfter(here.suffix ?? "")];
     return (a.endsWith(b) || b.endsWith(a)) && (c.startsWith(d) || d.startsWith(c));
   });
+}
+
+/**
+ * Die Vergleichsbasis mit den inzwischen getroffenen Entscheidungen: eine Marke der Basis, deren Eintrag angenommen oder abgelehnt ist, wird ebenso aufgelöst.
+ * Sonst gälte jede entschiedene Stelle beim nächsten Vergleich als unmarkierte Änderung. Bei mehreren gleichen Marken zählt die Reihenfolge der Einträge.
+ */
+export function settledBase(baseBody: string, entries: readonly ZoneEntry[]): string {
+  const open = [...entries];
+  let out = "";
+  let pos = 0;
+  for (const mark of parseCritic(baseBody, { skipFrontmatter: false }).marks) {
+    if (KIND_OF[mark.kind] === undefined) continue;
+    const raw = baseBody.slice(mark.start, mark.end);
+    const here = quoteAt(baseBody, mark.start, mark.end);
+    let at = open.findIndex((e) => e.quote.exact === raw && nearBefore(e.quote.prefix ?? "") === nearBefore(here.prefix ?? ""));
+    if (at < 0) at = open.findIndex((e) => e.quote.exact === raw);
+    const [entry] = at < 0 ? [] : open.splice(at, 1);
+    if (entry?.state !== "accepted" && entry?.state !== "rejected") continue;
+    out += baseBody.slice(pos, mark.start) + resolveAll(raw, entry.state === "accepted" ? "accept" : "reject");
+    pos = mark.end;
+  }
+  return out + baseBody.slice(pos);
 }
 
 export type MarkResult =

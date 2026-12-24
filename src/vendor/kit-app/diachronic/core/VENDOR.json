@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.161.0",
-  "sha": "4e7e2ea",
-  "vendored": "commit-note.ts, doc-meta.ts, exchange.ts, marking.ts, meta-zone.ts, release.ts, review.ts, settings.ts, stand-plan.ts, types.ts, koda-tools.ts",
+  "version": "0.164.4",
+  "sha": "08188d1",
+  "vendored": "commit-note.ts, doc-meta.ts, exchange.ts, marking.ts, meta-zone.ts, release.ts, review.ts, settings.ts, stand-plan.ts, types.ts, koda-tools.ts, correction.ts, merge.ts, page-model.ts, redline-pdf.ts",
   "license": "AGPL-3.0-or-later"
 }
