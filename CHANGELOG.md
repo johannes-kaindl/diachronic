@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-25
+
 ### Added
 
 - **Send back** asks what to send: the note, for someone who uses Diachronic, or a redline PDF with the suggestions and comments to read, for everyone else. If you close the question, nothing is sent and the round does not count up.
