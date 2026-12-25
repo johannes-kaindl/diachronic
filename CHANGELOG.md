@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Send back** asks what to send: the note, for someone who uses Diachronic, or a redline PDF with the suggestions and comments to read, for everyone else. If you close the question, nothing is sent and the round does not count up.
+- The reading view draws insertions, deletions, highlights and comments as the editor does. The file still holds the plain characters.
+
+### Changed
+
+- If `data.json` is there but cannot be read (damaged or half synced), the plugin does not start. Until now it started with default settings. The file stays as it is. A notice names it and offers “Start over with default settings”, which keeps the damaged file under another name. As soon as a readable version arrives, for example from Obsidian Sync, the plugin starts by itself.
+
+### Fixed
+
+- After you had taken over a returned file whose changes overlapped with yours, your own changes beside them could not be marked before sending back. Only **Send anyway** was left, and the other side did not see them as suggestions. Now they can be marked, and the open suggestions stay as they are.
+- If Obsidian saves an open note at the moment Diachronic changes it, for example because you switch to another note, the change is no longer lost. Until now it could be missing from the note although it had been reported as done.
+- A change to an open note also stays if it makes the properties shorter, or if the cursor is in a property that changes, such as the round. Until now Obsidian could bring the old value back.
+- When Diachronic changes a note that is open in the editor, the numbers of the lines in and right below the change stay as they are. Until now Obsidian counted them again: “24. December” could become “5. December”.
+- A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed; Diachronic says that it could not be written. Until now a change replaced its umlauts and other special characters for good.
+- Insertions and deletions in the text have more contrast and are easier to read, in the light and in the dark theme.
+- A comment by Koda is cleaned more thoroughly before it goes into a note.
+- On the iPhone, hiding the folder with the stands in the file explorer now works.
+- With Obsidian in German, the message after a failed AI correction gives the reason in German.
+- While the LLM Endpoint Manager is turned on but cannot read its settings, nothing is sent to an older address stored in this plugin.
+- A model server that accepts the connection but never answers no longer holds up the first request for minutes.
+- If a settings change cannot be saved, for example on a full disk, a notice says so. Until now it was lost without a message when Obsidian closed.
+- Command line: a control character in an answer can no longer clear the terminal or cover earlier lines.
+
 ## [0.11.1] — 2026-12-25
 
 ### Changed
