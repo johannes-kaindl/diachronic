@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S32 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S34 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -24,7 +24,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, rechtsklickMenue, requireVisible, schliesseDialog, schliesseMenue } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, pollUntil, rechtsklickMenue, requireVisible, schliesseDialog, schliesseMenue } from "../../../tools/obsidian-cdp/cdp.js";
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import { requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import { resolveAll } from "../src/vendor/kit/critic-markup.js";
@@ -67,6 +67,8 @@ const PUNKTE = [
   "S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder",
   "S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl",
   "S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten",
+  "S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab",
+  "S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -234,6 +236,10 @@ async function s11(cdp: Cdp): Promise<void> {
     `Stände ${vorher} → ${nach.length} (der überschriebene Text und der zurückgeholte Eingang als neue Basis), Text = Eingang ${String(text === lauf.original)}, überschriebener Stand (mit Kommentar) gesichert ${String(gesichert)}`);
 }
 
+/** Die Frage beim Zurückschicken: Hauptknopf „Notiz“, daneben das PDF. */
+const FORM_NOTIZ = ".modal-container .modal-button-container .mod-cta";
+const FORM_PDF = ".modal-container .modal-button-container button:not(.mod-cta)";
+
 async function s12(cdp: Cdp): Promise<void> {
   // Der Brief steht wieder auf dem Eingang; neu überarbeiten, markieren, zurückschicken. Das Teilen-Blatt gibt es hier nicht: Ersatz stillgelegt.
   await setzeEditorText(cdp, lauf.bearbeitet);
@@ -242,6 +248,8 @@ async function s12(cdp: Cdp): Promise<void> {
   await cdp.evaluate(`window.__diachronicSaved = { open: app.openWithDefaultApp, canShare: navigator.canShare, share: navigator.share }; app.openWithDefaultApp = async () => {}; navigator.canShare = () => false; return true;`);
   try {
     await befehl(cdp, "diachronic:send");
+    // Seit obsidian-kit 0.170.0 fragt „Zurückschicken“ nach der Form; der Hauptknopf ist die Notiz.
+    if (!(await bestaetige(cdp, FORM_NOTIZ))) throw new Error("Die Frage nach der Form (Notiz oder PDF) kam nicht");
     const ok = await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-round: 2")`);
     await sleep(500);
     const text = await editorText(cdp);
@@ -675,6 +683,67 @@ async function s31(cdp: Cdp): Promise<void> {
     `Menü: ${eintraege.map((e) => e.titel).join(", ")}; Meldung „${satz}“`);
 }
 
+/** Ein eigener Brief von vorn: gehalten, überarbeitet, markiert. Esc auf die Frage darf weder Runde noch Stand hinterlassen, die Wahl PDF zählt wie die Notiz und legt ein PDF ab. */
+async function s33(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, LETTER, LETTER_BODY);
+  await befehl(cdp, "diachronic:hold-incoming");
+  await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
+  const eingang = await editorText(cdp);
+  const docId = docIdAus(eingang);
+  await setzeEditorText(cdp, eingang.replace(LETTER_BODY, applyLetterEdits(LETTER_BODY)));
+  await befehl(cdp, "diachronic:mark-changes");
+  await warte(cdp, `(${EDITOR}).getValue().includes("%% diachronic:begin")`);
+  const vorher = { text: await editorText(cdp), staende: (await standDateien(cdp, docId)).length };
+  await cdp.evaluate(`window.__diachronicSaved = { open: app.openWithDefaultApp, canShare: navigator.canShare }; app.openWithDefaultApp = async () => {}; navigator.canShare = () => false; return true;`);
+  try {
+    await befehl(cdp, "diachronic:send");
+    const gefragt = await warte(cdp, `document.querySelector(${q(FORM_NOTIZ)}) && document.querySelector(${q(FORM_PDF)})`);
+    await bild(cdp, "s33-frage");
+    await cdp.evaluate(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true })); return true;`);
+    const zu = await warte(cdp, `!document.querySelector(${q(FORM_NOTIZ)})`, 3000);
+    await sleep(700);
+    const nachEsc = { text: await editorText(cdp), staende: (await standDateien(cdp, docId)).length, export_: (await ordnerInhalt(cdp, ".diachronic-export")).length };
+    const nichts = nachEsc.text === vorher.text && nachEsc.staende === vorher.staende && nachEsc.export_ === 0;
+
+    await befehl(cdp, "diachronic:send");
+    const gewaehlt = await bestaetige(cdp, FORM_PDF);
+    const gezaehlt = await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-round: 2")`);
+    const kopf = await pollUntil<string>(cdp, `
+      const a = app.vault.adapter, d = ".diachronic-export";
+      const f = (await a.exists(d)) ? (await a.list(d)).files.find((x) => x.endsWith(".pdf")) : undefined;
+      if (!f) return null;
+      const b = new Uint8Array(await a.readBinary(f));
+      return b.length > 0 ? String.fromCharCode(...b.slice(0, 5)) + " " + b.length + " " + f : null;`, 10000, 200);
+    record("S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab",
+      gefragt && zu && nichts && gewaehlt && gezaehlt && (kopf ?? "").startsWith("%PDF-"),
+      `Frage ${String(gefragt)}, mit Esc zu ${String(zu)}, danach Text gleich ${String(nachEsc.text === vorher.text)}, Stände ${vorher.staende} → ${nachEsc.staende}, Dateien im Export ${nachEsc.export_}; PDF gewählt ${String(gewaehlt)}, Runde 2 ${String(gezaehlt)}, Datei „${kopf ?? "keine"}“`);
+  } finally {
+    await schliesseDialog(cdp).catch(() => undefined);
+    await cdp.evaluate(`const s = window.__diachronicSaved; if (s) { app.openWithDefaultApp = s.open; navigator.canShare = s.canShare; } delete window.__diachronicSaved; return true;`);
+  }
+}
+
+async function s34(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  const text = fixtureText(EXAMPLE);
+  await oeffne(cdp, EXAMPLE, text, "preview");
+  const SICHT = `.workspace-leaf.mod-active .markdown-preview-view`;
+  const da = await warte(cdp, `document.querySelector("${SICHT} .okit-critic-ins")`);
+  const info = await cdp.evaluate<{ ins: number; del: number; hl: number; com: number; roh: string[]; insDeko: string; delDeko: string }>(`
+    const c = document.querySelector("${SICHT}");
+    const n = (s) => c ? c.querySelectorAll(s).length : 0;
+    const deko = (s) => { const e = c && c.querySelector(s); return e ? getComputedStyle(e).textDecorationLine : ""; };
+    return { ins: n(".okit-critic-ins"), del: n(".okit-critic-del"), hl: n(".okit-critic-hl"), com: n(".okit-critic-comment"), insDeko: deko(".okit-critic-ins"), delDeko: deko(".okit-critic-del"),
+      roh: ((c ? c.innerText : "").match(/\\{(?:\\+\\+|--|~~|==|>>)|(?:\\+\\+|--|~~|==|<<)\\}/g) ?? []) };`);
+  await bild(cdp, "s34-leseansicht");
+  await sleep(500);
+  const gleich = (await datei(cdp, EXAMPLE)) === text;
+  record("S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich",
+    da && info.ins >= 1 && info.del >= 1 && info.hl >= 1 && info.com >= 1 && info.roh.length === 0 && info.insDeko.includes("underline") && info.delDeko.includes("line-through") && gleich,
+    `Einfügungen ${info.ins} („${info.insDeko}“), Löschungen ${info.del} („${info.delDeko}“), Hervorhebungen ${info.hl}, Kommentare ${info.com}, rohe Begrenzer ${JSON.stringify(info.roh)}, Datei gleich ${String(gleich)}`);
+}
+
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
@@ -750,6 +819,8 @@ async function main(): Promise<void> {
     await gruppe(["S30 Abgelehnter Kommentar: die Frage kommt mit dem getippten Text wieder"], () => s30(c));
     await gruppe(["S31 Kontextmenü bietet den Kommentar, ein unlesbarer Stand steht in der Einzahl"], () => s31(c));
     await gruppe(["S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten"], () => s32(c));
+    await gruppe(["S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab"], () => s33(c));
+    await gruppe(["S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich"], () => s34(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);

@@ -1,12 +1,12 @@
 ---
 plugin: diachronic
 bereich: internal
-summary: "npm run smoke:gui -- --port <n> runs S1 to S32 against a running second instance of Obsidian (recipe in the header of scripts/gui-smoke.ts)."
+summary: "npm run smoke:gui -- --port <n> runs S1 to S34 against a running second instance of Obsidian (recipe in the header of scripts/gui-smoke.ts)."
 ---
 
 # GUI smoke
 
-`npm run smoke:gui -- --port <n>` runs S1 to S32 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 32 points.
+`npm run smoke:gui -- --port <n>` runs S1 to S34 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 32 points.
 
 Texts are checked in English and German because `bereiteInstanzVor(sprache: "en")` only switches the surface after a reload; `--lang=en-US` at start sets English at once.
 
@@ -23,7 +23,7 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S9 | the Stands tab lists the stands grouped by round | grouping or listing broken |
 | S10 | *Compare with current text* opens a modal with `<del>` and `<ins>` | the comparison shows no change or the modal does not open |
 | S11 | *Restore* saves the overwritten text first (and the restored incoming stand as the new base), then writes the incoming text | restore writes without saving, or the confirm is skipped |
-| S12 | *Send back* counts the round to 2, saves "Round 2 – outgoing", writes the export file equal to the note (the share sheet is stubbed) | the round does not count, no stand, wrong bytes |
+| S12 | *Send back*, answered with *Note*, counts the round to 2, saves "Round 2 – outgoing", writes the export file equal to the note (the share sheet is stubbed) | the round does not count, no stand, wrong bytes |
 | S13 | a returned copy with the same id offers "Take over as round 3"; after confirming the note holds the sender's comment, the copy is in the trash, a round 3 incoming stand exists | no offer, overwrite without confirm, copy stays |
 | S14 | *Release* with an open change names it, opens no dialog, writes nothing | the open-changes check removed (measured: S14 and the follow-up S15 go red) |
 | S15 | *Release* of a clean note writes `v1`, status released, removes the comment, saves "Before release" and the release stand | version not counted, comments stay, a stand missing |
@@ -44,6 +44,8 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S30 | a comment the note refuses (selection inside code) shows the reason, and the question opens again with the typed text; cancelling leaves the note as it was | the typed text is gone, or the note changed |
 | S31 | the editor's context menu offers the comment on a selection; one unreadable saved entry of another plugin is reported in the singular (`--bilder` stores both as images) | the entry is missing, or the sentence is plural |
 | S32 | the note commands are buttons above the review cards (`--bilder` stores an image) | a button is missing or hidden |
+| S33 | *Send back* asks for the form; Esc leaves the text, the stands and the export folder as they were; *Redline PDF* counts the round and writes a file that starts with `%PDF-` into `.diachronic-export/` (`--bilder` stores the question) | a round or a stand after Esc, no PDF, or a file that is not one |
+| S34 | the reading view draws insertions, deletions, highlights and comments with the kit classes, no raw delimiter is visible, and the file on disk is unchanged (`--bilder` stores an image) | raw CriticMarkup in the reading view, or the note changed |
 
 Measured against mutants of the plugin (build, `--setup`, fresh instance): writing always through the editor turns S17 red (`18 green · 1 red`); removing the open-changes check turns S14 and S15 red (`17 green · 2 red`). The other points are guarded at unit level (`npm test`, one mutation probe per rule); a GUI-level mutant for each is open.
 
