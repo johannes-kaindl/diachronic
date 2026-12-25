@@ -31,7 +31,7 @@ import { resolveAll } from "../src/vendor/kit/critic-markup.js";
 import { stampedName } from "../src/vendor/kit/rotation.js";
 import { applyLetterEdits, LETTER_BODY } from "./fixture-lib.js";
 
-import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, baueStagingVault, bestaetige, befehl, datei, docIdAus, editorText, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, ordnerInhalt, q, schreibe, setzeEditorText, setzeZurueck, sleep, standDateien, warte, FREMDE } from "./smoke-lib.js";
+import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, baueStagingVault, bestaetige, befehl, datei, docIdAus, editorText, ersterStand, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, ordnerInhalt, q, schreibe, setzeEditorText, setzeZurueck, sleep, standDateien, warte, FREMDE } from "./smoke-lib.js";
 
 /** Soll-Liste aller Prüfpunkte (der Nenner der Bilanz). */
 const PUNKTE = [
@@ -91,10 +91,10 @@ async function s2(cdp: Cdp): Promise<void> {
   const text = await editorText(cdp);
   lauf.docId = docIdAus(text);
   lauf.original = text;
-  const dateien = lauf.docId ? await standDateien(cdp, lauf.docId) : [];
+  const { dateien, ms } = lauf.docId ? await ersterStand(cdp, lauf.docId) : { dateien: [], ms: 0 };
   const felder = /diachronic-round: 1\n/.test(text) && /diachronic-status: in-review\n/.test(text) && /diachronic-participants: \[Johannes\]\n/.test(text);
   record("S2 Eingang festhalten: Felder und Stand-Datei", ok && felder && dateien.length === 1 && /^r1-incoming-[0-9a-f]+\.md$/.test(dateien[0] ?? ""),
-    `Kennung ${lauf.docId || "—"}, Felder ${String(felder)}, Stand-Dateien ${JSON.stringify(dateien)}, Text unverändert ab Frontmatter ${String(text.endsWith(LETTER_BODY))}`);
+    `Kennung ${lauf.docId || "—"}, Felder ${String(felder)}, Stand-Dateien ${JSON.stringify(dateien)} nach ${ms} ms, Text unverändert ab Frontmatter ${String(text.endsWith(LETTER_BODY))}`);
 }
 
 async function s3(cdp: Cdp): Promise<void> {
@@ -375,7 +375,7 @@ async function s20(cdp: Cdp): Promise<void> {
   await befehl(cdp, "diachronic:hold-incoming");
   await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
   harmlos.docId = docIdAus(await editorText(cdp));
-  const dateien = harmlos.docId ? await standDateien(cdp, harmlos.docId) : [];
+  const { dateien } = harmlos.docId ? await ersterStand(cdp, harmlos.docId) : { dateien: [] };
   harmlos.stand = dateien[0] ? `Diachronic/${harmlos.docId}/${dateien[0]}` : "";
   // Gegenprobe: derselbe Text als gewöhnliche Notiz wird gelesen. Ohne sie wäre „keine Links im Stand“ auch ein Zeichen, dass die Suche nichts findet.
   await cdp.evaluate(`await app.vault.adapter.write("Stand harmlos Kontrolle.md", ${q(HARMLOS_TEXT)}); return true;`);

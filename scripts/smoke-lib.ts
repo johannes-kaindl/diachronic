@@ -91,6 +91,16 @@ export async function befehl(cdp: Cdp, id: string): Promise<boolean> {
 export async function standDateien(cdp: Cdp, docId: string): Promise<string[]> {
   return cdp.evaluate<string[]>(`const a = app.vault.adapter; const d = "Diachronic/" + ${q(docId)}; if (!(await a.exists(d))) return []; return (await a.list(d)).files.map((f) => f.slice(d.length + 1)).sort();`);
 }
+/** Wie `standDateien`, wartet aber bis zu 5 s auf die erste Datei: das Plugin schreibt zuerst die Notiz und danach den Stand. `ms`: wie lange es gedauert hat. */
+export async function ersterStand(cdp: Cdp, docId: string): Promise<{ dateien: string[]; ms: number }> {
+  const start = Date.now();
+  for (;;) {
+    const dateien = await standDateien(cdp, docId);
+    const ms = Date.now() - start;
+    if (dateien.length > 0 || ms > 5000) return { dateien, ms };
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
 /** Alle Dateien unter einem Vault-Ordner mit ihrem Inhalt, sortiert (für „nichts geschrieben, nichts gelöscht“). */
 export async function ordnerInhalt(cdp: Cdp, ordner: string): Promise<string[]> {
   return cdp.evaluate<string[]>(`const a = app.vault.adapter; const out = []; const offen = [${q(ordner)}]; while (offen.length) { const d = offen.pop(); if (!(await a.exists(d))) continue; const x = await a.list(d); offen.push(...x.folders); for (const f of x.files) { const s = await a.stat(f); out.push(f + " @" + s.mtime + " " + (await a.read(f))); } } return out.sort();`);
