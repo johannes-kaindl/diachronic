@@ -20,7 +20,8 @@
     "version-bump": "test -f ../../tools/release/version-bump.mjs || { echo \"FEHLER: ../../tools/release/ fehlt.\" >&2; exit 1; }; node ../../tools/release/version-bump.mjs",
     "preflight": "test -f ../../tools/release/preflight.mjs || { echo \"FEHLER: ../../tools/release/ fehlt.\" >&2; exit 1; }; node ../../tools/release/preflight.mjs",
     "fixture": "esbuild scripts/fixture.ts --bundle --platform=node --format=esm --outfile=.fixture.mjs --log-level=warning && node .fixture.mjs",
-    "shots": "esbuild scripts/shots.ts --bundle --platform=node --format=esm --outfile=.shots.mjs --log-level=warning && node .shots.mjs"
+    "shots": "esbuild scripts/shots.ts --bundle --platform=node --format=esm --outfile=.shots.mjs --log-level=warning && node .shots.mjs",
+    "listing": "esbuild scripts/listing.ts --bundle --platform=node --format=esm --outfile=.listing.mjs --log-level=warning && node .listing.mjs"
   },
   "keywords": [
     "obsidian-plugin",

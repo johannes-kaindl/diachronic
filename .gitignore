@@ -5,3 +5,5 @@ main.js
 .fixture.mjs
 .gui-smoke.mjs
 .shots.mjs
+.listing.mjs
+out/

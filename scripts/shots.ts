@@ -4,6 +4,7 @@
  *
  *   OBS_EXTRA="--lang=en-US" … (Instanz mit englischer Oberfläche starten; `localStorage.language` allein wirkt erst nach einem Neuladen)
  *   npm run shots -- --port 9371
+ *   npm run shots -- --setup      (nur den Staging-Vault aus fixtures/vault/ bauen)
  *
  * `--only block-und-liste --out <Ordner>` nimmt statt der Doku-Bilder zwei Vergleichsbilder auf (der gefaltete Metadaten-Block im Live Preview
  * und die Stände-Liste in einer schmalen Seitenleiste, `fold.png`, `narrow-stands.png`) und schreibt sie in den Ordner, nicht nach `docs/images/`:
@@ -16,7 +17,7 @@ import { join, resolve } from "node:path";
 import { Cdp, attachTo, bereiteInstanzVor, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
 import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
-import { EXAMPLE, PLUGIN_ID, REPO_NAME, REPO_ROOT, fixtureText, klickeKnopf, klickeStand, oeffne, oeffneAnsicht, setzeZurueck, sleep, warte, EINGANG } from "./smoke-lib.js";
+import { EXAMPLE, PLUGIN_ID, REPO_NAME, REPO_ROOT, baueStagingVault, fixtureText, klickeKnopf, klickeStand, oeffne, oeffneAnsicht, setzeZurueck, sleep, warte, EINGANG } from "./smoke-lib.js";
 
 const argv = parseArgs(process.argv.slice(2));
 const ONLY = argv.value("only");
@@ -58,6 +59,8 @@ async function blockUndListe(cdp: Cdp): Promise<void> {
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
+  // Nur den Vault bauen, ohne Instanz (vor `npm run listing`; `tools/obsidian-cdp/messlauf.sh` mit SETUP_BEFEHL).
+  if (args.has("setup")) { baueStagingVault(REPO_NAME); return; }
   const port = Number(args.value("port"));
   if (!Number.isInteger(port) || port < 1024) throw new Error("--port <Zahl> fehlt (Port der eigenen Zweitinstanz).");
   const cdp = await attachTo("workspace", port, REPO_NAME);

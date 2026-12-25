@@ -1,10 +1,11 @@
 /** Gemeinsame Handgriffe des GUI-Smokes und der Aufnahme-Rezepte (`gui-smoke.ts`, `shots.ts`): Zustand zurücksetzen, Notizen öffnen, Ansicht bedienen. */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { cwd } from "node:process";
 
 import { Cdp, clearNotices, closeExtraLeaves, openNote, pollUntil, schliesseDialog } from "../../../tools/obsidian-cdp/cdp.js";
 import { ZERSTOEREND_SELEKTOR } from "../../../tools/obsidian-cdp/knoepfe.js";
+import { buildVault, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 
 export const REPO_NAME = "diachronic";
 export const PLUGIN_ID = "diachronic";
@@ -26,6 +27,21 @@ export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeou
 export const fixtureText = (rel: string): string => readFileSync(join(NOTES_DIR, rel), "utf8");
 export const fixtureFiles = (dir: string): string[] => readdirSync(dir).flatMap((e) => (statSync(join(dir, e)).isDirectory() ? fixtureFiles(join(dir, e)) : [join(dir, e)]));
 
+
+// ───────────────────────── Staging-Vault ─────────────────────────
+
+/** Den Staging-Vault aus `fixtures/vault/` bauen, samt Plugin-Einstellungen (`--setup` von `gui-smoke.ts` und `shots.ts`). */
+export function baueStagingVault(vaultName: string): void {
+  const vaultDir = stagingVaultDir(vaultName);
+  const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID });
+  console.log(`Staging-Vault gebaut: ${vaultDir}`);
+  for (const l of log) console.log(`  · ${l}`);
+  const quelle = join(FIXTURE_DIR, "plugin-data.json");
+  if (existsSync(quelle)) {
+    copyFileSync(quelle, join(vaultDir, ".obsidian", "plugins", PLUGIN_ID, "data.json"));
+    console.log("  · Plugin-Einstellungen aus fixtures/vault/plugin-data.json gesetzt");
+  }
+}
 
 // ───────────────────────── Zustand ─────────────────────────
 

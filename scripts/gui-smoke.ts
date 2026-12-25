@@ -21,17 +21,17 @@
  * noch einmal. Gemessen wird im eigenen Staging-Vault (`stagingVaultDir("diachronic")`), nie im Arbeits-Vault.
  * Hinweis: DOM-Prüfungen sind kein Layout-Beweis — wie die Seitenleiste aussieht, zeigen die Bilder in docs/images/.
  */
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, rechtsklickMenue, requireVisible, schliesseDialog, schliesseMenue } from "../../../tools/obsidian-cdp/cdp.js";
 import { createBilanz, parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
-import { buildVault, requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
+import { requireEigenerBuild, stagingVaultDir } from "../../../tools/obsidian-cdp/vault.js";
 import { resolveAll } from "../src/vendor/kit/critic-markup.js";
 import { stampedName } from "../src/vendor/kit/rotation.js";
 import { applyLetterEdits, LETTER_BODY } from "./fixture-lib.js";
 
-import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, bestaetige, befehl, datei, docIdAus, editorText, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, ordnerInhalt, q, schreibe, setzeEditorText, setzeZurueck, sleep, standDateien, warte, FREMDE } from "./smoke-lib.js";
+import { EDITOR, EINGANG, EXAMPLE, FIXTURE_DIR, KARTEN, LETTER, LETTER_COPY, PLUGIN_ID, REPO_NAME, REPO_ROOT, TABLE, baueStagingVault, bestaetige, befehl, datei, docIdAus, editorText, fixtureText, kartenIds, klickeKnopf, klickeStand, kommentiere, oeffne, oeffneAnsicht, ordnerInhalt, q, schreibe, setzeEditorText, setzeZurueck, sleep, standDateien, warte, FREMDE } from "./smoke-lib.js";
 
 /** Soll-Liste aller Prüfpunkte (der Nenner der Bilanz). */
 const PUNKTE = [
@@ -678,15 +678,7 @@ async function s31(cdp: Cdp): Promise<void> {
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
-  const vaultDir = stagingVaultDir(vaultName);
-  const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID });
-  console.log(`Staging-Vault gebaut: ${vaultDir}`);
-  for (const l of log) console.log(`  · ${l}`);
-  const quelle = join(FIXTURE_DIR, "plugin-data.json");
-  if (existsSync(quelle)) {
-    copyFileSync(quelle, join(vaultDir, ".obsidian", "plugins", PLUGIN_ID, "data.json"));
-    console.log("  · Plugin-Einstellungen aus fixtures/vault/plugin-data.json gesetzt");
-  }
+  baueStagingVault(vaultName);
   console.log("\nDen Vault in der Zweitinstanz registrieren (Rezept im Dateikopf) und dann:\n  npm run smoke:gui -- --port 9371");
 }
 
