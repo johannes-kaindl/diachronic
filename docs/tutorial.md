@@ -17,6 +17,6 @@ You received a letter as a Markdown file and want to send it back with your chan
 
    <a href="images/narrow.png"><img src="images/thumbs/narrow.png" width="380" alt="The review sidebar in a narrow window: three change cards with Accept, Reject and Comment, and a comment card with Reply and Resolve"></a>
 
-7. **Send it back.** *Send back* checks for changes you did not mark yet, counts the round up and opens the share sheet (Finder or share menu on a computer, the system share sheet on a phone).
+7. **Send it back.** *Send back* checks for changes you did not mark yet and asks for the form: choose *Note* if the other person uses Diachronic, *Redline PDF* if not. Then it counts the round up and opens the share sheet (Finder or share menu on a computer, the system share sheet on a phone).
 
-The file you send is the note itself. Whoever receives it sees the marks as readable text, and with Diachronic as cards. See [Send a note back and take over the answer](how-to/send-and-take-over.md) for the way back.
+With *Note* the file you send is the note itself. Whoever receives it sees the marks as readable text, and with Diachronic as cards. See [Send a note back and take over the answer](how-to/send-and-take-over.md) for the way back.

@@ -19,7 +19,7 @@ Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-
 - **Vorschläge, die du einzeln entscheidest.** „Änderungen markieren“ macht aus dem Unterschied zum Eingang Einfügungen, Löschungen und Ersetzungen. Geschrieben wird erst, wenn du einen Befehl startest.
 - **Prüf-Seitenleiste.** Eine Karte je Änderung mit Annehmen, Ablehnen und Kommentar, Kommentarfäden mit Antworten und „Erledigt“, in Textreihenfolge. Funktioniert auch auf dem Telefon.
 - **Kommentare** an Änderungen und an beliebigen Textstellen.
-- **Zurückschicken und übernehmen.** „Zurückschicken“ zählt die Runde hoch und öffnet das Teilen-Menü; eine zurückgekommene Datei mit derselben Dokument-Kennung wird als nächste Runde angeboten. Haben beide Seiten geändert, werden die Änderungen zusammengeführt, wo das sicher ist: Was die Gegenseite am Text geändert hat, steht als Vorschlag da; wo es nicht sicher ist, wird nichts geschrieben und du siehst den Unterschied. Siehe [Zurückschicken und die Antwort übernehmen](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md) (auf Englisch).
+- **Zurückschicken und übernehmen.** „Zurückschicken“ fragt, ob du die Notiz oder ein Redline-PDF schickst, zählt die Runde hoch und öffnet das Teilen-Menü; eine zurückgekommene Datei mit derselben Dokument-Kennung wird als nächste Runde angeboten. Haben beide Seiten geändert, werden die Änderungen zusammengeführt, wo das sicher ist: Was die Gegenseite am Text geändert hat, steht als Vorschlag da; wo es nicht sicher ist, wird nichts geschrieben und du siehst den Unterschied. Siehe [Zurückschicken und die Antwort übernehmen](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md) (auf Englisch).
 - **Drei Prüfansichten.** Karten in der Seitenleiste, auf Wunsch auch Knöpfe ✓ und ✕ im Text oder eine Prüffassung, die wie das Redline-PDF aussieht.
 - **KI-Korrektur (wahlweise).** „KI-Korrektur“ schickt den Text der Notiz an ein Sprachmodell deiner Wahl und schreibt dessen Korrekturen als Vorschläge, die du wie alle anderen annimmst oder ablehnst.
 - **Freigeben.** Sind keine Änderungen mehr offen, speichert „Freigeben“ die Version v1, nimmt die Kommentare aus dem Text und setzt den Status im Frontmatter.
@@ -61,7 +61,7 @@ npm run build   # erzeugt main.js
 3. Den Text frei überarbeiten, ohne besonderen Modus.
 4. **Änderungen markieren** ausführen. Deine Änderungen erscheinen als Vorschläge im Text.
 5. **Seitenleiste öffnen**: die Vorschläge als Karten, annehmen, ablehnen oder kommentieren.
-6. **Zurückschicken** zählt die Runde hoch und öffnet das Teilen-Menü für die Datei.
+6. **Zurückschicken** fragt nach der Form (die Notiz, oder ein Redline-PDF für jemanden ohne Diachronic), zählt die Runde hoch und öffnet das Teilen-Menü für die Datei.
 
 ## Verwendung
 
@@ -163,7 +163,7 @@ Ein Vorschlag ist eine CriticMarkup-Marke im Text (`{++neu++}`, `{--alt--}`, `{~
 
 - Stände sind Markdown-Dateien, Obsidian führt sie deshalb in Suche, Graph und Schnellwechsler, bis du den Ordner unter „Ausgeschlossene Dateien“ einträgst (Diachronic fragt einmal und öffnet die Einstellung). Die Stand-Notizen liegen in einem eigenen Ordner, ab Werk daneben, und bleiben dort sichtbar; trag auch ihn ein, wenn sie aus Suche und Graph verschwinden sollen. Plugins, die deine Notizen indexieren, etwa die semantische Suche, brauchen den Ordner in ihrer eigenen Ausschlussliste.
 - Am Mac öffnet *Zurückschicken* die exportierte Datei mit der Standard-App statt mit einem Teilen-Menü.
-- Die Leseansicht zeigt die Marken als schlichten Text; der Editor markiert sie.
+- Die Leseansicht zeichnet die Marken wie der Editor, aber ohne Farben je Autor. Eine Marke, die über mehr als einen Absatz, Listenpunkt oder eine Tabellenzelle reicht, bleibt dort als Zeichen stehen.
 - Eine zurückgekommene Datei mit neuen Marken der Absenderin neben nicht markierten Änderungen lässt sich nicht automatisch vergleichen.
 
 ## Dokumentation

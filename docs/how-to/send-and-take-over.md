@@ -8,7 +8,14 @@ summary: "Send a note back and take over the answer."
 
 ## Send back
 
-Run *Send back*. If you changed the text but did not mark the changes, a notice offers *Mark first* or *Send anyway*. Then the round in the properties counts up, the stand "Round N – outgoing" is saved and the share sheet opens with the note. On the Mac there is no share sheet to open: the exported file opens with the app your Mac has chosen for Markdown files, and you send it from there (or from the Finder). On the iPhone the share sheet opens.
+Run *Send back*. If you changed the text but did not mark the changes, a notice offers *Mark first* or *Send anyway*. Then Diachronic asks what to send:
+
+- **Note**: for someone who uses Diachronic. Their changes come back in this file, and you can take it over as the next round.
+- **Redline PDF**: for everyone else. The PDF shows your suggestions and comments to read; the answer comes back by other means, not as a file you can take over.
+
+Press Esc to send nothing; the round does not count up then.
+
+After your choice the round in the properties counts up, the stand "Round N – outgoing" is saved and the share sheet opens with the file. On the Mac there is no share sheet to open: the exported file opens with the app your Mac has chosen for this kind of file, and you send it from there (or from the Finder). On the iPhone the share sheet opens.
 
 ## Take over a returned file
 

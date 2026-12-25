@@ -19,7 +19,7 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 - **Suggestions you accept one by one.** "Mark changes" turns the difference to the incoming text into insertions, deletions and replacements. Nothing is written until you start a command.
 - **Review sidebar.** One card per change with Accept, Reject and Comment, comment threads with replies and "Resolve", all in text order. Works on the phone, too.
 - **Comments** on changes and on any passage of text.
-- **Send back and take over.** "Send back" counts the round up and opens the share sheet; a returned file with the same document id is offered as the next round. If both sides changed, the changes are combined where that is safe: what the other side changed in the text stands as suggestions, and where it is not safe nothing is written and you see the difference. See [Send a note back and take over the answer](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md).
+- **Send back and take over.** "Send back" asks whether to send the note or a redline PDF, counts the round up and opens the share sheet; a returned file with the same document id is offered as the next round. If both sides changed, the changes are combined where that is safe: what the other side changed in the text stands as suggestions, and where it is not safe nothing is written and you see the difference. See [Send a note back and take over the answer](https://github.com/johannes-kaindl/diachronic/blob/main/docs/how-to/send-and-take-over.md).
 - **Three review views.** Cards in the sidebar, optionally also ✓ and ✕ buttons in the text, or a review page that looks like the redline PDF.
 - **AI correction (optional).** "AI correction" sends the text of the note to a language model you choose and writes its corrections as suggestions you accept or reject like any other.
 - **Release.** When no change is open, "Release" saves version v1, removes the comments from the text and sets the status in the frontmatter.
@@ -28,7 +28,7 @@ A colleague writes a letter in Obsidian and sends it to you as one Markdown file
 ## Requirements
 
 - **Obsidian 1.16.2+**, desktop and mobile (iPhone and iPad).
-- No other plugin. Everything except the AI correction works offline. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
+- No other plugin. Everything except the AI correction works offline. Diachronic writes the notes you work on, its own folders of stands and stand notes, its settings and safety copies in its plugin folder, and, on **Send back**, a copy of the note or a PDF to share in the vault folder `.diachronic-export`. After you take over a returned file, that file goes to the trash (as set in Obsidian).
 - **Network:** the text of a note is sent only when you start **AI correction** (the text without properties and hidden block), to the endpoint set for it: one from [LLM Endpoint Manager](https://github.com/johannes-kaindl/llm-endpoint-manager) if it is installed, otherwise one from the list in Diachronic's settings. That endpoint can be on your computer or on a server elsewhere; you decide. Opening the connection section of the settings also asks the endpoints whether they are reachable and which models they offer, without any note text.
 
 ## Install
@@ -61,7 +61,7 @@ npm run build   # produces main.js
 3. Rework the text as you like, without any special mode.
 4. Run **Mark changes**. Your changes appear as suggestions in the text.
 5. Run **Open sidebar** to see them as cards; accept, reject or comment.
-6. **Send back** counts the round up and opens the share sheet for the file.
+6. **Send back** asks for the form (the note, or a redline PDF for someone without Diachronic), counts the round up and opens the share sheet for the file.
 
 ## Usage
 
@@ -165,7 +165,7 @@ A suggestion is a CriticMarkup mark in the text (`{++new++}`, `{--old--}`, `{~~o
 
 - Stands are Markdown files, so Obsidian lists them in search, the graph and the quick switcher until you add the folder under Excluded files (Diachronic asks once and opens the setting). The stand notes lie in a folder of their own, by default next to it, and stay visible there; add that folder too if you want them out of search and graph. Plugins that index your notes, such as semantic search, need the folder in their own exclude list.
 - On the Mac, *Send back* opens the exported file with your default app instead of a share menu.
-- The reading view shows the marks as plain text; the editor marks them.
+- The reading view draws the marks as the editor does, without colours per author. A mark that runs over more than one paragraph, list item or table cell stays as plain characters there.
 - A returned file that holds new marks of the sender next to unmarked changes cannot be compared automatically.
 
 ## Documentation

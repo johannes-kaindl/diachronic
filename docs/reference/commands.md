@@ -15,7 +15,7 @@ summary: "All commands of the plugin, and the buttons of the Review tab."
 | Comment on selection | `diachronic:comment` | Comments on the selected text (also in the editor context menu). |
 | Accept next change | `diachronic:accept-next` | Accepts the next open change from the cursor. |
 | Reject next change | `diachronic:reject-next` | Rejects it. |
-| Send back | `diachronic:send` | Counts the round up, saves "Round N – outgoing", opens the share sheet. |
+| Send back | `diachronic:send` | Asks whether to send the note or a redline PDF, counts the round up, saves "Round N – outgoing", opens the share sheet. |
 | Take over this file as the next round | `diachronic:take-over` | Treats the open note as a returned file. |
 | Release | `diachronic:release` | Saves a version, removes comments, sets status released. |
 | AI correction | `diachronic:ai-correct` | Sends the text of the note to the chosen model and writes its corrections as suggestions. |

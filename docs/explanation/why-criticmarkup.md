@@ -12,9 +12,9 @@ The suggestions are written as [CriticMarkup](https://criticmarkup.com/), an ope
 - **Other tools read it.** Several Obsidian plugins and Markdown editors understand the same marks. Diachronic does not depend on any of them, and it does not rely on how they treat the extra data in the hidden block; the marks themselves are the standard five forms only.
 - **No hidden state in the marks.** Author, time and state live in the hidden block, not in the marks. A mark can be copied, quoted or edited by any tool without breaking.
 
-This is how the example letter looks in Obsidian's reading view: the hidden block does not show, and the marks stay in the text as plain characters.
+This is how the example letter looks in Obsidian's reading view with Diachronic: the hidden block does not show, and the marks are drawn as in the editor. The file still holds the plain characters, and that is what a reader without the plugin sees.
 
-<img src="../images/reading.png" width="820" alt="The example letter in reading view: the properties, then the text with the CriticMarkup marks as plain characters, for example {~~möchten~>wollen~~} and a comment in double angle brackets">
+<img src="../images/reading.png" width="820" alt="The example letter in reading view: the properties, then the text with a replacement, an insertion and a deletion drawn as underlined and struck-through text, and a comment in square brackets">
 
 CriticMarkup has no escapes and no nesting. Diachronic therefore never writes a mark around text that contains one of the closing sequences, never nests a comment into a change, and refuses a change that would touch an existing mark instead of merging it silently.
 
