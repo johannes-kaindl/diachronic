@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.4"
+      "ref": "0.168.0"
     },
     "code-kit": {
-      "ref": "0.138.1"
+      "ref": "0.145.0"
     }
   },
   "targets": [
@@ -86,7 +86,8 @@
         "print-document",
         "print-profile",
         "theme-css-check",
-        "theme-roles"
+        "theme-roles",
+        "machine-read"
       ]
     },
     {
@@ -199,7 +200,8 @@
         "request-session",
         "safe-redirect-request",
         "secrets",
-        "shortcuts-bridge"
+        "shortcuts-bridge",
+        "trash-path"
       ],
       "rewrite": [
         [

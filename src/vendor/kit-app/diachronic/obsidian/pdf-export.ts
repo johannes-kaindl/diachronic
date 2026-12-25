@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // „Redline-PDF“ und „Saubere Fassung als PDF“ (Spec § 13). Die Notiz wird nur gelesen; die PDF-Datei entsteht neben ihr unter einem freien Namen.
 import { Notice } from "obsidian";
 import { countDroppedChars } from "../../../kit/pdf/dropped-chars";

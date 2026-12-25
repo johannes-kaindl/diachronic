@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/decide-mark.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/decide-mark.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Eine einzelne Marke an ihrer Stelle entscheiden (Varianten B und C): derselbe Schreibweg wie die Karten, abgelehnt, wenn dort nicht mehr die gesehene Marke steht.
 import { Notice, type TFile } from "obsidian";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";

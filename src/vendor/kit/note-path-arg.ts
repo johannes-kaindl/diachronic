@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/pure/note-path-arg.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/pure/note-path-arg.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** note-path-arg — ein Notiz-Pfad aus einem Werkzeug-Argument (ein Modell ruft mit frei erfundenen Werten auf): bleibt er im Vault und nennt er eine
  *  Markdown-Datei, kommt er unverändert (nur getrimmt) zurück, sonst `null`. Nichts wird umgeschrieben, kein Pfad „repariert“.
  *  Abgelehnt: kein Text, `..`, absolute Pfade, Backslash, Steuerzeichen (alles, was `checkRelPath` ablehnt), andere Endung als `.md`, und jeder Abschnitt, der

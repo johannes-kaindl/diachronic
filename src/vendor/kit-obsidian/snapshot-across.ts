@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände und Läufe ALLER Plugins eines Vaults, nur lesend (Welle 42, K-A, Design Runde A, F3: jedes Plugin zeigt seine eigenen Stände, Diachronic alle).
 //
 // Gelesen werden `<configDir>/plugins/<id>/snapshots/by-file/` (Stände je Datei) und `by-run/` (Läufe), dazu mit `legacy` je Plugin ein alter Lauf-Ordner (`run-snapshot`).
@@ -10,7 +10,7 @@
 import type { App, DataAdapter } from "obsidian";
 import { isValidPluginId } from "../kit/plugin-id";
 import { isSafeRunPath } from "../kit/run-manifest";
-import { type FileStand, listFileSnapshots, standTime } from "./file-snapshot";
+import { type FileStand, isEarlierStand, listFileSnapshots, standTime } from "./file-snapshot";
 import { type RunInfo, type RunLegacy, listRuns, runTouches } from "./run-snapshot";
 
 export interface PluginSnapshots {
@@ -47,7 +47,7 @@ async function walkTree(adapter: DataAdapter, tree: string, id: (rel: string) =>
       const path = rel.slice(0, Math.max(0, rel.lastIndexOf("/")));
       const time = standTime(leaf(rel));
       if (time === null || !isSafeRunPath(path)) unreadable++;
-      else files.push({ id: id(rel), path, time });
+      else files.push({ id: id(rel), path, time, ...(isEarlierStand(leaf(rel)) ? { earlier: true } : {}) });
     }
   }
   return { files, unreadable };

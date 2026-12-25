@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -464,7 +464,7 @@ defineStrings(DIACHRONIC_STRINGS);
 export const DIACHRONIC_TOOL_TEXTS_EN = {
   "tool.readFeedback": "Read the feedback on one tracked note: the suggestions (open, accepted, rejected) since the last Koda round and every comment thread with its replies. A rejected suggestion is marked; do not propose it again.",
   "tool.comment": "Put a comment on a passage of a tracked note. The quote must occur exactly once in the text; nothing is written otherwise. Needs the user's confirmation.",
-  "tool.proposeRevision": "Propose a revision of a tracked note. Give the revised text (or, with section, the new text of one passage); the plugin compares it with the note and inserts the differences as suggestions by Koda. Existing suggestions and comments must stay exactly as they are; do not write CriticMarkup yourself. Needs the user's confirmation.",
+  "tool.proposeRevision": "Propose a revision of a tracked note. Give the revised text (or, with section, the new text of one passage); the plugin compares it with the note and inserts the differences as suggestions by Koda. Comments must stay exactly as they are; open suggestions are not shown by read_note, so return the text as you read it and leave paragraphs that have one unchanged; do not write CriticMarkup yourself. Needs the user's confirmation.",
   "arg.path": "Vault path of the note (a .md file)",
   "arg.quote": "The passage to comment on, copied exactly from the note; it must occur once",
   "arg.text": "The comment",
@@ -479,6 +479,7 @@ export const DIACHRONIC_TOOL_TEXTS_EN = {
   "err.sectionNone": "The section does not occur in {0}; nothing was written",
   "err.sectionMany": "The section occurs {1} times in {0}; make it longer so that it is unique. Nothing was written",
   "err.markup": "The revised text holds CriticMarkup that is not in the note, or leaves out or changes a mark of the note. Existing suggestions and comments must stay exactly as they are, and you must not write marks yourself. Nothing was written",
+  "err.overlap": "A paragraph with an open suggestion must stay exactly as read_note shows it, as its own paragraph. Change only other paragraphs, or ask the user to decide the suggestion first. Nothing was written",
   "err.commentMarkup": "The comment text must not contain CriticMarkup delimiters or the Diachronic block markers. Nothing was written",
   "err.commentLong": "The comment is too long (at most {0} characters). Nothing was written",
   "err.control": "Control and direction characters (NUL, U+200E/F, U+202A-202E, U+2066-2069) are not allowed in the text. Nothing was written",
@@ -508,7 +509,7 @@ export const DIACHRONIC_TOOL_TEXTS_EN = {
 export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS_EN, string> = {
   "tool.readFeedback": "Liest die Rückmeldung zu einer verfolgten Notiz: die Vorschläge (offen, angenommen, abgelehnt) seit der letzten Koda-Runde und jeden Kommentarfaden mit Antworten. Ein abgelehnter Vorschlag ist markiert; schlage ihn nicht noch einmal vor.",
   "tool.comment": "Setzt einen Kommentar an eine Stelle einer verfolgten Notiz. Das Zitat muss genau einmal im Text vorkommen, sonst wird nichts geschrieben. Braucht die Bestätigung der Nutzerin.",
-  "tool.proposeRevision": "Schlägt eine Überarbeitung einer verfolgten Notiz vor. Gib den überarbeiteten Text an (oder mit section den neuen Text einer Stelle); das Plugin vergleicht ihn mit der Notiz und fügt die Unterschiede als Vorschläge von Koda ein. Bestehende Vorschläge und Kommentare müssen genau so bleiben, wie sie sind; schreibe selbst kein CriticMarkup. Braucht die Bestätigung der Nutzerin.",
+  "tool.proposeRevision": "Schlägt eine Überarbeitung einer verfolgten Notiz vor. Gib den überarbeiteten Text an (oder mit section den neuen Text einer Stelle); das Plugin vergleicht ihn mit der Notiz und fügt die Unterschiede als Vorschläge von Koda ein. Kommentare müssen genau so bleiben, wie sie sind; offene Vorschläge zeigt read_note nicht, gib den Text so zurück, wie du ihn gelesen hast, und ändere Absätze mit offenem Vorschlag nicht; schreibe selbst kein CriticMarkup. Braucht die Bestätigung der Nutzerin.",
   "arg.path": "Vault-Pfad der Notiz (eine .md-Datei)",
   "arg.quote": "Die Stelle, die kommentiert wird, genau aus der Notiz kopiert; sie muss einmal vorkommen",
   "arg.text": "Der Kommentar",
@@ -523,6 +524,7 @@ export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS
   "err.sectionNone": "Die Stelle kommt in {0} nicht vor; nichts geschrieben",
   "err.sectionMany": "Die Stelle kommt {1}-mal in {0} vor; mach sie länger, damit sie eindeutig ist. Nichts geschrieben",
   "err.markup": "Der überarbeitete Text enthält CriticMarkup, das nicht in der Notiz steht, oder lässt eine Marke der Notiz weg oder ändert sie. Bestehende Vorschläge und Kommentare müssen genau so bleiben, und du darfst keine Marken selbst schreiben. Nichts geschrieben",
+  "err.overlap": "Ein Absatz mit offenem Vorschlag muss genau so bleiben, wie read_note ihn zeigt, als eigener Absatz. Ändere nur andere Absätze oder bitte die Nutzerin, zuerst über den Vorschlag zu entscheiden. Nichts geschrieben",
   "err.commentMarkup": "Der Kommentartext darf keine CriticMarkup-Begrenzer und keine Markierungen des Diachronic-Blocks enthalten. Nichts geschrieben",
   "err.commentLong": "Der Kommentar ist zu lang (höchstens {0} Zeichen). Nichts geschrieben",
   "err.control": "Steuer- und Richtungszeichen (NUL, U+200E/F, U+202A-202E, U+2066-2069) sind im Text nicht erlaubt. Nichts geschrieben",

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** fetch-fragment — grobe Abbruchgrenze für Text eines Modells, der in eine Notiz geschrieben wird: kommt darin ein Fragment vor, aus dem beim Rendern ein Abruf werden kann
  *  (Bild, Einbettung, Link-Ziel, Adresse, Tag, der lädt), ist der Text abzulehnen. Herkunft: diachronic Koda-Werkzeuge (Welle 48, review-2: Fernbild im Vorschlags- oder Kommentartext
  *  ist ein Abflussweg bei Prompt-Injektion). Gegenstück zu `neutralizeModelMarkdown` (das entschärft, dies lehnt ab); ein Fremdaufrufer wie koda-agent, der Modelltext schreibt, nimmt es mit. */

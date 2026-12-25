@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/redline-pdf.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/redline-pdf.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das IR für „Redline-PDF“ und „Saubere Fassung“ (Spec § 13), direkt aus dem CriticMarkup der Notiz gebaut. Schreibt nichts.
 // Nie im PDF: Frontmatter, Metadaten-Block, `%%`- und HTML-Kommentare, erledigte Kommentare, Pfade aus Wikilinks, Links und Einbettungen.
 // Das PDF geht an Dritte: Bleibt außerhalb von Code etwas davon stehen, das sich nicht sicher zerlegen lässt, entsteht keines (`hidden-text`).
@@ -10,6 +10,7 @@ import { t } from "../../../kit/i18n";
 import { splitDoc } from "./meta-zone";
 import { diachronicReview } from "./review";
 import type { DocMeta } from "./types";
+import { baseName } from "../../../kit/rel-path";
 
 export type PdfMode = "redline" | "clean";
 /** Kopf des Redline-PDF; `date` ist schon für die Anzeige geschrieben. */
@@ -59,7 +60,7 @@ function cutHidden(text: string): string | null {
 }
 
 /** Der letzte Teil eines Pfads, ohne `.md`. */
-const leaf = (path: string): string => path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+const leaf = (path: string): string => baseName(path).replace(/\.md$/i, "");
 
 /** Von Links bleibt, was man liest: beim Wikilink der Anzeigetext, sonst der Name ohne Pfad und Abschnitt; beim Link auf eine Datei im Vault sein Text. Einbettungen entfallen. Web-Adressen bleiben. */
 function displayLinks(text: string): string {

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/pure/stand-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/pure/stand-file.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * stand-file — ein gespeicherter Stand (code-kit `version-chain`) als Markdown-Datei.
  *

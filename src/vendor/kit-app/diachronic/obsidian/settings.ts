@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { PluginSettingTab, type App, type Plugin, type Setting, type SettingDefinitionItem } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { DEFAULT_SETTINGS, REVIEW_VIEWS, type DiachronicSettings, type ReviewView } from "../core/settings";

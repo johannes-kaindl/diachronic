@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
@@ -848,8 +848,8 @@ async function preparedTakeOver(deps: CommandDeps, openStore: OpenStore, call: C
   if (adopt) {
     if (known) throw new CliActionError("refused", `${known.path} already carries this document id; nothing was written`, "Use diachronic:take-over.");
     const into = call.values.into ?? "";
-    const file = call.app.vault.getAbstractFileByPath(into);
-    if (!(file instanceof TFile) || file.extension !== "md" || file.path === read.file.path) throw new CliActionError("usage", "into= does not name another note", "Give the path of the note that receives the text.");
+    const file = call.app.vault.getFileByPath(into);
+    if (!file || file.extension !== "md" || file.path === read.file.path) throw new CliActionError("usage", "into= does not name another note", "Give the path of the note that receives the text.");
     if (readDocMeta(await readText(deps, docFor(call.app, file)))) throw new CliActionError("refused", `${file.path} is tracked under another document id; nothing was written`, "Choose a note that is not tracked.");
     target = file;
   } else {

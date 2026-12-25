@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Befehl „KI-Korrektur“: den Text der geführten Notiz an den gewählten Endpunkt schicken und die Antwort als Vorschläge mit dem Autor „KI“ in die Notiz schreiben.
 import { errorMessage } from "../../../kit/error-message";
 import { Notice } from "obsidian";

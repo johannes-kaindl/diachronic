@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Obsidian-Teil der Koda-Werkzeuge (`core/koda-tools.ts`): Notiz lesen und schreiben, Stand „vor Koda-Runde“. Dieselben Schreibwege wie die Befehle.
 import { TFile } from "obsidian";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";

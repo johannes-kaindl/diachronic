@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/correction.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/correction.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // KI-Korrektur: Prompt und Antwortvertrag. Das Modell liefert den ganzen korrigierten Text ohne Beiwerk; geprüft wird vor jedem Schreiben, die Vorschläge entstehen auf dem Markierweg (`markRound`).
 import { codeSpans, parseCritic } from "../../../kit/critic-markup";
 

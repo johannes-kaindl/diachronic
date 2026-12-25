@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Koda-Werkzeuge (Spec § 12): Diachronic bietet dem Wirt (koda-agent) drei Werkzeuge nach dem Kit-Vertrag `tool-provider`.
 // Koda schreibt nie in den Text: es liefert Text, das Plugin vergleicht (wie „Änderungen markieren“) und setzt Vorschläge und Kommentare mit dem Autor „Koda“,
 // nach einer Bestätigung und mit Stand davor. Rein: alles Obsidian-Abhängige kommt über {@link KodaHost}. Fehler sind Werte, nie Ausnahmen.
@@ -12,6 +12,7 @@ import { visibleLine } from "../../../kit/visible-line";
 import { readDocMeta } from "./doc-meta";
 import { DIACHRONIC_TOOL_TEXTS } from "../strings";
 import { parseCritic } from "../../../kit/critic-markup";
+import { machineReadText } from "../../../kit/machine-read";
 import { markRound, rejectedIn } from "./marking";
 import { joinDoc, splitDoc, ZONE_MARKERS } from "./meta-zone";
 import { diachronicReview } from "./review";
@@ -238,6 +239,73 @@ function sameMarks(base: string, revised: string): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i]) && unclosedKinds(base) === unclosedKinds(revised);
 }
 
+/** Die Absätze (durch Leerzeilen getrennt, ohne abschließende Umbrüche). */
+function paragraphs(body: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  let from = 0;
+  for (const sep of body.matchAll(/(?:\r?\n[ \t]*){2,}|(?:\r?\n)+$/g)) {
+    if (sep.index > from) out.push([from, sep.index]);
+    from = sep.index + sep[0].length;
+  }
+  if (from < body.length) out.push([from, body.length]);
+  return out;
+}
+
+/** Kodas Fassung des gezeigten Textes auf den Rohtext legen, ohne zu raten: Absätze mit offenem Vorschlag bleiben Zeichen für Zeichen stehen und müssen in Kodas Fassung unverändert und als eigene Absätze vorkommen; `null`, wenn nicht. */
+function keepOpenParagraphs(body: string, revised: string): string | null {
+  const changes = parseCritic(body, { skipFrontmatter: false }).marks.filter((m) => m.kind !== "comment" && m.kind !== "highlight");
+  const all = paragraphs(body);
+  const span = (i: number): [number, number] => all[i] ?? [0, 0];
+  const held = new Set<number>();
+  all.forEach(([a, b], i) => { if (changes.some((m) => m.start < b && m.end > a)) held.add(i); });
+  // Eine Marke über eine Leerzeile hält alle berührten Absätze; ein Absatz, der gezeigt leer ist, braucht einen Nachbarn als Anker.
+  const regions: Array<[number, number]> = [];
+  for (const i of [...held].sort((x, y) => x - y)) {
+    const last = regions[regions.length - 1];
+    if (last && (i <= last[1] + 1 || changes.some((m) => m.start < span(last[1])[1] && m.end > span(i)[0]))) last[1] = i;
+    else regions.push([i, i]);
+  }
+  for (const r of regions) {
+    while (machineReadText(body.slice(span(r[0])[0], span(r[1])[1])).trim() === "") {
+      if (r[0] > 0) r[0]--; else if (r[1] < all.length - 1) r[1]++; else return null;
+    }
+  }
+  const view = machineReadText(body);
+  const blankBefore = /(?:^|\n[ \t]*\r?\n)[ \t]*$/;
+  const blankAfter = /^[ \t]*(?:$|\r?\n[ \t]*(?:\r?\n|$))/;
+  let out = "";
+  let cursor = 0;
+  for (const [first, last] of regions) {
+    const raw = body.slice(span(first)[0], span(last)[1]);
+    const shown = machineReadText(raw);
+    const at = revised.indexOf(shown, cursor);
+    if (at < 0 || occurrences(revised, shown).length !== 1 || occurrences(view, shown).length !== 1) return null;
+    if (!blankBefore.test(revised.slice(0, at)) || !blankAfter.test(revised.slice(at + shown.length))) return null;
+    out += revised.slice(cursor, at) + raw;
+    cursor = at + shown.length;
+  }
+  return out + revised.slice(cursor);
+}
+
+/** Die Paare aus Marke und direkt folgendem Kommentar: der Kommentar gehört zu ihr. */
+function commentPairs(text: string): string[] {
+  const marks = parseCritic(text, { skipFrontmatter: false }).marks;
+  return marks.flatMap((m, i) => {
+    const prev = marks[i - 1];
+    return m.kind === "comment" && prev && prev.end === m.start ? [text.slice(prev.start, m.end)] : [];
+  });
+}
+
+/** Ob jedes solche Paar danach noch mindestens so oft vorkommt. */
+function commentsStay(before: string, after: string): boolean {
+  const left = commentPairs(after);
+  return commentPairs(before).every((pair) => {
+    const at = left.indexOf(pair);
+    if (at >= 0) left.splice(at, 1);
+    return at >= 0;
+  });
+}
+
 type Proposal =
   | { ok: true; text: string; entries: number; first: string[]; nothing: false; skipped: string[] }
   | { ok: true; nothing: true; skipped: string[] }
@@ -255,16 +323,27 @@ function propose(host: KodaHost, say: Say, path: string, text: string, meta: Doc
   const lines = (x: string): string => x.replace(/\r\n|\n/g, eol);
   revised = lines(revised);
   if (section !== null) section = lines(section);
+  // `read_note` zeigt offene Vorschläge nicht (`machineReadText`): liegt Kodas Fassung auf diesem Text, wird sie unten mit den Marken zusammengeführt.
+  const view = machineReadText(parts.body);
+  let source = parts.body;
   let body = revised;
   if (section !== null) {
-    const hits = occurrences(parts.body, section);
+    let hits = occurrences(source, section);
+    // Liegen offene Vorschläge in der Notiz, bezieht sich `section` auf den gezeigten Text (auch eine Stelle, die der Rohtext wörtlich trägt).
+    if (view !== parts.body && occurrences(view, section).length > 0) { source = view; hits = occurrences(view, section); }
     if (hits.length === 0) return { ok: false, result: bad("section", say("err.sectionNone", path)) };
     if (hits.length > 1) return { ok: false, result: bad("section", say("err.sectionMany", path, hits.length)) };
     const at = hits[0] ?? 0;
-    body = parts.body.slice(0, at) + revised + parts.body.slice(at + section.length);
+    body = source.slice(0, at) + revised + source.slice(at + section.length);
+  }
+  if (view !== parts.body && sameMarks(view, body) && !sameMarks(parts.body, body)) {
+    const kept = keepOpenParagraphs(parts.body, body);
+    if (kept === null) return { ok: false, result: bad("revised", say("err.overlap")) };
+    body = kept;
   }
   if (body.includes(ZONE_MARKERS.begin) || body.includes(ZONE_MARKERS.end) || (/^---\r?\n/.test(body) && !/^---\r?\n/.test(parts.body))) return { ok: false, result: bad("revised", say("err.zone")) };
   if (!sameMarks(parts.body, body)) return { ok: false, result: bad("revised", say("err.markup")) };
+  if (!commentsStay(parts.body, body)) return { ok: false, result: bad("revised", say("err.markup")) };
   const r = markRound({ text: joinDoc({ ...parts, body }), baseBody: parts.body, author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, newId: () => host.newId(), rejected: rejectedIn(parts.entries, meta.round) });
   if (!r.ok) return r.reason === "nothing-changed" ? { ok: true, nothing: true, skipped: r.skipped ?? [] } : { ok: false, result: failed(say("err.refused", r.reason)) };
   if (insertedPieces(r.added.map((e) => e.quote.exact)).some(hasFetchFragment)) return { ok: false, result: bad("revised", say("err.remote")) };

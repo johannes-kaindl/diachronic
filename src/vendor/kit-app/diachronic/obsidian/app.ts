@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.4, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorInfoField, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -38,6 +38,7 @@ import { parseCritic, type CriticMark } from "../../../kit/critic-markup";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
 import type { StandNameStrings } from "../core/stand-plan";
+import { followSnapshotRenames } from "../../../kit-obsidian/file-snapshot";
 
 /** Kennung für Dokumente, Stände und Einträge: `crypto.randomUUID` ohne Bindestriche (Kleinbuchstaben und Ziffern, dateinamentauglich), wie die anderen Plugins. */
 const randomId = (): string => crypto.randomUUID().replace(/-/g, "");
@@ -211,7 +212,9 @@ export class DiachronicApp {
     });
 
     // Die Ansicht folgt der aktiven Notiz; Änderungen am Text bauen die Liste (entprellt) neu auf.
+    // Obsidians `debounce` statt code-kit `debounced`: öffentliche Host-API mit derselben Wirkung; nur Neuzeichnen, beim Entladen geht nichts verloren.
     const rebuild = debounce(() => { this.rebuildAuthors(); this.view()?.refresh(); }, 300, true);
+    followSnapshotRenames(plugin);
     plugin.registerEvent(this.app.workspace.on("file-open", (file) => { this.rebuildAuthors(); this.view()?.notifyFileOpen(file?.path ?? null); }));
     plugin.registerEvent(this.app.workspace.on("active-leaf-change", () => { this.rebuildAuthors(); this.view()?.notifyFileOpen(activeDoc(this.app)?.file.path ?? null); }));
     plugin.registerEvent(this.app.vault.on("modify", (file) => { if (file.path === activeDoc(this.app)?.file.path) rebuild(); }));
