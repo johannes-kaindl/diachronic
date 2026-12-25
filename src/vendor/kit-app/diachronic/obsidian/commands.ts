@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, settledBase, startDocument, type MarkResult } from "../core/marking";
@@ -41,6 +41,8 @@ export interface CommandDeps {
     confirm: (opts: ConfirmOptions) => Promise<boolean>;
     askComment: (opts: CommentPrompt) => Promise<string | null>;
     showDiff: (opts: DiffView) => void;
+    /** Beim Zurückschicken: die Notiz oder das Redline-PDF; `null` bei Abbruch. */
+    askSendForm: () => Promise<"note" | "pdf" | null>;
     /** Eine Notiz aus der Liste wählen (`preferred` steht vorn); `null` bei Abbruch. */
     pickNote: (files: TFile[], preferredStem: string) => Promise<TFile | null>;
   };

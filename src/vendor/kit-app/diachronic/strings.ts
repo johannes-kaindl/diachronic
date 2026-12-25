@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -81,6 +81,8 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "send.unmarked": "You changed the text but did not mark the changes yet.",
   "send.markFirst": "Mark first",
   "send.sendAnyway": "Send anyway",
+  "send.form": "Send the note if the other person uses Diachronic: their changes come back into it. For everyone else there is the PDF, with your suggestions and comments to read.",
+  "send.formNote": "Note",
   "cmd.release": "Release",
   "stand.beforeRelease": "Before release",
   "release.openOne": "{0} change is still open. Decide on it before releasing.",
@@ -308,6 +310,8 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "send.unmarked": "Du hast den Text geändert, die Änderungen aber noch nicht markiert.",
   "send.markFirst": "Erst markieren",
   "send.sendAnyway": "Trotzdem schicken",
+  "send.form": "Schick die Notiz, wenn die andere Person Diachronic nutzt: Ihre Änderungen kommen darin zurück. Für alle anderen gibt es das PDF, deine Vorschläge und Kommentare stehen darin zum Lesen.",
+  "send.formNote": "Notiz",
   "cmd.release": "Freigeben",
   "stand.beforeRelease": "Vor Freigabe",
   "release.openOne": "{0} Änderung ist noch offen. Entscheide darüber, bevor du freigibst.",

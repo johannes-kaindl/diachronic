@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/page-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/page-model.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Prüffassung (Variante C): die Notiz ohne Frontmatter und Metadaten-Block, Zeile für Zeile, mit den Marken als Stücken und den Kommentarfäden als Randnotizen.
 import type { CriticMark } from "../../../kit/critic-markup";
 import type { ReviewStoreError } from "../../../kit/critic-review";

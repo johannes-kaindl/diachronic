@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/redline-pdf.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/redline-pdf.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Das IR für „Redline-PDF“ und „Saubere Fassung“ (Spec § 13), direkt aus dem CriticMarkup der Notiz gebaut. Schreibt nichts.
 // Nie im PDF: Frontmatter, Metadaten-Block, `%%`- und HTML-Kommentare, erledigte Kommentare, Pfade aus Wikilinks, Links und Einbettungen.
 // Das PDF geht an Dritte: Bleibt außerhalb von Code etwas davon stehen, das sich nicht sicher zerlegen lässt, entsteht keines (`hidden-text`).

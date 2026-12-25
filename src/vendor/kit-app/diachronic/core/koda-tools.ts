@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Koda-Werkzeuge (Spec § 12): Diachronic bietet dem Wirt (koda-agent) drei Werkzeuge nach dem Kit-Vertrag `tool-provider`.
 // Koda schreibt nie in den Text: es liefert Text, das Plugin vergleicht (wie „Änderungen markieren“) und setzt Vorschläge und Kommentare mit dem Autor „Koda“,
 // nach einer Bestätigung und mit Stand davor. Rein: alles Obsidian-Abhängige kommt über {@link KodaHost}. Fehler sind Werte, nie Ausnahmen.

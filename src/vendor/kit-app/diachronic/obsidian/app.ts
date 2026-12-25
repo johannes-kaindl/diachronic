@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorInfoField, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -30,10 +30,12 @@ import { PageReviewModal } from "./page-review";
 import { createLlmConnection, type LlmConnection } from "../../../kit-obsidian/llm-connection";
 import { installFolderHide, type FolderHideHandle } from "../../../kit-obsidian/folder-hide";
 import { registerCliActions, type CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { askChoice } from "../../../kit-obsidian/choice-modal";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { criticEditorExtension, criticRefresh } from "../../../kit-obsidian/critic-editor";
+import { criticReadingPostProcessor } from "../../../kit-obsidian/critic-reading";
 import { parseCritic, type CriticMark } from "../../../kit/critic-markup";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
@@ -101,6 +103,11 @@ export class DiachronicApp {
         confirm: (opts) => confirmAction(this.app, opts),
         askComment: (opts) => promptText(this.app, { title: opts.title, placeholder: opts.placeholder, okLabel: opts.send, cancelLabel: opts.cancel, multiline: (opts.rows ?? 5) > 1, rows: opts.rows, initial: opts.initial, allowEmpty: opts.optional === true }),
         showDiff: (opts) => { showDiff(this.app, opts); },
+        // Ohne Abbrechen-Knopf: Obsidian fokussiert den ersten Knopf, Enter schickt so die Notiz wie bisher; Esc bricht ab.
+        askSendForm: () => askChoice(this.app, {
+          title: t("cmd.send"), message: t("send.form"),
+          options: [{ value: "note", label: t("send.formNote"), cta: true }, { value: "pdf", label: t("cmd.redlinePdf") }],
+        }),
         pickNote: (files, stem) => pickTarget(this.app, files, stem),
       },
     };
@@ -136,13 +143,15 @@ export class DiachronicApp {
     plugin.addSettingTab(settingTab);
     this.settingTab = settingTab;
     plugin.register(() => { settingTab.dispose(); });
-    // Der Ordner der Stände bleibt im Vault und wird nur im Datei-Explorer ausgeblendet; das Hauptfenster, nicht `activeDocument` (beim Laden ungewiss).
+    // Der Ordner der Stände bleibt im Vault und wird nur im Datei-Explorer ausgeblendet.
     this.app.workspace.onLayoutReady(() => {
-      this.folderHide = installFolderHide(this.app.workspace.rootSplit.doc, this.settings.standFolder, this.settings.hideStandFolder, () => {});
+      this.folderHide = installFolderHide(this.app, this.settings.standFolder, this.settings.hideStandFolder, () => {});
     });
     plugin.register(() => { this.folderHide?.remove(); });
 
     plugin.registerView(VIEW_TYPE, (leaf: WorkspaceLeaf) => new DiachronicView(leaf, deps));
+    // Die Leseansicht zeichnet dieselben Marken, ohne Knöpfe und ohne die Farbe je Autor.
+    plugin.registerMarkdownPostProcessor(criticReadingPostProcessor());
     plugin.registerEditorExtension(criticEditorExtension({
       onMarkClick: (mark) => {
         const doc = this.settings.reviewView === "page" ? activeDoc(this.app) : null;

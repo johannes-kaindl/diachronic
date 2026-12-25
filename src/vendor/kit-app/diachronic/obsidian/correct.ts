@@ -1,11 +1,12 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Befehl „KI-Korrektur“: den Text der geführten Notiz an den gewählten Endpunkt schicken und die Antwort als Vorschläge mit dem Autor „KI“ in die Notiz schreiben.
 import { errorMessage } from "../../../kit/error-message";
 import { Notice } from "obsidian";
 import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { askFor, LlmAskError } from "../../../kit-obsidian/llm-ask";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
-import { t } from "../../../kit/i18n";
+import { transportErrorSentence } from "../../../kit-obsidian/transport-error-texts";
+import { getLang, t } from "../../../kit/i18n";
 import { CORRECTION_MAX_CHARS, CORRECTION_PROMPT, correctionAnswer } from "../core/correction";
 import { readDocMeta } from "../core/doc-meta";
 import { markRound, rejectedIn } from "../core/marking";
@@ -83,7 +84,7 @@ export function createCorrection(deps: CommandDeps, llm: () => Pick<LlmConnectio
         new Notice(await correct(doc, controller.signal));
       } catch (e) {
         const failed = e instanceof LlmAskError ? e : null;
-        new Notice(failed?.kind === "aborted" ? t("ai.cancelled") : t("ai.failed", failed ? failed.detail || failed.kind : errorMessage(e)));
+        new Notice(failed?.kind === "aborted" ? t("ai.cancelled") : t("ai.failed", failed ? transportErrorSentence(failed.detail, getLang()) ?? (failed.detail || failed.kind) : errorMessage(e)));
       } finally {
         progress.hide();
         running = null;

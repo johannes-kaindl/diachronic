@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, type App, type TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
 import { readDocMeta } from "../core/doc-meta";
@@ -13,10 +13,12 @@ import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { pickNote } from "../../../kit-obsidian/pick-note";
 import { shareExport, shareExportStrings } from "../../../kit-obsidian/share-export";
 import { isInFolder } from "../../../kit/folder-scope";
+import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { authorOrNotice, loadMarkBase, markChangesCommand, markedStand, readText, refusal, type CommandDeps } from "./commands";
 import { writeDoc, type ActiveDoc, type WriteOutcome } from "./editor-io";
+import { buildPdf, MIME_PDF } from "./pdf-export";
 import { diffSegments, readableText } from "./stands-panel";
 
 /** Liegt der Pfad im Stand-Ordner oder im Ordner der Commit-Notizen (oder ist es einer der Ordner selbst)? Beide sind bewachte Grenzen: was darin liegt, ist nie eine Ankunft und nie ein Ziel, deshalb die weite Lesart des Dateisystems (Groß-/Kleinschreibung, Punkte und Leerzeichen am Ende). */
@@ -281,7 +283,20 @@ export async function writeSend(deps: CommandDeps, doc: ActiveDoc, author: strin
 export const EXPORT_DIR = ".diachronic-export";
 
 async function doSend(deps: CommandDeps, doc: ActiveDoc, author: string): Promise<void> {
+  // Vor dem Hochzählen gefragt: ein Abbruch hinterlässt weder Runde noch Stand.
+  const form = await deps.ui.askSendForm();
+  if (form === null) return;
   const r = await writeSend(deps, doc, author);
   if (!r.ok) { new Notice(r.reason === "not-tracked" ? t("review.notTracked") : refusal(r.reason)); return; }
-  await shareExport(deps.app, new TextEncoder().encode(r.text), { dir: EXPORT_DIR, fileName: doc.file.name, mime: "text/markdown", strings: shareExportStrings(getLang()) });
+  const strings = shareExportStrings(getLang());
+  if (form === "note") {
+    await shareExport(deps.app, new TextEncoder().encode(r.text), { dir: EXPORT_DIR, fileName: doc.file.name, mime: "text/markdown", strings });
+    return;
+  }
+  let pdf: ReturnType<typeof buildPdf>;
+  try { pdf = buildPdf(deps, doc, r.text, "redline"); } catch (e) { pdf = { ok: false, message: errorMessage(e) }; }
+  // Die Runde ist gezählt, der Stand gespeichert: es fehlt nur das PDF, und das nennt die Meldung.
+  if (!pdf.ok) { new Notice(t("notice.pdfFailed", pdf.message)); return; }
+  if (pdf.dropped > 0) new Notice(t("notice.pdfDropped", pdf.dropped));
+  await shareExport(deps.app, pdf.bytes, { dir: EXPORT_DIR, fileName: `${pdf.baseName}.pdf`, mime: MIME_PDF, strings });
 }

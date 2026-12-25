@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/editor-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App, Editor, TFile } from "obsidian";
 import { mainMarkdownView } from "../../../kit-obsidian/main-markdown-view";
 import { sourceEditor, obsidianWritePorts } from "../../../kit-obsidian/write-ports";

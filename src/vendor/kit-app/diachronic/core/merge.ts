@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/merge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/merge.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Drei-Wege-Zusammenführen zweier Fassungen einer Notiz (Spec § 10.2): was sich nicht überschneidet, wird übernommen; überlappende Stellen kommen in zwei Fassungen zurück,
 // aus denen der Markierweg (`markRound`) Vorschläge macht. Verglichen wird zeilenweise und, wo beide Seiten dieselben Zeilen anfassen, darin wortweise (Marken, Code, Links
 // und Adressen sind je eine Einheit); in Frontmatter und hinter dem Metadaten-Block nur zeilenweise. Im Zweifel wird nicht zusammengeführt, sondern mit Grund abgelehnt.

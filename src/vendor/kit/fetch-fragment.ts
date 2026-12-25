@@ -1,13 +1,18 @@
-// vendored from obsidian-kit@0.168.0, src/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** fetch-fragment — grobe Abbruchgrenze für Text eines Modells, der in eine Notiz geschrieben wird: kommt darin ein Fragment vor, aus dem beim Rendern ein Abruf werden kann
- *  (Bild, Einbettung, Link-Ziel, Adresse, Tag, der lädt), ist der Text abzulehnen. Herkunft: diachronic Koda-Werkzeuge (Welle 48, review-2: Fernbild im Vorschlags- oder Kommentartext
- *  ist ein Abflussweg bei Prompt-Injektion). Gegenstück zu `neutralizeModelMarkdown` (das entschärft, dies lehnt ab); ein Fremdaufrufer wie koda-agent, der Modelltext schreibt, nimmt es mit. */
+// vendored from code-kit@0.148.1, src/ts/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Coarse refusal for text of a model that is about to be written into a note: when it holds a fragment that can turn into a request on rendering (an image, an embed, a
+ *  link target, an address, a tag that loads), the text is to be refused.
+ *
+ *  Counterpart of `neutralizeModelMarkdown` (that one defuses, this one refuses). A remote image in a suggested or commented text is a way out for data under prompt injection.
+ *
+ *  Origin: diachronic's tools for Koda (Welle 48), via obsidian-kit `src/pure/fetch-fragment.ts` (Welle 50). Pure, linear. */
 
-/** Fragmente, aus denen beim Rendern ein Abruf werden kann: Bild und Einbettung (`![`), Ziel eines Links oder Bildes (`](`), Referenz-Definition (`]:`), jede Adresse (`//`, `://`, auch ohne Schrägstriche `http:`, `https:`, und `\\`), `data:`, die Tags und
- *  Attribute, die laden (`<img`, `<iframe`, `<object`, `<embed`, `<svg`, `src=`, `srcset=`, `url(`) und `<` vor Buchstabe, `/` oder `!`. Feste Zeichenfolgen nach Faltung von Leerraum und Kleinschreibung,
- *  ohne Rücksicht auf Zeilenumbrüche: ein Regex über Markdown wird nicht dicht (CORE-DATA-04), also irrt die Prüfung Richtung Ablehnen. */
+/** An image or an embed (`![`), the target of a link or image (`](`), a reference definition (`]:`), every address (`//`, also without slashes `http:`, `https:`, and `\\`),
+ *  `data:`, the tags and attributes that load, and `<` in front of a letter, `/` or `!`. Fixed strings after folding case, none of them holds white space, so a line break
+ *  hides nothing: a pattern over Markdown never gets tight, so the check errs towards refusing. */
 const FETCH_FRAGMENTS: readonly string[] = ["![", "](", "]:", "//", "http:", "https:", "\\", "data:", "<img", "<iframe", "<object", "<embed", "<svg", "src=", "srcset=", "url("];
+
+/** Whether `text` holds such a fragment. `false` is no proof that a renderer loads nothing. */
 export function hasFetchFragment(text: string): boolean {
-  const t = text.toLowerCase().replace(/\s+/g, " ");
+  const t = text.toLowerCase();
   return FETCH_FRAGMENTS.some((f) => t.includes(f)) || /<[a-z/!]/.test(t);
 }

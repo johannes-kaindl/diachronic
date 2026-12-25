@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/obsidian/page-review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/page-review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Prüf-Variante C: die Notiz wie im Redline-PDF, Kommentare am Rand, ✓ und ✕ an jeder Änderung. Ein Modal, damit das Plugin bei einer Ansicht bleibt (UI-STANDARD §1).
 // Fremder Text erscheint nur als Text (`renderRedline`, das unsichtbare Zeichen sichtbar macht), nie als gerendertes Markdown.
 import { Modal, type TFile } from "obsidian";

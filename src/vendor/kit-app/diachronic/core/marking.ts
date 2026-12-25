@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.168.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { markChanges, type MarkChangesRefusal } from "../../../kit/critic-compare";
-import { parseCritic, resolveAll, type CriticKind } from "../../../kit/critic-markup";
+// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { markChanges, verifyMarked, type MarkChangesRefusal, type MarkChangesResult } from "../../../kit/critic-compare";
+import { parseCritic, resolveAll, resolveMarks, type CriticKind, type CriticMark } from "../../../kit/critic-markup";
 import type { FrontmatterPatchResult } from "../../../kit/frontmatter-patch";
 import { quoteAt, type TextQuote } from "../../../kit/text-anchor";
 import { writeDocMeta } from "./doc-meta";
@@ -72,6 +72,65 @@ export type MarkResult =
 const KIND_OF: Partial<Record<CriticKind, EntryKind>> = { insertion: "insertion", deletion: "deletion", substitution: "substitution" };
 
 /**
+ * Die eigenen Änderungen neben Vorschlägen, die der Eingang nicht kennt. Nach einer Übernahme mit Überschneidungen steht der Text der Gegenseite im Eingang frei und in der Notiz als ihr
+ * offener Vorschlag (annehmen = Eingang). Wort für Wort verglichen, gälte dieser Vorschlag als eigene Änderung mitten in einer Marke, und nichts ließe sich markieren.
+ *
+ * Verglichen wird deshalb mit diesen Vorschlägen als angenommen; danach stehen sie wieder da, wo sie standen. `null`, wenn das nicht eindeutig geht: ein Vorschlag ohne offenen Eintrag (von
+ * Hand getippt), derselbe Vorschlag auch im Eingang, oder eine eigene Änderung, die ihn berührt.
+ */
+function markBeside(baseBody: string, body: string, entries: readonly ZoneEntry[]): Extract<MarkChangesResult, { ok: true }> | null {
+  const changesOf = (text: string): CriticMark[] => parseCritic(text, { skipFrontmatter: false }).marks.filter((m) => KIND_OF[m.kind] !== undefined);
+  const known = new Set(changesOf(baseBody).map((m) => baseBody.slice(m.start, m.end)));
+  const open = new Set(entries.filter((e) => e.state === "open").map((e) => e.quote.exact));
+  const marks = changesOf(body);
+  const foreign = marks.filter((m) => !known.has(body.slice(m.start, m.end)));
+  if (foreign.length === 0 || foreign.some((m) => !open.has(body.slice(m.start, m.end)))) return null;
+
+  const r = markChanges(baseBody, resolveMarks(body, foreign, "accept"));
+  if (!r.ok) return null;
+  // Die Stellen in `r.text` wiederfinden: davor steht derselbe Text, nur mit den neuen Marken statt ihrem angenommenen Wortlaut.
+  const added = [...r.added].sort((a, b) => a.start - b.start);
+  let out = "";
+  let pos = 0;
+  let shift = 0; // Stelle in `r.text` minus Stelle im angenommenen Text
+  let dropped = 0; // Stelle in `body` minus Stelle im angenommenen Text
+  let next = 0;
+  const placed: CriticMark[] = [];
+  /** Die neuen Marken bis zur Stelle `end` des angenommenen Textes; `false`, wenn eine sie berührt. */
+  const takeUntil = (end: number): boolean => {
+    for (let m = added[next]; m && m.start <= end + shift; m = added[next]) {
+      const kept = (m.kind === "deletion" ? "" : m.replacement ?? m.text).length;
+      if (m.start + kept - shift >= end) return false;
+      shift += m.end - m.start - kept;
+      const by = out.length - pos;
+      placed.push({ ...m, start: m.start + by, end: m.end + by, contentStart: m.contentStart + by, contentEnd: m.contentEnd + by });
+      next++;
+    }
+    return true;
+  };
+  for (const f of foreign) {
+    const raw = body.slice(f.start, f.end);
+    const text = resolveAll(raw, "accept");
+    const at = f.start - dropped;
+    if (!takeUntil(at)) return null;
+    const start = at + shift;
+    const end = start + text.length;
+    const after = added[next];
+    if (after && after.start <= end) return null;
+    out += r.text.slice(pos, start) + raw;
+    pos = end;
+    dropped += raw.length - text.length;
+  }
+  if (!takeUntil(Number.POSITIVE_INFINITY)) return null;
+  out += r.text.slice(pos);
+  // Dieselbe Probe wie im Kit, dazu: mit den fremden Vorschlägen angenommen und den eigenen abgelehnt steht wieder der Eingang da.
+  const rejected = resolveMarks(out, placed, "reject");
+  if (verifyMarked(rejected, body, out, placed) !== null) return null;
+  const back = changesOf(rejected).filter((m) => !known.has(rejected.slice(m.start, m.end)));
+  return resolveMarks(rejected, back, "accept") === baseBody ? { ...r, text: out, added: placed } : null;
+}
+
+/**
  * Vergleicht den Text der Notiz Wort für Wort mit dem Eingang der Runde und schreibt die Unterschiede als Vorschläge in den Text,
  * dazu je Vorschlag einen Eintrag im Metadaten-Block. Frontmatter bleibt byte-gleich; ältere Einträge und Marken bleiben, wie sie sind.
  * Die Rundlauf-Probe (alle annehmen = jetziger Text, alle ablehnen = Eingang) läuft im Kit vor der Rückgabe; schlägt sie fehl,
@@ -81,7 +140,8 @@ export function markRound(input: MarkInput): MarkResult {
   const split = splitDoc(input.text);
   if (!split.ok) return { ok: false, reason: split.reason, at: 0 };
   const { parts } = split;
-  const r = markChanges(input.baseBody, parts.body);
+  const whole = markChanges(input.baseBody, parts.body);
+  const r = !whole.ok && whole.reason === "inside-existing-mark" ? markBeside(input.baseBody, parts.body, parts.entries) ?? whole : whole;
   if (!r.ok) return r;
   if (r.added.length === 0) return { ok: false, reason: "nothing-changed", at: 0 };
   // Abgelehntes (Gedächtnis) zurück auf den Ausgangstext; die Stellen der übrigen Marken verschieben sich dabei.

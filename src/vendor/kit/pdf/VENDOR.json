@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.168.0",
-  "sha": "80a98d1",
+  "version": "0.171.0",
+  "sha": "eb564ef",
   "vendored": "callout-kinds.ts, code-blocks.ts, comments.ts, dom-to-ir.ts, dropped-chars.ts, encoding.ts, geometry.ts, image.ts, index.ts, ir.ts, layout.ts, metrics.ts, note-export-core.ts, options.ts, outline.ts, text-layer.ts, wrap.ts, writer.ts",
   "license": "AGPL-3.0-or-later"
 }
