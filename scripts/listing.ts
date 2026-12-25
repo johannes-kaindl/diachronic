@@ -229,8 +229,17 @@ async function ganzImBild(cdp: Cdp, box: Rect, ausdruck: string, anzahl: number,
 
 async function fenster(cdp: Cdp, breite: number, hoehe: number): Promise<Rect> {
   await cdp.evaluate(`window.require("electron").remote.getCurrentWindow().setMinimumSize(200, 200); return true;`);
+  await cdp.send("Emulation.clearDeviceMetricsOverride");
   await setWindowSize(cdp, breite, hoehe);
-  const ist = await cdp.evaluate<{ w: number; h: number }>("return { w: window.innerWidth, h: window.innerHeight };");
+  const messen = (): Promise<{ w: number; h: number }> => cdp.evaluate("return { w: window.innerWidth, h: window.innerHeight };");
+  let ist = await messen();
+  if (ist.h < hoehe - 2) {
+    // macOS macht kein Fenster höher als der freie Bildschirm; die Fläche gibt dann die Emulation vor, ohne Mobil-Modus und mit der Dichte des Bildschirms.
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: breite, height: hoehe, deviceScaleFactor: 0, mobile: false });
+    await sleep(500);
+    ist = await messen();
+    console.log(`      · Fenster ${breite} × ${hoehe} emuliert, der Bildschirm ist niedriger`);
+  }
   if (Math.abs(ist.w - breite) > 2 || Math.abs(ist.h - hoehe) > 2) throw new Error(`Fenster ${ist.w} × ${ist.h} statt ${breite} × ${hoehe}`);
   return { x: 0, y: 0, width: ist.w, height: ist.h };
 }
