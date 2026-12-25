@@ -122,7 +122,8 @@
         "unknown-overrides",
         "print-css",
         "strict-text",
-        "edit-confirmed"
+        "edit-confirmed",
+        "editor-write"
       ],
       "rewrite": [
         [
