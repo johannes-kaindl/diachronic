@@ -293,8 +293,8 @@ const STEHEND: Stehend[] = [
   {
     name: "seite", mobil: false, hauptstelle: ".diachronic-page-text", lage: "markiert",
     async run(cdp) {
-      // 460 breit: so passt der ganze Dialog in den Ausschnitt des ersten Store-Bildes.
-      const box = await fenster(cdp, 460, 560);
+      // 372 breit: der Dialog füllt dann die Fensterbreite und passt ganz in den Ausschnitt des ersten Store-Bildes.
+      const box = await fenster(cdp, 372, 560);
       spur("Prüfseite öffnen");
       await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:review-page`)}); return true;`);
       await warte(cdp, `${SEITE}?.querySelector(".diachronic-page-sheet")`, "die Prüfseite öffnet nicht");

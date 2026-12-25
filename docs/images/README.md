@@ -44,7 +44,7 @@ The data is invented: a short note before and after a rewrite, `fixture/listing/
 | Recording | Must show |
 |---|---|
 | `entscheiden/` | Clip sequence with **Review view: Also buttons in the text**, window 800 × 317: the command palette with **Diachronic: Mark changes**, then Enter (two marks, each with ✓ and ✕, the folded metadata line), ✓ on Friday → Saturday, ✕ on "Bring a chair.". The run fails unless the note then reads as `after.md` without that last line. |
-| `seite` | The review page of the note: Friday struck through, Saturday underlined, "Bring a chair." underlined, ✓ and ✕ at both changes. Used for the result picture and the "after" half. The window is 460 px wide, so the whole dialog fits the picture. |
+| `seite` | The review page of the note: Friday struck through, Saturday underlined, "Bring a chair." underlined, ✓ and ✕ at both changes. Used for the result picture and the "after" half. The window is 372 px wide, so the whole dialog fits the picture. |
 | `vorher` | The rewritten note in the editor, no marks. |
 | `karten` | The review sidebar, 340 px: the buttons above the cards and two change cards with Accept, Reject, Comment. |
 | `kommentar` | The review sidebar with the comment card by Sam, with Reply and Resolve. |
