@@ -6,7 +6,9 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/diachronic?label=release)](https://github.com/johannes-kaindl/diachronic/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20·%20Desktop%20und%20Mobil-7c3aed)
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/hero.png" width="820" alt="Ein Brief im Editor mit Vorschlägen auf Wortebene im Text; daneben die Prüf-Seitenleiste mit einer Karte je Änderung"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/hero-clip.webp" width="800" alt="Eine Notiz namens Robin's party. Der Befehl „Mark changes“ zeigt zwei Vorschläge im Text: Aus Friday wird Saturday, dazu die neue Zeile „Bring a chair.“ Der erste wird behalten, der zweite verworfen."></p>
+
+<p align="center">„Mark changes“ macht aus deinen Änderungen Vorschläge; einen behalten, den anderen verwerfen. Die Knöpfe im Text sind eine Einstellung, ab Werk stehen die Karten in der Seitenleiste. Die Pausen sind zum Lesen geschnitten.</p>
 
 Eine Kollegin schreibt einen Brief in Obsidian und schickt ihn dir als Markdown-Datei. Du überarbeitest ihn frei, Diachronic vergleicht deine Fassung mit dem, was du bekommen hast, und schreibt die Unterschiede als Vorschläge in die Datei. Sie sieht jede Änderung auf einer eigenen Karte, nimmt an oder lehnt ab, kommentiert und schreibt weiter. Die Vorschläge sind schlichtes [CriticMarkup](https://criticmarkup.com/) im Text, die Datei bleibt also ohne das Plugin lesbar.
 

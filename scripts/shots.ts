@@ -77,12 +77,6 @@ async function main(): Promise<void> {
     console.log("Aufnahmen:");
     if (ONLY === "block-und-liste") { await blockUndListe(cdp); return; }
     if (ONLY) throw new Error(`--only: unbekannt (${ONLY}); erlaubt: block-und-liste`);
-    // Das Hero endet über dem Metadaten-Block (er steht im Live Preview als eine gefaltete Zeile unter dem Brief; das Bild ist so bewusst nicht neu aufgenommen, siehe docs/images/README.md).
-    await setWindowSize(cdp, 1500, 690);
-    await sleep(500);
-    await aufnahme(cdp, "hero.png");
-    await setWindowSize(cdp, 1500, 940);
-    await sleep(500);
     await aufnahme(cdp, "review.png", await inhaltsbox(cdp, ".diachronic-review .okit-review-card"));
 
     await oeffneAnsicht(cdp, "stands");

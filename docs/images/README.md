@@ -1,12 +1,12 @@
 # Capture contract — README images
 
-This folder holds the images that `README.md` and `README.de.md` embed, recorded by `scripts/shots.ts` against a second Obsidian instance with the fixture vault (`npm run smoke:gui -- --setup`).
+This folder holds the images that `README.md` and `README.de.md` embed. All but `hero-clip.webp` are recorded by `scripts/shots.ts` against a second Obsidian instance with the fixture vault (`npm run smoke:gui -- --setup`).
 
 ## Classes
 
 | Class | Embedding | Limit |
 |---|---|---|
-| `hero` | `width="820"`, centered, right after the badges | landscape (H ≤ W) |
+| `hero-video` | `width="800"`, centered, right after the badges, centered caption below | landscape (H ≤ W) |
 | `feature` | `width="820"` | H/W ≤ 1.6 |
 | `detail` | preview `width="380"`, linked to the full image | no height limit |
 
@@ -14,7 +14,7 @@ This folder holds the images that `README.md` and `README.de.md` embed, recorded
 
 | File | Class | Referenced by | Must show |
 |---|---|---|---|
-| `hero.png` | hero | README (top) | The example letter in the editor with the three suggestions and the comment marked in the text, the review sidebar with one card per change. The window ends above the hidden block. |
+| `hero-clip.webp` | hero-video | `README.md`, `README.de.md` (top, with a caption below) | The README clip from clipwerk (`plugins/diachronic`, built with `bin/plugin-stueck diachronic`), from the recording `entscheiden/` (§ Store listing; recorded at commit `bbe5fce`, Diachronic 0.11.1, Obsidian 1.16.2): the command **Mark changes** and Enter, two suggestions in the text, ✓ keeps Friday → Saturday, ✕ drops "Bring a chair.". Every action is announced first, the rest of the window is dimmed. 11.5 s, 1280 px wide, animated WebP. Not recorded by `npm run shots`, copied by hand. |
 | `review.png` | detail | README (Usage) | The review sidebar: three change cards (replacement, insertion, deletion) with Accept, Reject, Comment, and one comment card with Reply and Resolve. |
 | `diff.png` | feature | README (Usage) | The comparison of the incoming stand with the current text in one column, deletion struck through, insertion underlined. |
 | `stands.png` | detail | docs (how-to/restore-a-stand) | The Stands tab with a chosen stand and its actions. |
@@ -35,7 +35,7 @@ The narrow image is a narrow desktop window with the left sidebar collapsed; it 
 
 ## Store listing
 
-The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/diachronic`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/diachronic`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It never touches the images above; the finished clip is copied to `hero-clip.webp` by hand. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
 
 State: default theme in dark, no left sidebar, no ribbon, no status bar, properties hidden. Desktop at three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: what only the phone can prove (tapping, writing, comparing stands) stays unclaimed until it is checked on an iPhone.
 

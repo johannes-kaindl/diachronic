@@ -6,7 +6,9 @@
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/diachronic/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/diachronic?label=release)](https://github.com/johannes-kaindl/diachronic/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%201.16.2%2B%20·%20desktop%20and%20mobile-7c3aed)
 
-<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/hero.png" width="820" alt="A letter in the editor with word-level suggestions marked in the text and the review sidebar showing one card per change"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/diachronic/main/docs/images/hero-clip.webp" width="800" alt="A note called Robin's party. The command Mark changes shows two suggestions in the text: Friday becomes Saturday, and a new line, Bring a chair. The first is kept, the second dropped."></p>
+
+<p align="center">Mark changes turns your edits into suggestions; keep one, drop the other. The buttons in the text are a setting, the sidebar cards are the default. The pauses are edited for reading.</p>
 
 A colleague writes a letter in Obsidian and sends it to you as one Markdown file. You rework it freely, Diachronic compares your version with what you received and writes the differences into the file as suggestions. She sees every change on its own card, accepts or rejects it, comments, and writes on. The suggestions are plain [CriticMarkup](https://criticmarkup.com/) in the text, so the file stays readable without the plugin.
 
