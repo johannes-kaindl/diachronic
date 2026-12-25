@@ -39,17 +39,21 @@ The pictures for the Obsidian store and the README clip are composed in clipwerk
 
 State: default theme in dark, no left sidebar, no ribbon, no status bar, properties hidden. Desktop at three image pixels per CSS pixel; phone in Obsidian's mobile emulation, 440 × 956 (iPhone Pro Max), four image pixels per CSS pixel. The emulation is not the device: what only the phone can prove (tapping, writing, comparing stands) stays unclaimed until it is checked on an iPhone.
 
-The data is invented: a short note before and after a rewrite, `fixture/listing/before.md` and `after.md`, shown as **Robin's party**, author Alex, one comment by Sam. The driver creates the document id, the incoming stand, the marks and the comment from the plugin core with the date 2026-10-10; in the clips **Mark changes** runs in the plugin. At the end the throwaway vault and the settings are put back.
+The data is invented: a short note before and after a rewrite, `fixture/listing/before.md` and `after.md`, shown as **Robin's party**, author Alex, one comment by Sam. The driver creates the document id, the stands, the marks and the comment from the plugin core with the date 2026-10-10; in the clips **Mark changes** runs in the plugin. At the end the throwaway vault and the settings are put back.
 
 | Recording | Must show |
 |---|---|
 | `entscheiden/` | Clip sequence with **Review view: Also buttons in the text**, window 800 × 317: the command palette with **Diachronic: Mark changes**, then Enter (two marks, each with ✓ and ✕, the folded metadata line), ✓ on Friday → Saturday, ✕ on "Bring a chair.". The run fails unless the note then reads as `after.md` without that last line. |
-| `seite` | The review page of the note: Friday struck through, Saturday underlined, "Bring a chair." underlined, ✓ and ✕ at both changes. Used for the result picture and the "after" half. |
+| `seite` | The review page of the note: Friday struck through, Saturday underlined, "Bring a chair." underlined, ✓ and ✕ at both changes. Used for the result picture and the "after" half. The window is 460 px wide, so the whole dialog fits the picture. |
 | `vorher` | The rewritten note in the editor, no marks. |
 | `karten` | The review sidebar, 340 px: the buttons above the cards and two change cards with Accept, Reject, Comment. |
-| `karten-mobil` | The same on the phone. |
+| `kommentar` | The review sidebar with the comment card by Sam, with Reply and Resolve. |
+| `staende` | The **Stands** tab, 440 px: two saved stands of round 1 (incoming, marked), the incoming one selected, with the two compare buttons and Restore. |
+| `karten-mobil` | The change cards on the phone. |
 | `notiz-mobil` | The rewritten note on the phone. |
+| `notiz-marken-mobil` | The same note on the phone with the marks, default setting (no buttons in the text). |
 | `karte-kommentar-mobil` | A change card and the comment card with Reply and Resolve on the phone. |
+| `staende-mobil` | The **Stands** tab on the phone, incoming stand selected. |
 | `entscheiden-karten/` | Fallback clip, only with `--only`: sidebar at most 438 × 408, buttons **Mark changes**, **Accept**, **Reject**. |
 
 ```bash

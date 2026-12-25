@@ -33,7 +33,7 @@ import { diachronicReview } from "../src/vendor/kit-app/diachronic/core/review.j
 import { standId } from "../src/vendor/kit-app/diachronic/core/stand-plan.js";
 import { STAND_FORMAT } from "../src/vendor/kit-app/diachronic/core/types.js";
 import { renderStandFile, STAND_EXT } from "../src/vendor/kit/stand-file.js";
-import { addStand } from "../src/vendor/kit/version-chain.js";
+import { addStand, type StoredStand } from "../src/vendor/kit/version-chain.js";
 import { EDITOR, PLUGIN_ID, REPO_NAME, REPO_ROOT, setzeZurueck, sleep } from "./smoke-lib.js";
 
 const OUT_DIR = "out/listing";
@@ -44,6 +44,7 @@ const DOC_ID = "listing1";
 const AUTOR = "Alex";
 /** Tag und Monat gleich: keine zweite Lesart im Bild. */
 const ZEIT = "2026-10-10T10:10:00Z";
+const ZEIT_MARKIERT = "2026-10-10T10:20:00Z";
 const KOMMENTAR = { autor: "Sam", text: "What time?" };
 /** iPhone Pro Max, wie bei den Schwester-Plugins. */
 const TELEFON: Rect = { x: 0, y: 0, width: 440, height: 956 };
@@ -99,8 +100,8 @@ const lies = (name: string): string => readFileSync(join(REPO_ROOT, DATEN, name)
 
 interface Stand { pfad: string; text: string }
 
-/** Die Notiz in der gewünschten Lage samt Eingangsstand, so wie die Befehle des Plugins sie schreiben. */
-function daten(lage: Lage): { text: string; stand: Stand } {
+/** Die Notiz in der gewünschten Lage samt ihren Ständen (Eingang, nach dem Markieren auch „marked“), so wie die Befehle des Plugins sie schreiben. */
+function daten(lage: Lage): { text: string; staende: Stand[] } {
   const vorher = lies("before.md");
   const nachher = lies("after.md");
   const gehalten = startDocument(vorher, { id: DOC_ID, version: null, participants: [], author: AUTOR });
@@ -108,15 +109,15 @@ function daten(lage: Lage): { text: string; stand: Stand } {
   const eingang = splitDoc(gehalten.content);
   if (!eingang.ok) throw new Error("Daten: Eingang unlesbar");
   const r = addStand([], gehalten.content, { id: standId("incoming", 1, "listing"), docId: DOC_ID, time: ZEIT, author: AUTOR, name: "Round 1 – incoming", anchor: true });
-  const w = r.write[0];
-  if (!w) throw new Error("Daten: kein Stand");
-  const stand = { pfad: `Diachronic/${DOC_ID}/${w.meta.id}.${STAND_EXT}`, text: renderStandFile(w, STAND_FORMAT) };
+  const datei = (w: StoredStand): Stand => ({ pfad: `Diachronic/${DOC_ID}/${w.meta.id}.${STAND_EXT}`, text: renderStandFile(w, STAND_FORMAT) });
+  if (r.write.length !== 1) throw new Error("Daten: kein Eingangsstand");
   let text = gehalten.content.replace(eingang.parts.body, () => nachher);
-  if (lage === "umgeschrieben") return { text, stand };
+  if (lage === "umgeschrieben") return { text, staende: r.write.map(datei) };
   let n = 0;
   const marken = markRound({ text, baseBody: eingang.parts.body, author: AUTOR, time: ZEIT, round: 1, newId: () => `v${++n}` });
   if (!marken.ok || marken.added.length !== 2) throw new Error("Daten: es entstehen nicht genau zwei Marken");
   text = marken.text;
+  const m = addStand(r.chain, text, { id: standId("marked", 1, "listing"), docId: DOC_ID, time: ZEIT_MARKIERT, author: AUTOR, name: "Round 1 – marked" });
   if (lage === "kommentiert") {
     const marke = "{~~Friday~>Saturday~~}";
     const start = text.indexOf(marke);
@@ -125,7 +126,7 @@ function daten(lage: Lage): { text: string; stand: Stand } {
     text = k.text;
   }
   if (!writeDocMeta(text, { id: DOC_ID, version: null, round: 1, status: "in-review", participants: [AUTOR] }).ok) throw new Error("Daten: Frontmatter");
-  return { text, stand };
+  return { text, staende: [...r.write, ...m.write].map(datei) };
 }
 
 /** Der Text ohne Frontmatter und Metadaten-Block, wie ihn der Editor zeigt, sobald nichts mehr offen ist. */
@@ -166,12 +167,12 @@ async function frisch(cdp: Cdp, lage: Lage, ansicht: "cards" | "inline"): Promis
     return true;
   `);
   const d = daten(lage);
-  const ordner = d.stand.pfad.split("/").slice(0, -1).join("/");
+  const ordner = `Diachronic/${DOC_ID}`;
   await cdp.evaluate(`
     const a = app.vault.adapter;
     let pfad = "";
     for (const teil of ${q(ordner)}.split("/")) { pfad = pfad ? pfad + "/" + teil : teil; if (!(await a.exists(pfad))) await a.mkdir(pfad); }
-    await a.write(${q(d.stand.pfad)}, ${q(d.stand.text)});
+    for (const s of ${q(d.staende)}) await a.write(s.pfad, s.text);
     // Erst leer anlegen: eine neu angekommene Datei mit fremder Kennung meldete das Plugin als Ankunft.
     await app.vault.create(${q(PFAD)}, "");
     await new Promise((r) => setTimeout(r, 600));
@@ -182,7 +183,7 @@ async function frisch(cdp: Cdp, lage: Lage, ansicht: "cards" | "inline"): Promis
   const zeile = d.text.slice(0, d.text.indexOf("Hi Sam")).split("\n").length - 1;
   await cdp.evaluate(`const ed = ${EDITOR}; ed.setCursor({ line: ${zeile}, ch: 0 }); return true;`);
   await clearNotices(cdp);
-  await warte(cdp, `(${EDITOR})?.getValue() === ${q(d.text)} && app.vault.getAbstractFileByPath(${q(d.stand.pfad)})`, "Notiz oder Eingangsstand stehen nicht");
+  await warte(cdp, `(${EDITOR})?.getValue() === ${q(d.text)} && ${q(d.staende.map((s) => s.pfad))}.every((p) => app.vault.getAbstractFileByPath(p))`, "Notiz oder Stände stehen nicht");
 }
 
 const zeigerWeg = (cdp: Cdp): Promise<unknown> => cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1, buttons: 0 });
@@ -255,6 +256,18 @@ async function seitenleiste(cdp: Cdp): Promise<void> {
   await sleep(500);
 }
 
+/** Tab „Stands“ öffnen und den Eingangsstand wählen; vorher steht die Seitenleiste mit dem Tab „Review“. */
+async function staendeOeffnen(cdp: Cdp): Promise<void> {
+  await seitenleiste(cdp);
+  spur("Tab „Stands“ öffnen");
+  await cdp.evaluate(`document.querySelector('.diachronic-view .okit-hub-tab[data-tab="stands"]').click(); return true;`);
+  await warte(cdp, `document.querySelectorAll(".diachronic-stands .okit-vlist-row").length === 2`, "die Liste zeigt nicht zwei Stände");
+  spur("Eingangsstand wählen");
+  await cdp.evaluate(`[...document.querySelectorAll(".diachronic-stands .okit-vlist-row")].find((z) => z.textContent.includes("incoming")).click(); return true;`);
+  await warte(cdp, `document.querySelector(".diachronic-stands-selected")?.textContent.includes("Round 1 – incoming") && document.querySelectorAll(".diachronic-stands-bar button").length === 3`, "der Eingangsstand ist nicht gewählt");
+  await sleep(400);
+}
+
 /** Breite der rechten Seitenleiste, wie mit dem Ziehen am Rand. */
 async function leistenBreite(cdp: Cdp, breite: number): Promise<void> {
   await cdp.evaluate(`
@@ -280,7 +293,8 @@ const STEHEND: Stehend[] = [
   {
     name: "seite", mobil: false, hauptstelle: ".diachronic-page-text", lage: "markiert",
     async run(cdp) {
-      const box = await fenster(cdp, 700, 560);
+      // 460 breit: so passt der ganze Dialog in den Ausschnitt des ersten Store-Bildes.
+      const box = await fenster(cdp, 460, 560);
       spur("Prüfseite öffnen");
       await cdp.evaluate(`app.commands.executeCommandById(${q(`${PLUGIN_ID}:review-page`)}); return true;`);
       await warte(cdp, `${SEITE}?.querySelector(".diachronic-page-sheet")`, "die Prüfseite öffnet nicht");
@@ -318,6 +332,31 @@ const STEHEND: Stehend[] = [
     },
   },
   {
+    name: "kommentar", mobil: false, hauptstelle: ".diachronic-review .okit-review-card.is-comment", lage: "kommentiert",
+    async run(cdp) {
+      await fenster(cdp, 900, 980);
+      await seitenleiste(cdp);
+      await leistenBreite(cdp, 340);
+      await warte(cdp, `${KARTEN}.length === 2 && document.querySelector(".diachronic-review .okit-review-card.is-comment")?.textContent.includes(${q(KOMMENTAR.text)})`, "Änderungs- oder Kommentarkarte fehlt");
+      const box = await rechteck(cdp, ANSICHT);
+      if (!box) throw new ZustandUnbekannt(`die Ansicht hat keine Fläche (HTML: ${await diagnose(cdp)})`);
+      await ganzImBild(cdp, box, `document.querySelectorAll(".diachronic-review .okit-review-card.is-comment button")`, 2, "Knöpfe auf der Kommentarkarte");
+      return box;
+    },
+  },
+  {
+    name: "staende", mobil: false, hauptstelle: ".diachronic-stands-selected", lage: "markiert",
+    async run(cdp) {
+      await fenster(cdp, 1000, 760);
+      await staendeOeffnen(cdp);
+      await leistenBreite(cdp, 440);
+      const box = await rechteck(cdp, ANSICHT);
+      if (!box) throw new ZustandUnbekannt(`die Ansicht hat keine Fläche (HTML: ${await diagnose(cdp)})`);
+      await ganzImBild(cdp, box, `document.querySelectorAll(".diachronic-stands-bar button")`, 3, "Knöpfe zum gewählten Stand");
+      return box;
+    },
+  },
+  {
     name: "karten-mobil", mobil: true, hauptstelle: ".diachronic-review .okit-review-card", lage: "markiert",
     async run(cdp) {
       await seitenleiste(cdp);
@@ -332,6 +371,23 @@ const STEHEND: Stehend[] = [
       await cdp.evaluate(`app.workspace.rightSplit.collapse(); app.workspace.leftSplit.collapse(); document.activeElement?.blur?.(); return true;`);
       await sleep(600);
       await sichtbar(cdp, TELEFON, ["Party on Saturday.", "Bring a chair."], "app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.contentEl");
+      return TELEFON;
+    },
+  },
+  {
+    name: "notiz-marken-mobil", mobil: true, hauptstelle: ".workspace-leaf.mod-active .cm-line", lage: "markiert",
+    async run(cdp) {
+      await cdp.evaluate(`app.workspace.rightSplit.collapse(); app.workspace.leftSplit.collapse(); document.activeElement?.blur?.(); return true;`);
+      await sleep(600);
+      await sichtbar(cdp, TELEFON, ["Friday", "Saturday", "Bring a chair."], "app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view.contentEl");
+      return TELEFON;
+    },
+  },
+  {
+    name: "staende-mobil", mobil: true, hauptstelle: ".diachronic-stands-selected", lage: "markiert",
+    async run(cdp) {
+      await staendeOeffnen(cdp);
+      await ganzImBild(cdp, TELEFON, `document.querySelectorAll(".diachronic-stands-bar button")`, 3, "Knöpfe zum gewählten Stand");
       return TELEFON;
     },
   },
@@ -487,8 +543,8 @@ async function entscheidenKarten(cdp: Cdp, herkunft: Herkunft): Promise<string> 
 // ---------------------------------------------------------------------------
 
 /** Die riskanten Aufnahmen zuerst (Knöpfe im Text, Prüfseite), die mobilen zuletzt (Umschalten lädt Obsidian neu). */
-const STANDARD = ["entscheiden", "seite", "vorher", "karten", "karten-mobil", "notiz-mobil", "karte-kommentar-mobil"];
-const ALLE = ["entscheiden", "seite", "vorher", "karten", "entscheiden-karten", "karten-mobil", "notiz-mobil", "karte-kommentar-mobil"];
+const STANDARD = ["entscheiden", "seite", "vorher", "karten", "kommentar", "staende", "karten-mobil", "notiz-mobil", "notiz-marken-mobil", "karte-kommentar-mobil", "staende-mobil"];
+const ALLE = ["entscheiden", "seite", "vorher", "karten", "kommentar", "staende", "entscheiden-karten", "karten-mobil", "notiz-mobil", "notiz-marken-mobil", "karte-kommentar-mobil", "staende-mobil"];
 
 async function main(): Promise<void> {
   if (argv.includes("--list")) {
