@@ -83,7 +83,8 @@ async function diagnose(cdp: Cdp): Promise<string> {
 }
 
 async function warte<T>(cdp: Cdp, ausdruck: string, was: string, ms = 15_000): Promise<T> {
-  const wert = await pollUntil<T>(cdp, `const w = await (async () => (${ausdruck}))(); return w ? w : null;`, ms, 150);
+  // Elemente und Obsidian-Objekte lassen sich nicht über CDP zurückgeben („Object reference chain is too long“), sie zählen nur als erfüllt.
+  const wert = await pollUntil<T>(cdp, `const w = await (async () => (${ausdruck}))(); if (!w) return null; return typeof w !== "object" || Object.getPrototypeOf(w) === Object.prototype ? w : true;`, ms, 150);
   if (wert === null) throw new ZustandUnbekannt(`${was} (HTML: ${await diagnose(cdp)})`);
   return wert;
 }
