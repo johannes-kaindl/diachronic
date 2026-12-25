@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- On phones and tablets, a model server that needs an API key must now allow requests from the app (CORS). Servers without a key work as before.
+
+### Fixed
+
+- Koda can revise a whole note that still has open suggestions, as long as the paragraphs with a suggestion stay unchanged. Before, such a proposal was refused.
+- A revision by Koda that would separate a comment from the passage or suggestion it belongs to is refused.
+- Before Diachronic changes a note that is not open for editing, it saves a copy. These copies now follow the note when you rename or move it; before, they stayed under the old name. You find them in the **Stands** tab under **Saved by plugins before a change**.
+- If a settings file from another device arrives while the plugin is saving your change, the plugin now reads the file only after saving. Before, your change could be set back to the old value.
+
+### Security
+
+- With an API key, loading the model list and checking the server no longer follow a redirect to another server. Before, the key could be sent on to it.
+- On phones and tablets, a request with an API key no longer follows a redirect. Before, your text and the key could be sent on to another address.
+- The plugin's own endpoint list refuses a new address that contains a user name, password or key, because it would be saved unencrypted. Existing entries stay and show a warning.
+- More secrets are masked before text goes to the model: `api_key` and `client_secret` fields, `Authorization: Basic` headers, and passwords in `curl` commands and `--password` options.
+
 ## [0.11.0] — 2026-12-24
 
 ### Added
