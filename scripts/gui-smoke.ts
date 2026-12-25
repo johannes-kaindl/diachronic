@@ -13,6 +13,7 @@
  *
  * Besonderheiten dieses Treibers (aus dem früheren Rezept übernommen):
  *   Setup (`--setup`): Vault aus fixtures/vault/
+ *   Gegenprobe (`--only S34`): nur die Gruppen mit diesen Punkten, z. B. gegen einen älteren Build; die übrigen zählen als nicht gemessen
  *
  * Bilanz in vier Zuständen (CORE-TEST-19, `createBilanz`): Nenner ist `PUNKTE`; ein nie aufgezeichneter Punkt zählt als
  * „nichts gemessen“. Exit 1 bei Rot oder nichts gemessen, 2 bei Abbruch.
@@ -751,8 +752,12 @@ function setupVault(vaultName: string): void {
   console.log("\nDen Vault in der Zweitinstanz registrieren (Rezept im Dateikopf) und dann:\n  npm run smoke:gui -- --port 9371");
 }
 
+/** `--only S34,S12`: nur die Gruppen mit diesen Punkten, für eine Gegenprobe an einem alten Build. Die übrigen stehen in der Bilanz als nicht gemessen. */
+let nur: ReadonlySet<string> | null = null;
+
 /** Eine Gruppe von Prüfpunkten: wirft sie, werden ihre noch fehlenden Punkte als „nichts gemessen“ geführt, und der Lauf geht weiter. */
 async function gruppe(namen: ReadonlyArray<(typeof PUNKTE)[number]>, fn: () => Promise<void>): Promise<void> {
+  if (nur !== null && !namen.some((n) => nur?.has(n.split(" ")[0] ?? ""))) return;
   try { await fn(); } catch (e) {
     const msg = (e as Error).message;
     console.log(`  ! Gruppe ${namen.map((n) => n.split(" ")[0]).join("/")} abgebrochen: ${msg}`);
@@ -774,6 +779,8 @@ async function main(): Promise<void> {
   if (args.has("setup")) { setupVault(vaultFilter); return; }
   const port = portAus(args);
   bilderOrdner = args.value("bilder") ?? "";
+  const only = args.value("only");
+  nur = only === undefined ? null : new Set(only.split(","));
   const fehler: string[] = [];
   const warnungen: string[] = [];
   let cdp: Cdp | null = null;

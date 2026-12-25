@@ -14,7 +14,7 @@
  * mit Vorschlägen und Kommentar. Ein schmales Fenster ersetzt das iPhone (die Oberfläche ist dieselbe, die mobile Hülle von Obsidian fehlt).
  */
 import { join, resolve } from "node:path";
-import { Cdp, attachTo, bereiteInstanzVor, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
+import { Cdp, attachTo, bereiteInstanzVor, clearNotices, notices, requireVisible } from "../../../tools/obsidian-cdp/cdp.js";
 import { parseArgs, runDriver } from "../../../tools/obsidian-cdp/bilanz.js";
 import { boxOf, capture, setWindowSize, writeShot, type Rect } from "../../../tools/obsidian-cdp/shot.js";
 import { EXAMPLE, PLUGIN_ID, REPO_NAME, REPO_ROOT, baueStagingVault, fixtureText, klickeKnopf, klickeStand, oeffne, oeffneAnsicht, setzeZurueck, sleep, warte, EINGANG } from "./smoke-lib.js";
@@ -24,7 +24,11 @@ const ONLY = argv.value("only");
 const OUT = argv.value("out") ? resolve(argv.value("out") as string) : join(REPO_ROOT, "docs/images");
 const OPT = { outDir: OUT, captureWidth: 1200, thumbWidth: 380, thumb: !ONLY } as const;
 
+/** Offene Meldungen ragen sonst rechts ins Bild; ihr Text steht in der Ausgabe, damit keine unbemerkt verschwindet. */
 async function aufnahme(cdp: Cdp, name: string, clip?: Rect | null): Promise<void> {
+  const offen = await notices(cdp);
+  if (offen !== "") console.log(`  Meldungen vor ${name}: ${offen}`);
+  await clearNotices(cdp);
   const png = await capture(cdp, clip ?? undefined, 2);
   console.log(`  ${await writeShot(cdp, name, png, OPT)}`);
 }
@@ -57,6 +61,11 @@ async function blockUndListe(cdp: Cdp): Promise<void> {
   await aufnahme(cdp, "narrow-stands.png", await inhaltsbox(cdp, ".diachronic-stands .okit-vlist-row"));
 }
 
+/** Die rechte Seitenleiste auf eine Breite in CSS-Pixeln ziehen. */
+async function seitenleiste(cdp: Cdp, breite: number): Promise<void> {
+  await cdp.evaluate(`const r = document.querySelector(".mod-right-split"); if (r) r.style.width = "${breite}px"; await new Promise((x) => setTimeout(x, 500)); return true;`);
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   // Nur den Vault bauen, ohne Instanz (vor `npm run listing`; `tools/obsidian-cdp/messlauf.sh` mit SETUP_BEFEHL).
@@ -77,7 +86,10 @@ async function main(): Promise<void> {
     console.log("Aufnahmen:");
     if (ONLY === "block-und-liste") { await blockUndListe(cdp); return; }
     if (ONLY) throw new Error(`--only: unbekannt (${ONLY}); erlaubt: block-und-liste`);
+    // In der Standardbreite brechen die Knöpfe in so viele Zeilen um, dass die Kommentarkarte unten aus dem Fenster fällt.
+    await seitenleiste(cdp, 400);
     await aufnahme(cdp, "review.png", await inhaltsbox(cdp, ".diachronic-review .okit-review-card"));
+    await seitenleiste(cdp, 300);
 
     await oeffneAnsicht(cdp, "stands");
     await klickeStand(cdp, EINGANG);
@@ -100,7 +112,8 @@ async function main(): Promise<void> {
     await oeffne(cdp, EXAMPLE, fixtureText(EXAMPLE), "source");
     await oeffneAnsicht(cdp, "review");
     await setWindowSize(cdp, 560, 900);
-    await cdp.evaluate(`app.workspace.leftSplit.collapse(); const r = document.querySelector(".mod-right-split"); if (r) r.style.width = "470px"; await new Promise((x) => setTimeout(x, 500)); return true;`);
+    await cdp.evaluate(`app.workspace.leftSplit.collapse(); return true;`);
+    await seitenleiste(cdp, 470);
     await sleep(500);
     await aufnahme(cdp, "narrow.png", await inhaltsbox(cdp, ".diachronic-review .okit-review-card"));
   } finally {
