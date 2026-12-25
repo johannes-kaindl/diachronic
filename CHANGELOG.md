@@ -22,7 +22,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A note that is not stored as UTF-8 text, for example in Latin-1, is no longer changed; Diachronic says that it could not be written. Until now a change replaced its umlauts and other special characters for good.
 - Insertions and deletions in the text have more contrast and are easier to read, in the light and in the dark theme.
 - A comment by Koda is cleaned more thoroughly before it goes into a note.
-- On the iPhone, hiding the folder with the stands in the file explorer now works.
+- Hiding the folder with the stands in the file explorer now also works in pop-out windows.
 - With Obsidian in German, the message after a failed AI correction gives the reason in German.
 - While the LLM Endpoint Manager is turned on but cannot read its settings, nothing is sent to an older address stored in this plugin.
 - A model server that accepts the connection but never answers no longer holds up the first request for minutes.
