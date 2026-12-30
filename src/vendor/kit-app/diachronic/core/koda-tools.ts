@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/core/koda-tools.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Koda-Werkzeuge (Spec § 12): Diachronic bietet dem Wirt (koda-agent) drei Werkzeuge nach dem Kit-Vertrag `tool-provider`.
 // Koda schreibt nie in den Text: es liefert Text, das Plugin vergleicht (wie „Änderungen markieren“) und setzt Vorschläge und Kommentare mit dem Autor „Koda“,
 // nach einer Bestätigung und mit Stand davor. Rein: alles Obsidian-Abhängige kommt über {@link KodaHost}. Fehler sind Werte, nie Ausnahmen.
+import { quietMarkdown } from "../../../kit/quiet-code";
 import type { ProviderResult, ToolLang, ToolProviderApi } from "../../../kit/tool-provider";
 import { createToolRunner, type ConfirmedWrite } from "../../../kit/tool-runner";
 import type { ObjectSchema } from "../../../kit/validate-input";
@@ -33,7 +34,7 @@ export interface KodaHost {
   /** Was ein Schreiben außer der Notiz und den Ständen berührt (Snapshot ohne Editor, Einstellungsdatei, Ordner der Ablage): Teil der Obergrenze `paths` (Vertrag (e)). */
   sidePaths(path: string): string[];
   /** Schreibt, was `edit` aus dem frischen Text macht (oder nichts, bei `{ ok: false }`). */
-  writeNote(path: string, mode: "edit" | "review", edit: (text: string) => { ok: true; text: string } | { ok: false; reason: string }): Promise<{ ok: true } | { ok: false; reason: string }>;
+  writeNote(path: string, mode: "edit" | "review", edit: (text: string) => { ok: true; text: string } | { ok: false; reason: string }): Promise<{ ok: true } | { ok: false; reason: string; /** Der fertige Satz des Schreibwegs, wenn die Notiz beschäftigt ist oder sich nicht sichern lässt. */ message?: string }>;
 }
 
 type Key = keyof typeof DIACHRONIC_TOOL_TEXTS.en;
@@ -145,6 +146,140 @@ const hasControl = (...texts: (string | null | undefined)[]): boolean => texts.s
  *  ein Fernbild lüde also vor der Annahme (Grenze für Modelltext: `neutralizeModelMarkdown`; bei Marken ginge es nur durch Ändern des Textes, das die Zeichen-für-Zeichen-Prüfung bricht). */
 const insertedPieces = (raws: readonly string[]): string[] => raws.flatMap((raw) => parseCritic(raw, { skipFrontmatter: false }).marks.flatMap((m) => (m.kind === "insertion" ? [m.text] : m.replacement !== undefined ? [m.replacement] : [])));
 
+/** Die Zeilen mit aktivem Inhalt (Befehle und Abfragen für andere Plugins, siehe `quietMarkdown`), der nicht wörtlich schon in `keep` stand. Mit einem Backtick darin samt dem Text bis zum nächsten im Absatz: so weit reicht der Code. */
+function activeLines(text: string, keep: string): string[] {
+  const quiet = quietMarkdown(text, { keep });
+  if (quiet === text) return [];
+  const lines = quiet.split("\n");
+  const own = text.split("\n");
+  return own.flatMap((x, i) => (x === lines[i] ? [] : [x.includes("`") ? x + (/^(?:\n(?![ \t]*(?:\n|$))[^`\n]*)*`/.exec(`\n${own.slice(i + 1).join("\n")}`)?.[0] ?? "") : x]));
+}
+
+/** Ein Stück des Textes mit Marken: unveränderter Text (alle gleich) oder ein neuer Vorschlag. `raw` ist, was in der Notiz steht, solange er offen ist. */
+interface Piece { raw: string; old: string; next: string }
+
+/** Der Text mit den Marken, zerlegt an den neuen Vorschlägen. `added` sind sie der Reihe nach; ältere Marken bleiben unveränderter Text. */
+function piecesOf(marked: string, added: readonly ZoneEntry[]): Piece[] {
+  const out: Piece[] = [], same = (text: string): number => out.push({ raw: text, old: text, next: text });
+  let from = 0, n = 0;
+  for (const m of parseCritic(marked, { skipFrontmatter: false }).marks) {
+    const entry = added[n];
+    const raw = marked.slice(m.start, m.end);
+    if (entry === undefined || entry.quote.exact !== raw || !marked.slice(0, m.start).endsWith(entry.quote.prefix ?? "")) continue;
+    n++;
+    same(marked.slice(from, m.start));
+    out.push(m.kind === "insertion" ? { raw, old: "", next: m.text } : { raw, old: m.text, next: m.replacement ?? "" });
+    from = m.end;
+  }
+  same(marked.slice(from));
+  return out;
+}
+
+const OPEN = /(?:<|&[#\w]{1,12};?)%/g, CLOSE = /%(?:>|&[#\w]{1,12};?)/g;
+const lastAt = (text: string, re: RegExp): number => { let at = -1; for (const m of text.matchAll(re)) at = m.index; return at; };
+
+/** Jeder Befehl im Text samt Klammern, von jeder öffnenden bis zur nächsten schließenden. */
+function commandsOf(text: string): string[] {
+  const ends = [...text.matchAll(CLOSE)].map((m) => m.index + m[0].length);
+  let e = 0;
+  return [...text.matchAll(OPEN)].flatMap((m) => {
+    while (e < ends.length && (ends[e] ?? 0) < m.index + m[0].length + 2) e++;
+    const end = ends[e];
+    return end === undefined ? [] : [text.slice(m.index, end)];
+  });
+}
+
+/** Unveränderter Text, geteilt nach Leerzeilen und vor jedem Listenpunkt und jeder Überschrift: Code in Backticks geht darüber nie hinaus. */
+function cutText(text: string): string[] {
+  const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [""], out: string[] = [];
+  let cur = "";
+  lines.forEach((line, i) => {
+    // Das Stück kann mitten in einer Zeile beginnen: Die erste zählt nicht als ganze.
+    if ((i > 1 && lines[i - 1]?.trim() === "" && line.trim() !== "") || (i > 0 && /^ {0,3}(?:[-*+]|#{1,6})[ \t]+\S/.test(line))) { out.push(cur); cur = ""; }
+    cur += line;
+  });
+  return [...out, cur];
+}
+
+/** Die Stücke in Abschnitten, getrennt nur, wo kein Vorschlag steht. Ein Befehl darf über Leerzeilen gehen, deshalb endet ein Abschnitt nicht zwischen seinen Klammern. */
+function sectionsOf(pieces: readonly Piece[]): Piece[][] {
+  const out: Piece[][] = [];
+  let cur: Piece[] = [], old = "", next = "";
+  const add = (p: Piece): void => { cur.push(p); old += p.old; next += p.next; };
+  for (const p of pieces) {
+    if (p.old !== p.next) { add(p); continue; }
+    cutText(p.old).forEach((part, i) => {
+      if (i > 0 && ![old, next].some((x) => lastAt(x, OPEN) > lastAt(x, CLOSE))) {
+        out.push(cur);
+        cur = []; old = ""; next = "";
+      }
+      add({ raw: part, old: part, next: part });
+    });
+  }
+  out.push(cur);
+  return out;
+}
+
+/** Zeichen, aus denen ein Befehl oder eine Abfrage entsteht, und solche, die verschieben, welche Backticks zusammengehören. */
+const SIGN = /[%`=$<>&;\\\n*_~[\]()!]/;
+/** Ein Befehl samt Klammern, oder ein Backtick vor `=` bis zum nächsten Backtick. */
+const REGION = /(?:<|&[#\w]{1,12};?)%[^]*?%(?:>|&[#\w]{1,12};?)|`[\s\0]*\$?\0*=[^`]*`/g;
+
+/** Die Vorschläge eines Abschnitts, die aktiven Inhalt schaffen oder ändern können: mit einem der Zeichen darin oder daneben, oder mitten in einem Befehl oder einer Abfrage. */
+function touchyIn(section: readonly Piece[]): number[] {
+  const spans = (["old", "next"] as const).map((side) => ({ side, at: 0, list: [...section.map((p) => p[side]).join("").matchAll(REGION)].map((m) => ({ from: m.index, to: m.index + m[0].length })) }));
+  return section.flatMap((p, i) => {
+    const inside = spans.some((x) => x.list.some((r) => r.from <= x.at + p[x.side].length && x.at <= r.to));
+    for (const x of spans) x.at += p[x.side].length;
+    if (p.old === p.next) return [];
+    // Leerraum daneben zählt nicht; steht dort nur welcher, gilt der Vorschlag als betroffen.
+    const left = (section[i - 1]?.raw ?? "").trimEnd().slice(-1), right = (section[i + 1]?.raw ?? "").trimStart().slice(0, 1);
+    return inside || left === "" || right === "" || SIGN.test(left + p.old + p.next + right) ? [i] : [];
+  });
+}
+
+/** Bis zu so vielen betroffenen Vorschlägen im Abschnitt zählt jede Folge, darüber nur kurze (Laufzeit). */
+const ALL_RUNS = 12, SHORT_RUN = 3;
+
+/** Die Fassungen eines Abschnitts, wenn erst ein Teil der Vorschläge entschieden ist: jede Folge benachbarter angenommen oder abgelehnt, die übrigen andersherum oder noch offen.
+ *  Das genügt: Anfang und Ende eines Befehls hängen je an einem Vorschlag, dazwischen zählt nur, ob sich etwas ändert. */
+function* partly(section: readonly Piece[]): Generator<string> {
+  const slots = touchyIn(section);
+  const reach = slots.length > ALL_RUNS ? SHORT_RUN : slots.length;
+  for (let a = 0; a < slots.length; a++) {
+    for (let b = a; b < Math.min(slots.length, a + reach); b++) {
+      const from = slots[a] ?? 0, to = slots[b] ?? 0;
+      const mix = (inside: keyof Piece, outside: keyof Piece): string => section.map((p, i) => p[i >= from && i <= to ? inside : outside]).join("");
+      yield mix("next", "old");
+      yield mix("old", "next");
+      yield mix("next", "raw");
+      yield mix("old", "raw");
+    }
+  }
+}
+
+/** Prüft gegen `before`, ob ein Text aktiven Inhalt enthält, der dort nicht Zeichen für Zeichen schon stand.
+ *  `near` ist der Teil von `before`, zu dem der Text gehört: reicht er als Vergleich, wird die ganze Notiz nicht noch einmal gelesen (Laufzeit). */
+function freshAgainst(before: string): (text: string, near?: string) => boolean {
+  // Was eine vorsichtige Lesart schon in der alten Fassung nennt, hält nichts auf. Ein Befehl kann über mehrere Zeilen gehen: seine erste ist dann bekannt, obwohl sich eine andere geändert hat.
+  const known = new Set(activeLines(before, before)), own = new Set(commandsOf(before));
+  const lines = (text: string, keep: string): boolean => activeLines(text, keep).some((x) => !known.has(x));
+  return (text, near = before) => (lines(text, near) && (near === before || lines(text, before))) || commandsOf(text).some((x) => !own.has(x));
+}
+
+/** Ob die Fassung aktiven Inhalt in die Notiz bringt. Eigene Befehle und Abfragen der Notiz bleiben erlaubt, solange sie Zeichen für Zeichen dieselben sind oder ganz wegfallen.
+ *  Die Vorschläge stehen zuerst offen in der Notiz und werden einzeln entschieden. Deshalb zählen neben der ganzen Fassung auch der Text mit den Marken und die Zwischenstände. */
+function addsActive(before: string, after: string, marked: string, added: readonly ZoneEntry[]): boolean {
+  const fresh = freshAgainst(before);
+  if (fresh(after) || fresh(marked)) return true;
+  for (const section of sectionsOf(piecesOf(marked, added))) {
+    if (!section.some((p) => /[%`=]|&#/.test(p.old + p.next))) continue;
+    const near = section.map((p) => p.old).join("");
+    for (const text of partly(section)) if (fresh(text, near)) return true;
+  }
+  return false;
+}
+
 /** Zitat und Text bleiben, wie das Modell sie schickt (nur die Enden werden gekappt); der Kommentar steht einzeilig im Text der Marke. */
 async function prepareComment(host: KodaHost, say: Say, args: Record<string, unknown>): Promise<ProviderResult | ConfirmedWrite> {
   // Das Schema hat `quote` und `text` als nicht leere Texte geprüft, `checkComment` den Inhalt.
@@ -153,7 +288,7 @@ async function prepareComment(host: KodaHost, say: Say, args: Record<string, unk
   const l = await load(host, say, args);
   if (isResult(l)) return l;
   const { path, meta } = l;
-  // Der Kommentar wird in der Lesesicht gerendert: Bilder, Einbettungen, HTML und Code-Zäune werden zu Text (Grenze für Modelltext).
+  // Der Kommentar wird in der Lesesicht gerendert: Bilder, Einbettungen, HTML, Code-Zäune, Befehle und Abfragen werden zu Text (Grenze für Modelltext).
   const safe = neutralizeModelMarkdown(body).trim();
   const place = (text: string): { ok: true; start: number; end: number } | { ok: false; message: string } => {
     const model = diachronicReview.readReview(text);
@@ -187,10 +322,13 @@ async function writeComment(host: KodaHost, say: Say, c: { path: string; meta: D
     });
     if (!r.ok) { refusal = say("err.commentRefused", r.reason); return { ok: false, reason: r.reason }; }
     // Der Vertrag der Notiz bleibt heil: der Block lässt sich lesen, und es kam nichts als der eine Kommentar (und seine Hervorhebung) dazu.
-    if (!splitDoc(r.text).ok || !onlyAdded(text, r.text)) { refusal = say("err.commentRefused", "markup"); return { ok: false, reason: "stale" }; }
+    const was = splitDoc(text), is = splitDoc(r.text);
+    if (!was.ok || !is.ok || !onlyAdded(text, r.text)) { refusal = say("err.commentRefused", "markup"); return { ok: false, reason: "stale" }; }
+    // Steht das Zitat in einem eigenen Befehl der Notiz, würde der Kommentar Teil davon.
+    if (freshAgainst(was.parts.body)(is.parts.body)) { refusal = say("err.command"); return { ok: false, reason: "stale" }; }
     return r;
   });
-  if (!out.ok) return failed(refusal !== "" ? refusal : say("err.write", path, out.reason));
+  if (!out.ok) return failed(refusal !== "" ? refusal : out.message ?? say("err.write", path, out.reason));
   return { ok: true, content: say("msg.commented", path), data: { note: path } };
 }
 
@@ -347,6 +485,8 @@ function propose(host: KodaHost, say: Say, path: string, text: string, meta: Doc
   const r = markRound({ text: joinDoc({ ...parts, body }), baseBody: parts.body, author: KODA_AUTHOR, time: host.now().toISOString(), round: meta.round, newId: () => host.newId(), rejected: rejectedIn(parts.entries, meta.round) });
   if (!r.ok) return r.reason === "nothing-changed" ? { ok: true, nothing: true, skipped: r.skipped ?? [] } : { ok: false, result: failed(say("err.refused", r.reason)) };
   if (insertedPieces(r.added.map((e) => e.quote.exact)).some(hasFetchFragment)) return { ok: false, result: bad("revised", say("err.remote")) };
+  const marked = splitDoc(r.text);
+  if (!marked.ok || addsActive(parts.body, body, marked.parts.body, r.added)) return { ok: false, result: bad("revised", say("err.command")) };
   return { ok: true, nothing: false, skipped: r.skipped, text: r.text, entries: r.added.length, first: r.added.slice(0, 3).map((e) => line(e.quote.exact)) };
 }
 
@@ -393,7 +533,7 @@ async function writeProposal(host: KodaHost, say: Say, c: { path: string; meta: 
     suppressed = last.skipped.length;
     return { ok: true, text: last.text };
   });
-  if (!out.ok) return failed(refusal !== "" ? refusal : say("err.write", path, out.reason));
+  if (!out.ok) return failed(refusal !== "" ? refusal : out.message ?? say("err.write", path, out.reason));
   const content = [say("msg.proposed", path, written), ...(suppressed > 0 ? [say("msg.alreadyRejected", suppressed)] : [])].join(" ");
   return { ok: true, content, data: { note: path, suggestions: written, alreadyRejected: suppressed } };
 }

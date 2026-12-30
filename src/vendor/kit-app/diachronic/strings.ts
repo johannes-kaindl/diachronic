@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). `mountDiachronic` meldet sie mit `initPluginLanguage` vor dem ersten sichtbaren Text an; das Laden dieser Datei registriert sie ebenfalls, damit Kern und Tests ohne Einstieg Texte haben.
 import { defineStrings } from "../../kit/i18n";
 
@@ -186,7 +186,7 @@ export const DIACHRONIC_STRINGS_EN: Record<string, string> = {
   "review.notTracked": "This note is not tracked yet. Hold it as incoming to start a round.",
   "review.unknownAuthor": "unknown",
   "notice.jumpNeedsEditing": "Switch the note to editing mode to jump to the passage.",
-  "notice.refused.stale": "The text changed since the card was shown. Review the new state first.",
+  "notice.refused.stale": "The text changed in the meantime. Nothing was written. Check it and try again.",
   "notice.refused.not-found": "The passage was not found in the note.",
   "notice.refused.in-code": "Diachronic cannot comment inside code.",
   "comment.title": "Comment",
@@ -415,7 +415,7 @@ export const DIACHRONIC_STRINGS_DE: Record<string, string> = {
   "review.notTracked": "Diese Notiz wird noch nicht geführt. Halte sie als Eingang fest, um eine Runde zu beginnen.",
   "review.unknownAuthor": "unbekannt",
   "notice.jumpNeedsEditing": "Schalte die Notiz in den Bearbeitungsmodus, um zur Stelle zu springen.",
-  "notice.refused.stale": "Der Text hat sich seit der Karte geändert. Prüfe zuerst den neuen Stand.",
+  "notice.refused.stale": "Der Text hat sich inzwischen geändert. Es wurde nichts geschrieben. Prüfe ihn und versuche es noch einmal.",
   "notice.refused.not-found": "Die Stelle wurde in der Notiz nicht gefunden.",
   "notice.refused.in-code": "In Code kann Diachronic nicht kommentieren.",
   "comment.title": "Kommentar",
@@ -468,7 +468,7 @@ defineStrings(DIACHRONIC_STRINGS);
 export const DIACHRONIC_TOOL_TEXTS_EN = {
   "tool.readFeedback": "Read the feedback on one tracked note: the suggestions (open, accepted, rejected) since the last Koda round and every comment thread with its replies. A rejected suggestion is marked; do not propose it again.",
   "tool.comment": "Put a comment on a passage of a tracked note. The quote must occur exactly once in the text; nothing is written otherwise. Needs the user's confirmation.",
-  "tool.proposeRevision": "Propose a revision of a tracked note. Give the revised text (or, with section, the new text of one passage); the plugin compares it with the note and inserts the differences as suggestions by Koda. Comments must stay exactly as they are; open suggestions are not shown by read_note, so return the text as you read it and leave paragraphs that have one unchanged; do not write CriticMarkup yourself. Needs the user's confirmation.",
+  "tool.proposeRevision": "Propose a revision of a tracked note. Give the revised text (or, with section, the new text of one passage); the plugin compares it with the note and inserts the differences as suggestions by Koda. Comments must stay exactly as they are; open suggestions are not shown by read_note, so return the text as you read it and leave paragraphs that have one unchanged; do not write CriticMarkup yourself, and do not add commands or queries of other plugins. Needs the user's confirmation.",
   "arg.path": "Vault path of the note (a .md file)",
   "arg.quote": "The passage to comment on, copied exactly from the note; it must occur once",
   "arg.text": "The comment",
@@ -488,6 +488,7 @@ export const DIACHRONIC_TOOL_TEXTS_EN = {
   "err.commentLong": "The comment is too long (at most {0} characters). Nothing was written",
   "err.control": "Control and direction characters (NUL, U+200E/F, U+202A-202E, U+2066-2069) are not allowed in the text. Nothing was written",
   "err.remote": "The suggestion must not contain images, embeds or remote references (addresses, link targets, HTML tags); propose text only. Nothing was written",
+  "err.command": "The text must not add or change commands or queries meant for other plugins. Those already in the note must stay exactly as they are. Nothing was written",
   "err.zone": "The revised text must be the body only, without frontmatter and without the Diachronic block. Nothing was written",
   "err.refused": "The changes cannot be written as suggestions ({0}); nothing was written",
   "err.stale": "{0} changed while the call was under way; nothing was written. Read it again and repeat the call",
@@ -513,7 +514,7 @@ export const DIACHRONIC_TOOL_TEXTS_EN = {
 export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS_EN, string> = {
   "tool.readFeedback": "Liest die Rückmeldung zu einer verfolgten Notiz: die Vorschläge (offen, angenommen, abgelehnt) seit der letzten Koda-Runde und jeden Kommentarfaden mit Antworten. Ein abgelehnter Vorschlag ist markiert; schlage ihn nicht noch einmal vor.",
   "tool.comment": "Setzt einen Kommentar an eine Stelle einer verfolgten Notiz. Das Zitat muss genau einmal im Text vorkommen, sonst wird nichts geschrieben. Braucht die Bestätigung der Nutzerin.",
-  "tool.proposeRevision": "Schlägt eine Überarbeitung einer verfolgten Notiz vor. Gib den überarbeiteten Text an (oder mit section den neuen Text einer Stelle); das Plugin vergleicht ihn mit der Notiz und fügt die Unterschiede als Vorschläge von Koda ein. Kommentare müssen genau so bleiben, wie sie sind; offene Vorschläge zeigt read_note nicht, gib den Text so zurück, wie du ihn gelesen hast, und ändere Absätze mit offenem Vorschlag nicht; schreibe selbst kein CriticMarkup. Braucht die Bestätigung der Nutzerin.",
+  "tool.proposeRevision": "Schlägt eine Überarbeitung einer verfolgten Notiz vor. Gib den überarbeiteten Text an (oder mit section den neuen Text einer Stelle); das Plugin vergleicht ihn mit der Notiz und fügt die Unterschiede als Vorschläge von Koda ein. Kommentare müssen genau so bleiben, wie sie sind; offene Vorschläge zeigt read_note nicht, gib den Text so zurück, wie du ihn gelesen hast, und ändere Absätze mit offenem Vorschlag nicht; schreibe selbst kein CriticMarkup und füge keine Befehle oder Abfragen anderer Plugins ein. Braucht die Bestätigung der Nutzerin.",
   "arg.path": "Vault-Pfad der Notiz (eine .md-Datei)",
   "arg.quote": "Die Stelle, die kommentiert wird, genau aus der Notiz kopiert; sie muss einmal vorkommen",
   "arg.text": "Der Kommentar",
@@ -533,6 +534,7 @@ export const DIACHRONIC_TOOL_TEXTS_DE: Record<keyof typeof DIACHRONIC_TOOL_TEXTS
   "err.commentLong": "Der Kommentar ist zu lang (höchstens {0} Zeichen). Nichts geschrieben",
   "err.control": "Steuer- und Richtungszeichen (NUL, U+200E/F, U+202A-202E, U+2066-2069) sind im Text nicht erlaubt. Nichts geschrieben",
   "err.remote": "Der Vorschlag darf keine Bilder, Einbettungen oder Fernverweise (Adressen, Linkziele, HTML-Tags) enthalten; schlage nur Text vor. Nichts geschrieben",
+  "err.command": "Der Text darf keine Befehle oder Abfragen für andere Plugins hinzufügen oder ändern. Was davon schon in der Notiz steht, muss genau so bleiben. Nichts geschrieben",
   "err.zone": "Der überarbeitete Text muss nur der Körper sein, ohne Frontmatter und ohne Diachronic-Block. Nichts geschrieben",
   "err.refused": "Die Änderungen lassen sich nicht als Vorschläge schreiben ({0}); nichts geschrieben",
   "err.stale": "{0} hat sich während des Aufrufs geändert; nichts geschrieben. Lies sie neu und wiederhole den Aufruf",

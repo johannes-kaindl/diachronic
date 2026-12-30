@@ -1,10 +1,10 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
-import { TFile } from "obsidian";
+import { parseYaml, TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
-import { readDocMeta } from "../core/doc-meta";
+import { quietDocHead, readDocMeta } from "../core/doc-meta";
 import { authorSlotOf, diachronicReview } from "../core/review";
 import { splitDoc } from "../core/meta-zone";
 import type { DiachronicSettings } from "../core/settings";
@@ -231,7 +231,15 @@ function writtenOutcome(w: Writing, note: string, summary: string, data: Record<
   };
 }
 
+/** Why Obsidian did not take a change to the note, in the words of the command line. */
+function notWritten(path: string, reason: string): CliActionError {
+  if (reason === "busy") return new CliActionError("refused", `${path} is still being loaded or saved by Obsidian; nothing was written`, "Wait a moment and repeat the call.");
+  if (reason === "unsaved") return new CliActionError("refused", `the change to ${path} was not saved`, "Check that Obsidian can save the note (disk space, write access) and look at the note before you repeat the call.");
+  return new CliActionError("refused", `${path} could not be written (${reason}); nothing was written`, "Open the note and try again.");
+}
+
 function incomingRefusal(path: string, r: Extract<Incoming, { ok: false }>): CliActionError {
+  if (r.reason === "refused" && r.message !== undefined) return notWritten(path, r.why);
   return r.reason === "already-held"
     ? new CliActionError("refused", `${path} is already tracked (round ${r.round}); nothing was written`, "List its stands with diachronic:stands.")
     : new CliActionError("refused", `the frontmatter of ${path} cannot be written (${r.why}); nothing was written`, "Repair the block in the note first.");
@@ -283,6 +291,7 @@ type Marking =
   | { kind: "marks"; read: Read; name: string; base: Extract<MarkBase, { ok: true }>; text: string; count: number; exact: boolean };
 
 function markRefusal(path: string, reason: string): CliActionError {
+  if (reason === "busy" || reason === "unsaved") return notWritten(path, reason);
   if (reason === "zone-broken" || reason === "zone-unreadable") return unreadableBlock(path, reason);
   return new CliActionError("refused", `the changes in ${path} cannot be written as suggestions (${reason}); nothing was written`, "Open the note and look at the passage.");
 }
@@ -422,7 +431,7 @@ async function throughSource(deps: CommandDeps, call: CliCall, file: TFile, edit
       return { ok: false, reason: "stale" };
     }
   });
-  if (!out.ok) throw refused ?? new CliActionError("refused", `${file.path} could not be written (${out.reason}); nothing was written`, "Open the note and try again.");
+  if (!out.ok) throw refused ?? notWritten(file.path, out.reason);
 }
 
 async function doDecision(deps: CommandDeps, call: CliCall, decision: Decision): Promise<CliOutcome> {
@@ -559,13 +568,13 @@ async function doRestore(deps: CommandDeps, openStore: OpenStore, call: CliCall)
   // As in the stands tab: the text now (read again after the checks) goes into a stand first, then the old text is written.
   const current = await readText(deps, read.doc);
   const moved = (): CliActionError => new CliActionError("refused", `${path} changed while the call was under way; the text that was saved as a stand is not the one it would replace, so nothing was written`, "Look at the note again and repeat the call.");
-  if (current !== read.text) throw moved();
+  if (!sameNoteText(current, read.text)) throw moved();
   await w.deps.stands.add(meta.id, current, beforeStand(path, name, meta, t("stand.beforeRestore")));
   // The stand holds `current`: only that text may be replaced.
   let stale = false;
-  const out = await writeDoc(call.app, read.doc, (text) => (text === current ? { ok: true, text: old } : (stale = true, { ok: false, reason: "stale" })));
+  const out = await writeDoc(call.app, read.doc, (text) => (sameNoteText(text, current) ? { ok: true, text: quietDocHead(old, parseYaml) } : (stale = true, { ok: false, reason: "stale" })));
   if (stale) throw moved();
-  if (!out.ok) throw new CliActionError("refused", `${path} could not be written (${out.reason}); nothing was written`, "Open the note and try again.");
+  if (!out.ok) throw notWritten(path, out.reason);
   // An incoming or marked stand that is brought back also resets the base: it is saved once more as the newest of its kind.
   const info = standInfo(id);
   if (info && (info.reason === "incoming" || info.reason === "marked")) {
@@ -624,7 +633,7 @@ async function doRelease(deps: CommandDeps, openStore: OpenStore, call: CliCall)
     version = r.meta.version;
     return { ok: true, text: r.text };
   });
-  if (!out.ok) throw refused ?? new CliActionError("refused", `${path} could not be written (${out.reason}); nothing was written`, "Open the note and try again.");
+  if (!out.ok) throw refused ?? notWritten(path, out.reason);
   await w.deps.stands.add(meta.id, released, { note: path, reason: "release", author: name, round: meta.round, version });
   return writtenOutcome(w, path, `Released ${path} as ${version ?? ""}.`, { version });
 }
@@ -747,7 +756,7 @@ function exchangeActions(deps: CommandDeps, openStore: OpenStore): CliAction[] {
         const { read, name } = await preparedSend(deps, openStore, call);
         const w = writing(deps, openStore);
         const r = await writeSend(w.deps, read.doc, name);
-        if (!r.ok) throw new CliActionError("refused", `${read.file.path} could not be written (${r.reason}); nothing was written`, "Open the note and try again.");
+        if (!r.ok) throw notWritten(read.file.path, r.reason);
         if (!(await call.app.vault.adapter.exists(EXPORT_DIR))) await call.app.vault.adapter.mkdir(EXPORT_DIR);
         const copy = await exportPath(call, read.file, readDocMeta(r.text)?.id ?? "");
         await call.app.vault.adapter.write(copy, r.text);
@@ -889,7 +898,7 @@ async function doTakeOver(deps: CommandDeps, openStore: OpenStore, call: CliCall
   const p = await preparedTakeOver(deps, openStore, call, adopt);
   const w = writing(deps, openStore);
   const r = await applyTakeOver(w.deps, p.read.file, p.target, p.arrival, p.name, p.open);
-  if (!r.ok) throw new CliActionError("refused", `${p.target.path} could not be written (${r.reason}); nothing was written to it`, "Repeat the call.");
+  if (!r.ok) throw r.message !== undefined ? notWritten(p.target.path, r.reason) : new CliActionError("refused", `${p.target.path} could not be written (${r.reason}); nothing was written to it`, "Repeat the call.");
   const done = takeOverOutcome(p, false);
   const data = { ...done.data, stands: w.written, stand_notes_failed: w.failedNotes };
   const details = [...p.hints, ...w.failedNotes.map((n) => `the stand note could not be written (the stand is saved): ${n}`)];

@@ -1,8 +1,9 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/page-review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/page-review.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Prüf-Variante C: die Notiz wie im Redline-PDF, Kommentare am Rand, ✓ und ✕ an jeder Änderung. Ein Modal, damit das Plugin bei einer Ansicht bleibt (UI-STANDARD §1).
 // Fremder Text erscheint nur als Text (`renderRedline`, das unsichtbare Zeichen sichtbar macht), nie als gerendertes Markdown.
 import { Modal, type TFile } from "obsidian";
 import { renderRedline } from "../../../kit-obsidian/redline";
+import { errorMessage } from "../../../kit/error-message";
 import { t } from "../../../kit/i18n";
 import { pageModel, type PageRow } from "../core/page-model";
 import { refusal, readText, type CommandDeps } from "./commands";
@@ -25,7 +26,9 @@ export class PageReviewModal extends Modal {
   override onClose(): void { this.contentEl.empty(); }
 
   async draw(): Promise<void> {
-    const model = pageModel(await readText(this.deps, this.doc));
+    let text: string;
+    try { text = await readText(this.deps, this.doc); } catch (error) { this.contentEl.empty(); this.contentEl.createDiv({ text: errorMessage(error) }); return; }
+    const model = pageModel(text);
     const scroll = this.contentEl.scrollTop;
     this.contentEl.empty();
     if (!model.ok) { this.contentEl.createDiv({ text: refusal(model.reason) }); return; }

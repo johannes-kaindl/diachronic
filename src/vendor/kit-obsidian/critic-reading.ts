@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/obsidian/critic-reading.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/obsidian/critic-reading.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /**
  * CriticMarkup in der Leseansicht: ein Markdown-Postprozessor zeichnet `{++neu++}`, `{--alt--}`, `{~~alt~>neu~~}`, `{==Abschnitt==}` und
  * `{>>Kommentar<<}` als `<ins>`, `<del>`, `<mark>` und Kommentar in eckigen Klammern, statt der rohen Zeichen. Gegenstück zu `critic-editor`

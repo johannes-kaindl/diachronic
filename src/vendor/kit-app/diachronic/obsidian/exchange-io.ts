@@ -1,7 +1,7 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { Notice, type App, type TFile } from "obsidian";
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/exchange-io.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { Notice, parseYaml, type App, type TFile } from "obsidian";
 import { commitFolderOf } from "../core/commit-note";
-import { readDocMeta } from "../core/doc-meta";
+import { quietDocHead, readDocMeta } from "../core/doc-meta";
 import { classifyIncoming, planTakeOver, prepareSend, unmarkedChanges } from "../core/exchange";
 import { markRound } from "../core/marking";
 import { mergeNotes, type MergeRefusal } from "../core/merge";
@@ -11,13 +11,14 @@ import { FM_KEYS, type DocMeta } from "../core/types";
 import { sameNoteText } from "../../../kit/note-edit";
 import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { pickNote } from "../../../kit-obsidian/pick-note";
+import { runReported } from "../../../kit-obsidian/run-reported";
 import { shareExport, shareExportStrings } from "../../../kit-obsidian/share-export";
 import { isInFolder } from "../../../kit/folder-scope";
 import { errorMessage } from "../../../kit/error-message";
 import { getLang, t } from "../../../kit/i18n";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { authorOrNotice, loadMarkBase, markChangesCommand, markedStand, readText, refusal, type CommandDeps } from "./commands";
-import { writeDoc, type ActiveDoc, type WriteOutcome } from "./editor-io";
+import { writeDoc, type ActiveDoc, type Refused, type WriteOutcome } from "./editor-io";
 import { buildPdf, MIME_PDF } from "./pdf-export";
 import { diffSegments, readableText } from "./stands-panel";
 
@@ -53,13 +54,13 @@ export async function handleArrival(deps: CommandDeps, file: TFile, verbose = fa
   if (kind === "no-id" || meta === null) { if (verbose) new Notice(t("arrive.noId")); return; }
   if (kind === "known" && target) {
     actionNotice(t("arrive.known", file.basename, target.basename, meta.round), [
-      { label: t("arrive.takeOver", meta.round), run: () => takeOverFlow(deps, file, target, text) },
+      { label: t("arrive.takeOver", meta.round), run: () => { runReported(() => takeOverFlow(deps, file, target, text)); } },
     ]);
     return;
   }
   actionNotice(t("arrive.unknown", file.basename), [
-    { label: t("arrive.adopt"), run: () => adoptFlow(deps, file, text) },
-    { label: t("arrive.asNew"), run: () => trackAsNew(deps, file, text) },
+    { label: t("arrive.adopt"), run: () => { runReported(() => adoptFlow(deps, file, text)); } },
+    { label: t("arrive.asNew"), run: () => { runReported(() => trackAsNew(deps, file, text)); } },
   ]);
 }
 
@@ -128,14 +129,17 @@ function planned(deps: CommandDeps, chain: readonly StoredStand[], skipped: numb
 export async function planArrival(deps: CommandDeps, target: TFile, incomingText: string, adopt: boolean, open: ActiveDoc | null) {
   const meta = readDocMeta(incomingText);
   if (meta === null) return null;
-  const targetText = open ? await readText(deps, open) : await deps.app.vault.read(target);
+  // Wie `writeDoc` liest: Steht die Notiz irgendwo im Editor, gilt sein Text, nicht die Platte dahinter.
+  const targetText = await readText(deps, open ?? { file: target, editor: null });
   const chain = await deps.stands.load(meta.id);
   const skipped = deps.stands.skipped;
   const out = findStand(chain, "outgoing");
   const baseStand = out ?? latest(chain);
   const baseRaw = baseStand ? reconstruct(chain, baseStand.meta.id) : null;
   const baseText = adopt ? targetText : baseRaw && baseRaw.ok ? baseRaw.text : null;
-  return { meta, incomingText, targetText, baseText, noOutgoing: !adopt && !out && baseText !== null, plan: planned(deps, chain, skipped, targetText, baseText, incomingText, adopt, meta) };
+  const made = planned(deps, chain, skipped, targetText, baseText, incomingText, adopt, meta);
+  const plan: Planned = made.ok ? { ...made, text: quietDocHead(made.text, parseYaml) } : made;
+  return { meta, incomingText, targetText, baseText, noOutgoing: !adopt && !out && baseText !== null, plan };
 }
 
 export type Arrival = NonNullable<Awaited<ReturnType<typeof planArrival>>>;
@@ -154,7 +158,7 @@ async function trashSeen(deps: CommandDeps, file: TFile, seen: string): Promise<
 }
 
 /** Den geplanten Übernahme-Schritt schreiben: Stand der bisherigen Notiz, Inhalt, Stand „Eingang“, Kopie in den Papierkorb. Hat sich die Notiz seit dem Planen geändert (Sync, Tippen während der Frage), wird nichts überschrieben. */
-export async function applyTakeOver(deps: CommandDeps, incomingFile: TFile, target: TFile, a: Takeable, author: string, open: ActiveDoc | null): Promise<{ ok: true; doc: ActiveDoc; kept: boolean } | { ok: false; reason: string }> {
+export async function applyTakeOver(deps: CommandDeps, incomingFile: TFile, target: TFile, a: Takeable, author: string, open: ActiveDoc | null): Promise<{ ok: true; doc: ActiveDoc; kept: boolean } | Refused> {
   const { meta, targetText, incomingText, plan } = a;
   const before = readDocMeta(targetText);
   await deps.stands.add(meta.id, targetText, { note: target.path, reason: "manual", author, round: before?.round ?? Math.max(1, plan.round - 1), version: before?.version ?? null, custom: t("stand.beforeTakeover", plan.round) });
@@ -197,7 +201,7 @@ export async function takeOverFlow(deps: CommandDeps, incomingFile: TFile, targe
   if (!ok) return;
 
   const r = await applyTakeOver(deps, incomingFile, target, { ...a, plan }, author, open);
-  if (!r.ok) { new Notice(refusal(r.reason)); return; }
+  if (!r.ok) { new Notice(refusal(r)); return; }
   new Notice(plan.merged === null ? t("takeover.done", plan.round) : t("takeover.merged", plan.merged));
   if (r.kept) new Notice(t("takeover.kept", incomingFile.path));
   // Nach einem Zusammenführen kein Eingangsvergleich: er schriebe der Gegenseite auch die eigenen Änderungen zu.
@@ -215,7 +219,7 @@ export async function takeOverFlow(deps: CommandDeps, incomingFile: TFile, targe
 export async function markReturned(deps: CommandDeps, doc: ActiveDoc, baseBody: string, sender: string, round: number, expected?: string): Promise<WriteOutcome> {
   let written = "";
   const out = await writeDoc(deps.app, doc, (text) => {
-    if (expected !== undefined && text !== expected) return { ok: false, reason: "stale" };
+    if (expected !== undefined && !sameNoteText(text, expected)) return { ok: false, reason: "stale" };
     const r = markRound({ text, baseBody, author: sender, time: deps.now().toISOString(), round, newId: deps.newId });
     if (!r.ok) return { ok: false, reason: r.reason };
     written = r.text;
@@ -232,7 +236,7 @@ async function offerCompare(deps: CommandDeps, doc: ActiveDoc, baseBody: string,
   const ok = await deps.ui.confirm({ title: t("compare.title"), message: [t("compare.message", sender)], confirmLabel: t("compare.confirm"), cancelLabel: t("comment.cancel"), warning: false });
   if (!ok) return;
   const out = await markReturned(deps, doc, baseBody, sender, round);
-  new Notice(out.ok ? t("compare.done", sender) : refusal(out.reason));
+  new Notice(out.ok ? t("compare.done", sender) : refusal(out));
 }
 
 /** Ob die Notiz seit der Basis der Runde Änderungen trägt, die nicht als Vorschläge markiert sind; `no-base`: es gibt nichts zum Vergleichen. */
@@ -253,17 +257,18 @@ export async function sendBack(deps: CommandDeps, doc: ActiveDoc): Promise<void>
   const state = await unmarkedState(deps, text, meta);
   if (state !== "clean") {
     actionNotice(t(state === "unmarked" ? "send.unmarked" : "send.noBase"), [
-      ...(state === "unmarked" ? [{ label: t("send.markFirst"), run: () => markChangesCommand(deps, doc) }] : []),
-      { label: t("send.sendAnyway"), run: () => doSend(deps, doc, author) },
+      ...(state === "unmarked" ? [{ label: t("send.markFirst"), run: () => { runReported(() => markChangesCommand(deps, doc)); } }] : []),
+      { label: t("send.sendAnyway"), run: () => { runReported(() => doSend(deps, doc, author)); } },
     ]);
     return;
   }
   await doSend(deps, doc, author);
 }
 
-/** Runde hochzählen und den Stand „Ausgang“ speichern; das Teilen ist Sache des Aufrufers. */
-export async function writeSend(deps: CommandDeps, doc: ActiveDoc, author: string): Promise<{ ok: true; text: string; round: number } | { ok: false; reason: string }> {
+/** Runde hochzählen und den Stand „Ausgang“ speichern; das Teilen ist Sache des Aufrufers. `text` ist die Fassung für die Gegenseite, der Stand hält die der Notiz. */
+export async function writeSend(deps: CommandDeps, doc: ActiveDoc, author: string): Promise<{ ok: true; text: string; round: number } | Refused> {
   let sent = "";
+  let outgoing = "";
   let round = 0;
   let version: string | null = null;
   let id = "";
@@ -272,12 +277,12 @@ export async function writeSend(deps: CommandDeps, doc: ActiveDoc, author: strin
     if (meta === null) return { ok: false, reason: "not-tracked" };
     const p = prepareSend(text, meta, author);
     if (!p.ok) return p;
-    sent = p.text; round = p.meta.round; version = p.meta.version; id = p.meta.id;
+    sent = p.text; outgoing = p.outgoing; round = p.meta.round; version = p.meta.version; id = p.meta.id;
     return { ok: true, text: p.text };
   });
   if (!out.ok) return out;
   await deps.stands.add(id, sent, { note: doc.file.path, reason: "outgoing", author, round, version });
-  return { ok: true, text: sent, round };
+  return { ok: true, text: outgoing, round };
 }
 
 export const EXPORT_DIR = ".diachronic-export";
@@ -287,7 +292,7 @@ async function doSend(deps: CommandDeps, doc: ActiveDoc, author: string): Promis
   const form = await deps.ui.askSendForm();
   if (form === null) return;
   const r = await writeSend(deps, doc, author);
-  if (!r.ok) { new Notice(r.reason === "not-tracked" ? t("review.notTracked") : refusal(r.reason)); return; }
+  if (!r.ok) { new Notice(r.reason === "not-tracked" ? t("review.notTracked") : refusal(r)); return; }
   const strings = shareExportStrings(getLang());
   if (form === "note") {
     await shareExport(deps.app, new TextEncoder().encode(r.text), { dir: EXPORT_DIR, fileName: doc.file.name, mime: "text/markdown", strings });

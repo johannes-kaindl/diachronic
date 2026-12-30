@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { Notice, type App, type TFile } from "obsidian";
-import { readDocMeta } from "../core/doc-meta";
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { Notice, parseYaml, type App, type TFile } from "obsidian";
+import { quietDocHead, readDocMeta } from "../core/doc-meta";
 import { markRound, settledBase, startDocument, type MarkResult } from "../core/marking";
 import { prepareRelease } from "../core/release";
 import { diachronicReview } from "../core/review";
@@ -10,7 +10,7 @@ import type { DocMeta } from "../core/types";
 import type { DiachronicSettings } from "../core/settings";
 import { reconstruct, type StoredStand } from "../../../kit/version-chain";
 import { t } from "../../../kit/i18n";
-import { readDoc, writeDoc, type ActiveDoc } from "./editor-io";
+import { readDoc, writeDoc, type ActiveDoc, type Refused } from "./editor-io";
 import type { ConfirmOptions } from "../../../kit-obsidian/confirm";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
@@ -48,7 +48,10 @@ export interface CommandDeps {
   };
 }
 
-export function refusal(reason: string): string {
+/** Warum nicht geschrieben wurde, als Satz: der fertige Satz des Schreibwegs (er nennt die Notiz), sonst der Text zum Grund. */
+export function refusal(why: string | { reason: string; message?: string }): string {
+  if (typeof why !== "string" && why.message !== undefined) return why.message;
+  const reason = typeof why === "string" ? why : why.reason;
   const key = `notice.refused.${reason}`;
   const text = t(key);
   return text === key ? reason : text;
@@ -78,14 +81,14 @@ export async function readText(deps: CommandDeps, doc: ActiveDoc): Promise<strin
 export type Incoming =
   | { ok: true; text: string }
   | { ok: false; reason: "already-held"; round: number }
-  | { ok: false; reason: "refused"; why: string };
+  | { ok: false; reason: "refused"; why: string; message?: string };
 
 /** Was „Als Eingang festhalten“ aus der Notiz machte: Kennung `id`, Runde 1, Autorin bei den Beteiligten. Schreibt nichts. */
 export function planIncoming(text: string, id: string, author: string): Incoming {
   const existing = readDocMeta(text);
   if (existing) return { ok: false, reason: "already-held", round: existing.round };
   const r = startDocument(text, { id, version: null, participants: [], author });
-  return r.ok ? { ok: true, text: r.content } : { ok: false, reason: "refused", why: r.reason };
+  return r.ok ? { ok: true, text: quietDocHead(r.content, parseYaml) } : { ok: false, reason: "refused", why: r.reason };
 }
 
 export function incomingStand(note: string, author: string): StandInput {
@@ -105,7 +108,7 @@ export async function writeIncoming(deps: CommandDeps, doc: ActiveDoc, author: s
     written = planned.text;
     return { ok: true, text: planned.text };
   });
-  if (!out.ok) return planned.ok ? { ok: false, reason: "refused", why: out.reason } : planned;
+  if (!out.ok) return planned.ok ? { ok: false, reason: "refused", why: out.reason, ...(out.message !== undefined ? { message: out.message } : {}) } : planned;
   await deps.stands.add(id, written, incomingStand(doc.file.path, author));
   return { ok: true, text: written };
 }
@@ -149,7 +152,7 @@ export async function holdIncoming(deps: CommandDeps, doc: ActiveDoc): Promise<v
   if (r.ok) { new Notice(t("notice.held", 1)); return; }
   if (r.reason === "already-held" && await holdMissingIncoming(deps, doc, author)) { new Notice(t("notice.held", r.round)); return; }
   if (r.reason === "already-held" && await sentInRound(deps.stands, readDocMeta(await readText(deps, doc)))) { new Notice(t("notice.sentNotHeld", r.round)); return; }
-  new Notice(r.reason === "already-held" ? t("notice.alreadyHeld", r.round) : refusal(r.why));
+  new Notice(r.reason === "already-held" ? t("notice.alreadyHeld", r.round) : r.message ?? refusal(r.why));
 }
 
 export type MarkBase =
@@ -179,7 +182,7 @@ export function markedStand(note: string, author: string, meta: DocMeta): StandI
   return { note, reason: "marked", author, round: meta.round, version: meta.version };
 }
 
-export type Marked = { ok: true; count: number } | { ok: false; reason: string };
+export type Marked = { ok: true; count: number } | Refused;
 
 /** Vorschläge in die Notiz schreiben und den Stand „markiert“ speichern (Befehl und CLI). */
 export async function writeMarks(deps: CommandDeps, doc: ActiveDoc, author: string, base: Extract<MarkBase, { ok: true }>): Promise<Marked> {
@@ -208,7 +211,7 @@ export async function markChangesCommand(deps: CommandDeps, doc: ActiveDoc): Pro
   reportStandProblems(deps.stands);
   if (!base.ok) { new Notice(base.reason === "no-incoming" ? t("notice.noIncoming", base.round) : refusal(base.reason)); return; }
   const r = await writeMarks(deps, doc, author, base);
-  new Notice(r.ok ? t("notice.marked", r.count) : refusal(r.reason));
+  new Notice(r.ok ? t("notice.marked", r.count) : refusal(r));
 }
 
 export function manualStand(note: string, author: string, meta: DocMeta, custom: string): StandInput {
@@ -243,7 +246,7 @@ export async function decideNext(deps: CommandDeps, doc: ActiveDoc, decision: "a
     const r = diachronicReview.decide(text, next.entryId, body.slice(next.mark.start, next.mark.end), decision);
     return r.ok ? r : { ok: false, reason: r.reason };
   });
-  if (!out.ok) new Notice(nothing ? t("notice.noChanges") : refusal(out.reason));
+  if (!out.ok) new Notice(nothing ? t("notice.noChanges") : refusal(out));
 }
 
 /** Ob das Kontextmenü „Auswahl kommentieren“ anbietet: eine Auswahl in einer Notiz mit Kennung, sonst liefe der Eintrag ins Leere. */
@@ -275,7 +278,7 @@ export async function commentSelection(deps: CommandDeps, doc: ActiveDoc): Promi
       return r.ok ? r : { ok: false, reason: r.reason };
     });
     if (out.ok) return;
-    new Notice(refusal(out.reason));
+    new Notice(refusal(out));
     draft = body;
   }
 }
@@ -310,7 +313,7 @@ export async function releaseCommand(deps: CommandDeps, doc: ActiveDoc): Promise
     version = r.meta.version;
     return { ok: true, text: r.text };
   });
-  if (!out.ok) { new Notice(refusal(out.reason)); return; }
+  if (!out.ok) { new Notice(refusal(out)); return; }
   await deps.stands.add(meta.id, released, { note: doc.file.path, reason: "release", author, round: meta.round, version });
   new Notice(t("release.done", version ?? ""));
 }

@@ -1,5 +1,6 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { serializeFrontmatter, wikilinkOf, type FmValue } from "../../../kit/frontmatter";
+import { quietHead, type ParseYaml } from "../../../kit/quiet-marks";
 import { oneLine } from "../../../kit/visible-line";
 import type { StoredStand } from "../../../kit/version-chain";
 import { standInfo } from "./stand-plan";
@@ -47,8 +48,9 @@ export function commitNotePath(folder: string, standId: string): string {
 /**
  * Der Inhalt der Commit-Notiz. `notePath` ist die Notiz, zu der der Stand gehört (Vault-Pfad); `version` die Fassung, die sie beim Speichern trug.
  * Der Link steht als Wikilink in einer Liste: Obsidian führt ihn bei einer Umbenennung nach, Bases zeigt ihn als Link.
+ * `parse` liest den Kopf für `quietHead`: in Obsidian `parseYaml`. Zurück liest Diachronic aus dieser Notiz nichts.
  */
-export function renderCommitNote(stand: StoredStand, notePath: string, version: string | null): string {
+export function renderCommitNote(stand: StoredStand, notePath: string, version: string | null, parse: ParseYaml): string {
   const info = standInfo(stand.meta.id);
   const data: Record<string, FmValue> = {
     [COMMIT_KEYS.stand]: stand.meta.id,
@@ -60,5 +62,6 @@ export function renderCommitNote(stand: StoredStand, notePath: string, version: 
   if (info) { data[COMMIT_KEYS.reason] = info.reason; data[COMMIT_KEYS.round] = info.round; }
   if (version !== null && version !== "") data[COMMIT_KEYS.version] = oneLine(version);
   const order = [COMMIT_KEYS.stand, COMMIT_KEYS.message, COMMIT_KEYS.author, COMMIT_KEYS.time, COMMIT_KEYS.reason, COMMIT_KEYS.round, COMMIT_KEYS.version, COMMIT_KEYS.notes];
-  return `${serializeFrontmatter(data, order)}\n${HINT}\n`;
+  // Name, Nachricht und Fassung können von der Gegenseite kommen.
+  return quietHead(`${serializeFrontmatter(data, order)}\n${HINT}\n`, order, parse);
 }

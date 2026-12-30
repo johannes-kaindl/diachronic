@@ -1,4 +1,4 @@
-// vendored from code-kit@0.148.1, src/ts/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.152.0, src/ts/pure/fetch-fragment.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Coarse refusal for text of a model that is about to be written into a note: when it holds a fragment that can turn into a request on rendering (an image, an embed, a
  *  link target, an address, a tag that loads), the text is to be refused.
  *

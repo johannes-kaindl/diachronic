@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/koda-host.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Obsidian-Teil der Koda-Werkzeuge (`core/koda-tools.ts`): Notiz lesen und schreiben, Stand „vor Koda-Runde“. Dieselben Schreibwege wie die Befehle.
 import { TFile } from "obsidian";
 import { noteReviewSource } from "../../../kit-obsidian/critic-review-panel";
@@ -58,7 +58,8 @@ export function createKodaHost(deps: () => CommandDeps | null): KodaHost {
           reason = r.reason;
           return { ok: false, reason: "stale" };
         });
-      return out.ok ? { ok: true } : { ok: false, reason: reason !== "" ? reason : out.reason };
+      if (out.ok) return { ok: true };
+      return reason !== "" ? { ok: false, reason } : out;
     },
   };
 }

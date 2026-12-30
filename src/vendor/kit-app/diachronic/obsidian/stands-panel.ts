@@ -1,16 +1,19 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import { Notice } from "obsidian";
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/stands-panel.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { Notice, parseYaml } from "obsidian";
 import type { StoredStand } from "../../../kit/version-chain";
 import { reconstruct } from "../../../kit/version-chain";
 import type { HubPanel } from "../../../kit-obsidian/hub";
 import type { RedlineSegment } from "../../../kit-obsidian/redline";
+import { runReported } from "../../../kit-obsidian/run-reported";
+import { errorMessage } from "../../../kit/error-message";
 import { buildVersionList, type VersionListItem } from "../../../kit-obsidian/version-list";
 import { resolveAll, stripComments } from "../../../kit/critic-markup";
 import { diffWords, wordDiffSegments } from "../../../kit/word-diff";
 import { splitDoc } from "../core/meta-zone";
 import { t } from "../../../kit/i18n";
-import { readDocMeta } from "../core/doc-meta";
+import { quietDocHead, readDocMeta } from "../core/doc-meta";
 import { standInfo } from "../core/stand-plan";
+import { sameNoteText } from "../../../kit/note-edit";
 import { refusal, authorOrNotice, holdIncoming, incomingMissing, readText, reportStandProblems, saveStandCommand, type CommandDeps } from "./commands";
 import { drawPluginStands, loadPluginStands } from "./plugin-stands";
 import { writeDoc } from "./editor-io";
@@ -72,7 +75,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     const box = this.root.createDiv({ cls: "diachronic-empty pane-empty" });
     if (buttons.length === 0) { box.textContent = text; return; }
     box.createDiv({ text });
-    for (const b of buttons) box.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { void b.run().then(() => this.refresh()); });
+    for (const b of buttons) box.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { runReported(() => b.run().finally(() => this.refresh())); });
   }
 
   /** Erst die eigenen Stände der Notiz, darunter, was Plugins vor ihren Änderungen an der Datei gesichert haben (`plugin-stands`, nur lesend). */
@@ -92,7 +95,9 @@ export class StandsPanel implements HubPanel<"stands"> {
   private async own(token: number, doc: ReturnType<CommandDeps["doc"]>): Promise<void> {
     if (!this.root) return;
     if (!doc) { this.empty(t("review.noNote")); return; }
-    const text = await readText(this.deps, doc);
+    let text: string;
+    // Die Notiz lädt oder sichert noch: der Satz steht im Tab, bis das nächste Ereignis ihn neu zeichnet.
+    try { text = await readText(this.deps, doc); } catch (error) { if (token === this.seq) this.empty(errorMessage(error)); return; }
     const meta = readDocMeta(text);
     const hold = { cls: "diachronic-stands-hold", label: t("cmd.holdIncoming"), run: () => holdIncoming(this.deps, doc) };
     if (!meta) { this.empty(t("stands.notTracked"), hold); return; }
@@ -114,8 +119,9 @@ export class StandsPanel implements HubPanel<"stands"> {
       };
     });
     this.root.empty();
+    const actions = this.root.createDiv({ cls: "diachronic-actions" });
     for (const b of [save, ...(missing ? [hold] : [])]) {
-      this.root.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { void b.run().then(() => this.refresh()); });
+      actions.createEl("button", { cls: b.cls, text: b.label, attr: { type: "button" } }).addEventListener("click", () => { runReported(() => b.run().finally(() => this.refresh())); });
     }
     if (this.deps.stands.altered > 0) {
       const names = this.deps.stands.alteredFiles.map((p) => splitFileName(p).stem);
@@ -124,7 +130,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     this.root.createDiv({ cls: "diachronic-stands-hint", text: t(this.picking ? "stands.pickSecond" : "stands.pickFirst") });
     buildVersionList(this.root, {
       mode: "action", items, minItems: 1,
-      onSelect: (i) => { const s = sorted[i]; if (s) void this.choose(s, chain); },
+      onSelect: (i) => { const s = sorted[i]; if (s) runReported(() => this.choose(s, chain)); },
     });
     if (this.selected !== null) this.actionBar(sorted, chain, doc);
   }
@@ -148,7 +154,7 @@ export class StandsPanel implements HubPanel<"stands"> {
     const bar = this.root.createDiv({ cls: "diachronic-stands-bar" });
     bar.createDiv({ cls: "diachronic-stands-selected", text: t("stands.selected", selected.meta.name ?? selected.meta.id) });
     const button = (cls: string, label: string, run: () => void | Promise<void>): void => {
-      bar.createEl("button", { cls, text: label, attr: { type: "button" } }).addEventListener("click", () => { void run(); });
+      bar.createEl("button", { cls, text: label, attr: { type: "button" } }).addEventListener("click", () => { runReported(run); });
     };
     button("", t("stands.compareCurrent"), () => this.compareWithCurrent(chain, selected.meta.id, doc));
     button("", t("stands.compareOther"), async () => { this.picking = true; await this.refresh(); });
@@ -196,8 +202,9 @@ export class StandsPanel implements HubPanel<"stands"> {
     const meta = readDocMeta(current);
     if (!meta) return;
     await this.deps.stands.add(meta.id, current, { note: doc.file.path, reason: "manual", author, round: meta.round, version: meta.version, custom: t("stand.beforeRestore") });
-    const out = await writeDoc(this.deps.app, doc, () => ({ ok: true, text: old }));
-    if (!out.ok) { new Notice(refusal(out.reason)); return; }
+    // Der Stand hält `current`: nur dieser Text darf verschwinden, nicht, was seitdem getippt wurde.
+    const out = await writeDoc(this.deps.app, doc, (text) => (sameNoteText(text, current) ? { ok: true, text: quietDocHead(old, parseYaml) } : { ok: false, reason: "stale" }));
+    if (!out.ok) { new Notice(refusal(out)); return; }
     // Wer einen Eingang oder einen markierten Stand zurückholt, setzt damit auch die Basis zurück: der Stand wird noch einmal als der jüngste seiner Art gespeichert (sonst gälte ein späterer „markiert“-Stand von vor der Wiederherstellung als Basis).
     const info = standInfo(id);
     if (info && (info.reason === "incoming" || info.reason === "marked")) {

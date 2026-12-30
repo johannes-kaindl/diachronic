@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Diachronic — der Ablauf (Welle 42, gehoben aus diachronic@0.4.0 `src/main.ts`): Einstellungen, Stände, Ansicht, Befehle, CLI, Editor-Erweiterung und Einstellungs-Tab. Die Logik lebt im puren Kern (`../core/`).
 // Unterschied zum Träger, mit Grund: die Sprache setzt `initPluginLanguage` (Kit) in `mountDiachronic`, mit derselben Reihenfolge (Obsidian-Sprache, sonst die bisherige).
 import { Notice, TFile, debounce, editorInfoField, editorLivePreviewField, type Editor, type Plugin, type WorkspaceLeaf } from "obsidian";
@@ -33,6 +33,7 @@ import { registerCliActions, type CliRegistration } from "../../../kit-obsidian/
 import { askChoice } from "../../../kit-obsidian/choice-modal";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { openPluginSettings } from "../../../kit-obsidian/plugin-settings";
+import { runReported } from "../../../kit-obsidian/run-reported";
 import { openSidebarView } from "../../../kit-obsidian/sidebar-view";
 import { criticEditorExtension, criticRefresh } from "../../../kit-obsidian/critic-editor";
 import { criticReadingPostProcessor } from "../../../kit-obsidian/critic-reading";
@@ -181,7 +182,7 @@ export class DiachronicApp {
         labels: () => ({ accept: t("review.accept"), reject: t("review.reject") }),
         decide: (state, seen, decision) => {
           const file = state.field(editorInfoField, false)?.file ?? activeDoc(this.app)?.file;
-          if (file) void decideMark(deps, file, seen, decision);
+          if (file) runReported(() => decideMark(deps, file, seen, decision));
         },
       },
     }));
@@ -189,7 +190,7 @@ export class DiachronicApp {
     const withDoc = (run: (doc: NonNullable<ReturnType<typeof activeDoc>>) => Promise<void>) => (checking: boolean): boolean => {
       const doc = activeDoc(this.app);
       if (!doc) return false;
-      if (!checking) void run(doc);
+      if (!checking) runReported(() => run(doc));
       return true;
     };
     plugin.addCommand({ id: "open-view", name: t("cmd.openSidebar"), callback: () => { void this.activateView(); } });
@@ -211,13 +212,13 @@ export class DiachronicApp {
       if (!canCommentSelection(editor)) return;
       menu.addItem((item) => item.setTitle(t("cmd.comment")).setIcon("message-square").onClick(() => {
         const doc = activeDoc(this.app);
-        if (doc) void commentSelection(deps, doc);
+        if (doc) runReported(() => commentSelection(deps, doc));
       }));
     }));
 
     // Neu angekommene Dateien (erst nach dem Laden des Vaults, sonst meldet jede Datei beim Start „create“): Übernehmen anbieten, nie automatisch.
     this.app.workspace.onLayoutReady(() => {
-      plugin.registerEvent(this.app.vault.on("create", (file) => { if (file instanceof TFile) void handleArrival(deps, file); }));
+      plugin.registerEvent(this.app.vault.on("create", (file) => { if (file instanceof TFile) runReported(() => handleArrival(deps, file)); }));
     });
 
     // Die Ansicht folgt der aktiven Notiz; Änderungen am Text bauen die Liste (entprellt) neu auf.

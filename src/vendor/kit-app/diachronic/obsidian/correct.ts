@@ -1,7 +1,8 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/correct.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Der Befehl „KI-Korrektur“: den Text der geführten Notiz an den gewählten Endpunkt schicken und die Antwort als Vorschläge mit dem Autor „KI“ in die Notiz schreiben.
 import { errorMessage } from "../../../kit/error-message";
 import { Notice } from "obsidian";
+import { sameNoteText } from "../../../kit/note-edit";
 import { actionNotice } from "../../../kit-obsidian/action-notice";
 import { askFor, LlmAskError } from "../../../kit-obsidian/llm-ask";
 import type { LlmConnection } from "../../../kit-obsidian/llm-connection";
@@ -51,7 +52,7 @@ export function createCorrection(deps: CommandDeps, llm: () => Pick<LlmConnectio
     if (checked.text === body) return t("ai.noCorrections");
 
     // Die Person kann während der Anfrage weitergeschrieben haben: geschrieben wird nur über genau dem gesendeten Stand.
-    if ((await readText(deps, doc)) !== text) return t("ai.changedMeanwhile");
+    if (!sameNoteText(await readText(deps, doc), text)) return t("ai.changedMeanwhile");
     const author = t("ai.author");
     // Ohne Editor gibt es kein Rückgängig: erst der Stand, dann schreiben.
     await deps.stands.add(meta.id, text, { note: doc.file.path, reason: "manual", author, round: meta.round, version: meta.version, custom: t("ai.standBefore") });
@@ -59,7 +60,7 @@ export function createCorrection(deps: CommandDeps, llm: () => Pick<LlmConnectio
     let count = 0;
     let nothing = false;
     const out = await writeDoc(deps.app, doc, (current) => {
-      if (current !== text) return { ok: false, reason: "stale" };
+      if (!sameNoteText(current, text)) return { ok: false, reason: "stale" };
       const r = markRound({
         text: joinDoc({ ...split.parts, body: checked.text }), baseBody: body, author, time: deps.now().toISOString(), round: meta.round, newId: deps.newId,
         rejected: rejectedIn(split.parts.entries, meta.round),
@@ -69,7 +70,7 @@ export function createCorrection(deps: CommandDeps, llm: () => Pick<LlmConnectio
       count = r.added.length;
       return { ok: true, text: r.text };
     });
-    if (!out.ok) return nothing ? t("ai.noCorrections") : refusal(out.reason);
+    if (!out.ok) return nothing ? t("ai.noCorrections") : refusal(out);
     await deps.stands.add(meta.id, written, markedStand(doc.file.path, author, meta));
     return t("ai.done", count);
   }

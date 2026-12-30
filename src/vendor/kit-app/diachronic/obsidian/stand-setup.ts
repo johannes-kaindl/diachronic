@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/obsidian/stand-setup.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-import type { App } from "obsidian";
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/stand-setup.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+import { parseYaml, type App } from "obsidian";
 import { createStandStore, type StandStore as KitStandStore } from "../../../kit-obsidian/stand-store";
 import { commitNotePath, renderCommitNote } from "../core/commit-note";
 import { isAnchor, standId, standName, type StandNameStrings, type StandReason } from "../core/stand-plan";
@@ -47,7 +47,7 @@ export function createDiachronicStandStore(app: App, folder: () => string, strin
     notes: commits && {
       folder: commits.folder,
       onFailed: commits.onFailed,
-      render: (stand, input, dir) => ({ path: commitNotePath(dir, stand.meta.id), content: renderCommitNote(stand, input.note, input.version) }),
+      render: (stand, input, dir) => ({ path: commitNotePath(dir, stand.meta.id), content: renderCommitNote(stand, input.note, input.version, parseYaml) }),
     },
     onWritten,
   });

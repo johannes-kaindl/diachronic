@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.171.0, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.172.0, src/apps/diachronic/core/exchange.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { resolveAll, stripComments } from "../../../kit/critic-markup";
-import { readDocMeta, writeDocMeta } from "./doc-meta";
+import { comparableDoc, readDocMeta, writeDocMeta } from "./doc-meta";
 import type { DocMeta } from "./types";
 
 export type IncomingKind = "known" | "unknown-id" | "no-id";
@@ -18,7 +18,7 @@ export type TakeOver =
   /** Die Datei ist aus einer früheren Runde, oder sie steht unverändert so da, wie sie hinausging. */
   | { ok: false; reason: "older-round" | "unchanged" };
 
-const lf = (s: string): string => s.replace(/\r\n/g, "\n");
+const comparable = (s: string): string => comparableDoc(s).replace(/\r\n/g, "\n");
 
 /**
  * Darf die zurückgekommene Datei die Notiz ersetzen? Nur, wenn die eigene Notiz seit dem letzten Ausgang unverändert ist.
@@ -30,10 +30,10 @@ export function planTakeOver(current: string, lastOutgoing: string | null, incom
   const theirs = readDocMeta(incoming);
   if (!fresh) {
     if (mine && theirs && theirs.round < mine.round) return { ok: false, reason: "older-round" };
-    if (lastOutgoing !== null && lf(incoming) === lf(lastOutgoing)) return { ok: false, reason: "unchanged" };
+    if (lastOutgoing !== null && comparable(incoming) === comparable(lastOutgoing)) return { ok: false, reason: "unchanged" };
   }
-  const same = lf(current) === lf(incoming);
-  if (!same && (lastOutgoing === null || lf(current) !== lf(lastOutgoing))) return { ok: false, reason: "both-changed", ours: current, theirs: incoming, base: lastOutgoing };
+  const same = comparable(current) === comparable(incoming);
+  if (!same && (lastOutgoing === null || comparable(current) !== comparable(lastOutgoing))) return { ok: false, reason: "both-changed", ours: current, theirs: incoming, base: lastOutgoing };
   return { ok: true, text: incoming, round: theirs?.round ?? (mine?.round ?? 1) + 1 };
 }
 
@@ -49,7 +49,7 @@ export function unmarkedChanges(incomingBody: string, lastOutgoingBody: string):
   return resolveAll(a, "reject") !== resolveAll(b, "reject") && resolveAll(a, "accept") !== resolveAll(b, "accept");
 }
 
-export type PrepareSend = { ok: true; text: string; meta: DocMeta } | { ok: false; reason: string };
+export type PrepareSend = { ok: true; /** Für die Notiz. */ text: string; /** Für die Gegenseite: die Angaben im Wortlaut. */ outgoing: string; meta: DocMeta } | { ok: false; reason: string };
 
 /** Zurückschicken: Runde hochzählen, den Namen einmal zu den Beteiligten, Status „in Prüfung“, ins Frontmatter geschrieben. */
 export function prepareSend(text: string, meta: DocMeta, author: string): PrepareSend {
@@ -60,5 +60,6 @@ export function prepareSend(text: string, meta: DocMeta, author: string): Prepar
     participants: meta.participants.includes(author) ? meta.participants : [...meta.participants, author],
   };
   const r = writeDocMeta(text, next);
-  return r.ok ? { ok: true, text: r.content, meta: next } : { ok: false, reason: r.reason };
+  const out = writeDocMeta(text, next, { plain: true });
+  return r.ok && out.ok ? { ok: true, text: r.content, outgoing: out.content, meta: next } : { ok: false, reason: r.ok ? "frontmatter" : r.reason };
 }
