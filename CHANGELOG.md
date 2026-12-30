@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-30
+
 ### Changed
 
 - Koda can no longer add or change commands or queries meant for other plugins, neither in a proposal nor in a comment. A refusal says why, and nothing is written. What the note already holds stays as it is.
