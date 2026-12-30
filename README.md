@@ -108,7 +108,7 @@ The plugin adds commands to Obsidian's command line interface (it has to be swit
 
 - **The switches `overwrite` and `delete`** stand for the question the app asks: `overwrite` before `accept-all`, `reject-all`, `restore` and `release`, `delete` before `take-over` and `adopt`, which move the returned file to the trash.
 - **Besides the note**, the writing commands add a stand under the stand folder and a stand note under the stand-note folder; a new stand may rewrite an older stand file as a difference. `paths` names all of them. A dry run names the note and the stand files that would be rewritten; the names of new files are random and known after the run.
-- **A note that is open in editing mode** is changed in its editor, as the commands in the app do; Obsidian writes the file shortly after.
+- **A note that is open in editing mode** is changed in its editor, as the commands in the app do; the command reports success only once the change is on disk.
 - **Writing commands are refused without an author name** in the settings. `hold-incoming` is also refused while the stand folder does not exist yet and the app has not asked whether to exclude it from search: save the first stand in the app.
 - **Where the app would only warn or cannot decide, the command refuses** and writes nothing: unmarked changes on `send-back` (unless `unmarked=send`), and for `take-over` several notes with the same document id, an older or unchanged file, or changes on both sides that cannot be combined.
 
@@ -151,7 +151,7 @@ $ obsidian vault=<vault> diachronic:hold-incoming path=Late.md format=json
 
 ## Koda
 
-With [Koda](https://github.com/johannes-kaindl/koda-agent) installed, Diachronic offers it three tools: propose a revision of a tracked note (the revision arrives as suggestions by "Koda"), comment on a passage, and read the feedback (open, accepted and rejected suggestions, comment threads). Koda never writes into the text by itself: each write shows a preview and waits for your confirmation, and a stand is saved first. A suggestion you rejected in the current round is not added again. Text from a model that holds images, links, addresses or HTML is refused.
+With [Koda](https://github.com/johannes-kaindl/koda-agent) installed, Diachronic offers it three tools: propose a revision of a tracked note (the revision arrives as suggestions by "Koda"), comment on a passage, and read the feedback (open, accepted and rejected suggestions, comment threads). Koda never writes into the text by itself: each write shows a preview and waits for your confirmation, and a stand is saved first. A suggestion you rejected in the current round is not added again. Text from a model that holds images, links, addresses or HTML is refused, and so are commands and queries for other plugins (for example template tags or inline queries); those your note already holds may stay as they are.
 
 ## Configuration
 

@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Koda can no longer add or change commands or queries meant for other plugins, neither in a proposal nor in a comment. A refusal says why, and nothing is written. What the note already holds stays as it is.
+- AI correction applies the model profiles of LLM Endpoint Manager. Without the manager, or without profiles, nothing changes.
+- Text from the other side stays text in the properties of stand notes and in stand files: other plugins do not run it. If you use a vault on several devices, update Diachronic on all of them; an older version reads such a stand file in full but reports it as changed from outside.
+
+### Fixed
+
+- Marking, accepting and rejecting, commenting, holding as incoming, sending back, releasing, restoring a stand and taking over a returned file report success only when the change is on disk. If the note cannot be saved, for example on a full disk, the message names the note, the change is taken out of the editor again, and a second try does not count the round up twice.
+- A returned file goes to the trash, and the "incoming" stand is stored, only after the note was saved. Until now a full disk could leave the old note and no returned file.
+- Restoring a stand no longer replaces text that you typed while the current text was being saved as a stand.
+- While a note is still loading or saving, nothing is written, and a message or the side panel says so. Until now such a click could end without any message.
+- When a note is shown in two views, the one you type in saves first. Until now an open table cell could close and what you typed afterwards was lost.
+- On the command line, a busy note and a change that could not be saved are named with the note and what to do next.
+- Settings are no longer lost or overwritten without a notice in a few rare cases, for example when a damaged settings file arrives from another device.
+- In the tab **Stands** the buttons above the list keep a distance to the tab bar and to each other, and the text of a row sits in its middle.
+
+### Security
+
+- Error messages no longer repeat a server address as typed, with a user name or password in it, and a failed request on the phone no longer quotes such a value from the message of the system. A request with a key accepts only `http` and `https` addresses.
+
 ## [0.12.0] — 2026-12-25
 
 ### Added

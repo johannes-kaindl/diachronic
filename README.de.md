@@ -106,7 +106,7 @@ Mit eingeschaltetem Kommandozeilen-Zugang von Obsidian (allgemeine Einstellungen
 
 - **Die Schalter `overwrite` und `delete`** stehen für die Rückfrage der App: `overwrite` vor `accept-all`, `reject-all`, `restore` und `release`, `delete` vor `take-over` und `adopt`, die die zurückgekommene Datei in den Papierkorb legen.
 - **Neben der Notiz** legen die schreibenden Befehle Stand und Stand-Notiz an; ein neuer Stand kann eine ältere Stand-Datei als Unterschied neu schreiben. `paths` nennt alle. Ein Trockenlauf nennt die Notiz und die Stand-Dateien, die neu geschrieben würden; die Namen neuer Dateien sind zufällig und erst danach bekannt.
-- **Eine im Bearbeitungsmodus offene Notiz** wird in ihrem Editor geändert, wie bei den Befehlen der App; Obsidian schreibt die Datei kurz danach.
+- **Eine im Bearbeitungsmodus offene Notiz** wird in ihrem Editor geändert, wie bei den Befehlen der App; der Befehl meldet Erfolg erst, wenn die Änderung auf der Platte steht.
 - **Schreibende Befehle sind ohne Autorname abgelehnt.** `hold-incoming` ist außerdem abgelehnt, solange es den Stände-Ordner noch nicht gibt und die App noch nicht gefragt hat, ob er aus der Suche ausgenommen werden soll: den ersten Stand in der App speichern.
 - **Wo die App nur warnt oder nicht entscheiden kann, lehnt der Befehl ab** und schreibt nichts: unmarkierte Änderungen bei `send-back` (außer mit `unmarked=send`), bei `take-over` mehrere Notizen mit derselben Dokument-Kennung, eine ältere oder unveränderte Datei oder beidseitige Änderungen, die sich nicht zusammenführen lassen.
 
@@ -149,7 +149,7 @@ $ obsidian vault=<vault> diachronic:hold-incoming path=Late.md format=json
 
 ## Koda
 
-Ist [Koda](https://github.com/johannes-kaindl/koda-agent) installiert, bietet Diachronic ihm drei Werkzeuge an: eine Überarbeitung einer geführten Notiz vorschlagen (sie kommt als Vorschläge von „Koda“ an), eine Stelle kommentieren und die Rückmeldung lesen (offene, angenommene und abgelehnte Vorschläge, Kommentarfäden). Koda schreibt nie von selbst in den Text: jedes Schreiben zeigt eine Vorschau und wartet auf deine Bestätigung, vorher wird ein Stand gesichert. Ein in der laufenden Runde abgelehnter Vorschlag wird nicht erneut eingefügt. Modelltext mit Bildern, Links, Adressen oder HTML wird abgelehnt.
+Ist [Koda](https://github.com/johannes-kaindl/koda-agent) installiert, bietet Diachronic ihm drei Werkzeuge an: eine Überarbeitung einer geführten Notiz vorschlagen (sie kommt als Vorschläge von „Koda“ an), eine Stelle kommentieren und die Rückmeldung lesen (offene, angenommene und abgelehnte Vorschläge, Kommentarfäden). Koda schreibt nie von selbst in den Text: jedes Schreiben zeigt eine Vorschau und wartet auf deine Bestätigung, vorher wird ein Stand gesichert. Ein in der laufenden Runde abgelehnter Vorschlag wird nicht erneut eingefügt. Modelltext mit Bildern, Links, Adressen oder HTML wird abgelehnt, ebenso Befehle und Abfragen für andere Plugins (etwa Vorlagen-Tags oder Inline-Abfragen); was davon schon in deiner Notiz steht, darf bleiben.
 
 ## Konfiguration
 

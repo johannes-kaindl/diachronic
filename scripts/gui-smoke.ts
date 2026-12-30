@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S34 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S38 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -70,6 +70,10 @@ const PUNKTE = [
   "S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten",
   "S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab",
   "S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich",
+  "S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen",
+  "S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke",
+  "S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt",
+  "S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -745,6 +749,118 @@ async function s34(cdp: Cdp): Promise<void> {
     `Einfügungen ${info.ins} („${info.insDeko}“), Löschungen ${info.del} („${info.delDeko}“), Hervorhebungen ${info.hl}, Kommentare ${info.com}, rohe Begrenzer ${JSON.stringify(info.roh)}, Datei gleich ${String(gleich)}`);
 }
 
+/** Jedes Schreiben dieser Datei schlägt fehl wie bei voller Platte; die übrigen gehen durch. `heile` stellt den Adapter wieder her. */
+async function sperre(cdp: Cdp, pfad: string): Promise<void> {
+  await cdp.evaluate(`
+    const a = app.vault.adapter;
+    window.__diachronicDisk = { write: a.write, process: a.process };
+    for (const name of ["write", "process"]) a[name] = function (p, ...rest) { return p === ${q(pfad)} ? Promise.reject(new Error("ENOSPC: no space left on device")) : window.__diachronicDisk[name].call(this, p, ...rest); };
+    return true;`);
+}
+async function heile(cdp: Cdp): Promise<void> {
+  await cdp.evaluate(`const s = window.__diachronicDisk; if (s) { app.vault.adapter.write = s.write; app.vault.adapter.process = s.process; } delete window.__diachronicDisk; return true;`);
+}
+const NICHT_GESICHERT = /not saved|nicht gesichert/i;
+async function meldungMit(cdp: Cdp, muster: RegExp, ms = 12000): Promise<string> {
+  const ende = Date.now() + ms;
+  let meldung = await notices(cdp);
+  while (!muster.test(meldung) && Date.now() < ende) { await sleep(200); meldung = await notices(cdp); }
+  return meldung;
+}
+
+async function s35(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, "Abgelehnt.md", MARKEN, "source");
+  await sleep(600);
+  await clearNotices(cdp);
+  let meldung = "";
+  let text = "";
+  try {
+    await sperre(cdp, "Abgelehnt.md");
+    await befehl(cdp, "diachronic:accept-next");
+    meldung = await meldungMit(cdp, NICHT_GESICHERT);
+    await sleep(500);
+    text = await editorText(cdp);
+  } finally {
+    await heile(cdp);
+  }
+  record("S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen", NICHT_GESICHERT.test(meldung) && meldung.includes("Abgelehnt") && text === MARKEN,
+    `Meldung „${meldung}“, Text im Editor wie vorher ${String(text === MARKEN)}`);
+}
+
+async function s36(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  const zeile = "Vorlage: <% tp.date.now() %>";
+  await oeffne(cdp, "Stand harmlos.md", `${zeile}\n`, "source");
+  await befehl(cdp, "diachronic:hold-incoming");
+  await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
+  const docId = docIdAus(await editorText(cdp));
+  const { dateien } = await ersterStand(cdp, docId);
+  await sleep(500);
+  const roh = (await datei(cdp, `Diachronic/${docId}/${dateien[0] ?? ""}`)) ?? "";
+  const notiz = (await editorText(cdp)).includes(zeile);
+  record("S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke", roh !== "" && !roh.includes("<%") && roh.includes("\\u003c%") && notiz,
+    `Stand-Datei ${dateien[0] ?? "keine"}, offene Marke darin ${String(roh.includes("<%"))}, maskiert ${String(roh.includes("\\u003c%"))}, Notiz unverändert ${String(notiz)}`);
+}
+
+async function s37(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, LETTER, LETTER_BODY);
+  await befehl(cdp, "diachronic:hold-incoming");
+  await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
+  await sleep(600);
+  const vorher = await editorText(cdp);
+  const stelle = "Sehr geehrte Frau Berger,";
+  const antwort = await cdp.evaluate<{ ok: boolean; message?: string }>(`const r = await app.plugins.plugins[${q(PLUGIN_ID)}].api.executeTool("diachronic_propose_revision",
+    { path: ${q(LETTER)}, section: ${q(stelle)}, revised: ${q(`${stelle} \`= this.file.name\``)} }, { lang: "en", confirm: async () => true }); return { ok: r.ok, message: r.message };`);
+  await sleep(500);
+  const gleich = (await editorText(cdp)) === vorher;
+  record("S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt", vorher.includes(stelle) && !antwort.ok && /commands or queries|Befehle oder Abfragen/.test(antwort.message ?? "") && gleich,
+    `Antwort ok ${String(antwort.ok)}, „${antwort.message ?? ""}“, Notiz unverändert ${String(gleich)}`);
+}
+
+async function s38(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, LETTER, LETTER_BODY);
+  await befehl(cdp, "diachronic:hold-incoming");
+  await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
+  const eingang = await editorText(cdp);
+  await setzeEditorText(cdp, eingang.replace(LETTER_BODY, applyLetterEdits(LETTER_BODY)));
+  await befehl(cdp, "diachronic:mark-changes");
+  await warte(cdp, `(${EDITOR}).getValue().includes("%% diachronic:begin")`);
+  await cdp.evaluate(`window.__diachronicSaved = { open: app.openWithDefaultApp, canShare: navigator.canShare }; app.openWithDefaultApp = async () => {}; navigator.canShare = () => false; return true;`);
+  let angeboten = false;
+  let meldung = "";
+  let kopieDa = false;
+  let gesendet = "";
+  let danach = "";
+  try {
+    await befehl(cdp, "diachronic:send");
+    if (!(await bestaetige(cdp, FORM_NOTIZ))) throw new Error("Die Frage nach der Form (Notiz oder PDF) kam nicht");
+    await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-round: 2")`);
+    await sleep(800);
+    gesendet = await editorText(cdp);
+    const zurueck = gesendet.replace("diachronic-round: 2", "diachronic-round: 3").replace("Sehr geehrte Frau Berger,", "Sehr geehrte Frau Berger,{>>Anna: bitte auch Herrn Müller einladen<<}");
+    await clearNotices(cdp);
+    await cdp.evaluate(`await app.vault.create(${q(LETTER_COPY)}, ${q(zurueck)}); return true;`);
+    angeboten = await warte(cdp, `document.querySelector(".notice .okit-notice button")`, 10000);
+    await sperre(cdp, LETTER);
+    if (angeboten) {
+      await cdp.evaluate(`document.querySelector(".notice .okit-notice button").click(); return true;`);
+      await bestaetige(cdp);
+      meldung = await meldungMit(cdp, NICHT_GESICHERT);
+      await sleep(800);
+    }
+    kopieDa = await cdp.evaluate<boolean>(`return app.vault.getAbstractFileByPath(${q(LETTER_COPY)}) !== null;`);
+    danach = await editorText(cdp);
+  } finally {
+    await heile(cdp);
+    await cdp.evaluate(`const s = window.__diachronicSaved; if (s) { app.openWithDefaultApp = s.open; navigator.canShare = s.canShare; } delete window.__diachronicSaved; return true;`);
+  }
+  record("S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei", angeboten && NICHT_GESICHERT.test(meldung) && kopieDa && danach === gesendet,
+    `Angebot ${String(angeboten)}, Meldung „${meldung}“, Datei noch da ${String(kopieDa)}, Notiz wie gesendet ${String(danach === gesendet)}`);
+}
+
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
@@ -828,6 +944,10 @@ async function main(): Promise<void> {
     await gruppe(["S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten"], () => s32(c));
     await gruppe(["S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab"], () => s33(c));
     await gruppe(["S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich"], () => s34(c));
+    await gruppe(["S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen"], () => s35(c));
+    await gruppe(["S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke"], () => s36(c));
+    await gruppe(["S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt"], () => s37(c));
+    await gruppe(["S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei"], () => s38(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);
