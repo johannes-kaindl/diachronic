@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- Marking, accepting and rejecting, commenting, holding as incoming, sending back, releasing, restoring a stand and taking over a returned file report success only when the change is on disk. If the note cannot be saved, for example on a full disk, the message names the note, the change is taken out of the editor again, and a second try does not count the round up twice.
+- Marking, accepting and rejecting, commenting, holding as incoming, sending back, releasing, restoring a stand and taking over a returned file report success only when the change is on disk. If the note cannot be saved, for example on a full disk, the message names the note. After marking, holding as incoming, sending back, releasing, restoring and taking over, the change is also taken out of the editor again, and a second try does not count the round up twice. An accepted or rejected change and a new comment stay in the open note: check it there.
 - A returned file goes to the trash, and the "incoming" stand is stored, only after the note was saved. Until now a full disk could leave the old note and no returned file.
 - Restoring a stand no longer replaces text that you typed while the current text was being saved as a stand.
 - A note that is being edited in a Canvas card or in the page preview is changed in that editor. Until now the card or preview could save its old text over the change.

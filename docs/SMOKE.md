@@ -46,7 +46,7 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S32 | the note commands are buttons above the review cards (`--bilder` stores an image) | a button is missing or hidden |
 | S33 | *Send back* asks for the form; Esc leaves the text, the stands and the export folder as they were; *Redline PDF* counts the round and writes a file that starts with `%PDF-` into `.diachronic-export/` (`--bilder` stores the question) | a round or a stand after Esc, no PDF, or a file that is not one |
 | S34 | the reading view draws insertions, deletions, highlights and comments with the kit classes, no raw delimiter is visible, and the file on disk is unchanged (`--bilder` stores an image) | raw CriticMarkup in the reading view, or the note changed |
-| S35 | every write of the note fails (as with a full disk); *Accept next change* names the note as not saved and the text in the editor is as before | the change stays in the editor, or no notice |
+| S35 | every write of the note fails (as with a full disk); *Accept next change* names the note as not saved; the file keeps the mark and the accepted text stays in the open note | no notice, or the file differs |
 | S36 | a note with template syntax is held as incoming; the stand file holds no `<%` but its masked form, the note is unchanged | `<%` in the stand file |
 | S37 | a proposal through the Koda interface that adds a query is refused with a message, and the note is unchanged | the proposal is written |
 | S38 | a returned file is taken over while the note cannot be saved; the message says so, the returned file stays and the note is as sent | the returned file is in the trash, or the note differs |

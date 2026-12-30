@@ -70,7 +70,7 @@ const PUNKTE = [
   "S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten",
   "S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab",
   "S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich",
-  "S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen",
+  "S35 Annehmen, das nicht gesichert wird, meldet sich mit der Notiz",
   "S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke",
   "S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt",
   "S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei",
@@ -776,17 +776,21 @@ async function s35(cdp: Cdp): Promise<void> {
   await clearNotices(cdp);
   let meldung = "";
   let text = "";
+  let platte = "";
   try {
     await sperre(cdp, "Abgelehnt.md");
     await befehl(cdp, "diachronic:accept-next");
     meldung = await meldungMit(cdp, NICHT_GESICHERT);
     await sleep(500);
     text = await editorText(cdp);
+    platte = (await datei(cdp, "Abgelehnt.md")) ?? "";
   } finally {
     await heile(cdp);
   }
-  record("S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen", NICHT_GESICHERT.test(meldung) && meldung.includes("Abgelehnt") && text === MARKEN,
-    `Meldung „${meldung}“, Text im Editor wie vorher ${String(text === MARKEN)}`);
+  // Einzelne Entscheidungen bleiben in der offenen Notiz stehen (Kit-Prüfbaustein); die Datei behält die Marke, und die Meldung sagt, dass nichts gesichert ist.
+  const angenommen = MARKEN.replace("{--alte --}", "");
+  record("S35 Annehmen, das nicht gesichert wird, meldet sich mit der Notiz", NICHT_GESICHERT.test(meldung) && meldung.includes("Abgelehnt") && platte === MARKEN && text === angenommen,
+    `Meldung „${meldung}“, Datei behält die Marke ${String(platte === MARKEN)}, Änderung steht noch in der offenen Notiz ${String(text === angenommen)}`);
 }
 
 async function s36(cdp: Cdp): Promise<void> {
@@ -988,7 +992,7 @@ async function main(): Promise<void> {
     await gruppe(["S32 Die Befehle zur Notiz stehen als Knöpfe über den Karten"], () => s32(c));
     await gruppe(["S33 Zurückschicken fragt nach der Form: Esc zählt keine Runde, PDF legt eine PDF-Datei ab"], () => s33(c));
     await gruppe(["S34 Leseansicht zeichnet die Marken ohne Begrenzer, die Datei bleibt gleich"], () => s34(c));
-    await gruppe(["S35 Annehmen, das nicht gesichert wird, meldet sich und ist zurückgenommen"], () => s35(c));
+    await gruppe(["S35 Annehmen, das nicht gesichert wird, meldet sich mit der Notiz"], () => s35(c));
     await gruppe(["S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke"], () => s36(c));
     await gruppe(["S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt"], () => s37(c));
     await gruppe(["S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei"], () => s38(c));
