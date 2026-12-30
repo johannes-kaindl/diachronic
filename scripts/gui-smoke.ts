@@ -1,5 +1,5 @@
 /**
- * GUI-Smoke — fährt die Prüfpunkte S1–S38 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
+ * GUI-Smoke — fährt die Prüfpunkte S1–S39 aus docs/SMOKE.md gegen ein LAUFENDES Obsidian (CORE-TEST-02 b).
  * Kein Fake-Server nötig: Diachronic spricht mit keinem Dienst; alle Zustände entstehen aus dem Fixture-Vault.
  *
  * ## Zweitinstanz (der richtige Ort für diesen Lauf — eigenes Profil, eigener Port)
@@ -74,6 +74,7 @@ const PUNKTE = [
   "S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke",
   "S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt",
   "S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei",
+  "S39 Name und Fassung aus der zurückgekommenen Datei bleiben in der Notiz Text",
 ] as const;
 const { record, unmeasured, abschluss } = createBilanz({ punkte: PUNKTE });
 
@@ -861,6 +862,49 @@ async function s38(cdp: Cdp): Promise<void> {
     `Angebot ${String(angeboten)}, Meldung „${meldung}“, Datei noch da ${String(kopieDa)}, Notiz wie gesendet ${String(danach === gesendet)}`);
 }
 
+/** Die Gegenseite schreibt Name und Fassung; beide kommen beim Übernehmen in die Eigenschaften der Notiz. */
+async function s39(cdp: Cdp): Promise<void> {
+  await setzeZurueck(cdp);
+  await oeffne(cdp, LETTER, LETTER_BODY);
+  await befehl(cdp, "diachronic:hold-incoming");
+  await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-id:")`);
+  await sleep(800);
+  const fassung = "`$= 1+1`";
+  const name = "Anna <% 1+1 %>";
+  const zurueck = (await editorText(cdp))
+    .replace("diachronic-round: 1", () => `diachronic-version: ${JSON.stringify(fassung)}\ndiachronic-round: 2`)
+    .replace(/diachronic-participants:.*\n(?:\s+- .*\n)*/, () => `diachronic-participants: [${JSON.stringify(name)}]\n`)
+    .replace("Sehr geehrte Frau Berger,", "Sehr geehrte Frau Berger,{>>Anna: bitte auch Herrn Müller einladen<<}");
+  await clearNotices(cdp);
+  await cdp.evaluate(`window.__diachronicSaved = { open: app.openWithDefaultApp, canShare: navigator.canShare }; app.openWithDefaultApp = async () => {}; navigator.canShare = () => false; await app.vault.create(${q(LETTER_COPY)}, ${q(zurueck)}); return true;`);
+  let uebernommen = false;
+  let kopf = "";
+  let zurueckgeschickt = "";
+  try {
+    if (await warte(cdp, `document.querySelector(".notice .okit-notice button")`, 10000)) {
+      await cdp.evaluate(`document.querySelector(".notice .okit-notice button").click(); return true;`);
+      await bestaetige(cdp);
+      uebernommen = await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-round: 2")`);
+      await sleep(1500);
+      kopf = /^---\n([\s\S]*?)\n---/.exec((await datei(cdp, LETTER)) ?? "")?.[1] ?? "";
+      await befehl(cdp, "diachronic:send");
+      if (await bestaetige(cdp, FORM_NOTIZ)) {
+        await warte(cdp, `(${EDITOR}).getValue().includes("diachronic-round: 3")`);
+        await sleep(800);
+        zurueckgeschickt = (await datei(cdp, `.diachronic-export/${LETTER}`)) ?? "";
+      }
+    }
+  } finally {
+    await cdp.evaluate(`const s = window.__diachronicSaved; if (s) { app.openWithDefaultApp = s.open; navigator.canShare = s.canShare; } delete window.__diachronicSaved; return true;`);
+  }
+  const da = kopf.replace(/\u2060/g, "");
+  const angekommen = da.includes("$= 1+1") && da.includes("% 1+1 %");
+  const offen = kopf.includes("<%") || kopf.includes("`$=");
+  const wortlaut = zurueckgeschickt.includes(fassung) && zurueckgeschickt.includes(name);
+  record("S39 Name und Fassung aus der zurückgekommenen Datei bleiben in der Notiz Text", uebernommen && angekommen && !offen && wortlaut,
+    `übernommen ${String(uebernommen)}, Angaben in den Eigenschaften ${String(angekommen)}, offene Marke darin ${String(offen)}, zurückgeschickt im Wortlaut ${String(wortlaut)}`);
+}
+
 // ───────────────────────── main ─────────────────────────
 
 function setupVault(vaultName: string): void {
@@ -948,6 +992,7 @@ async function main(): Promise<void> {
     await gruppe(["S36 Stand-Datei zeigt keinem Vorlagen-Werkzeug eine öffnende Marke"], () => s36(c));
     await gruppe(["S37 Kodas Vorschlag mit einer Abfrage wird abgelehnt"], () => s37(c));
     await gruppe(["S38 Übernahme, die nicht gesichert wird, behält die zurückgekommene Datei"], () => s38(c));
+    await gruppe(["S39 Name und Fassung aus der zurückgekommenen Datei bleiben in der Notiz Text"], () => s39(c));
   } catch (e) {
     fehler.push((e as Error).message);
     console.error(`\nABBRUCH: ${(e as Error).message}`);

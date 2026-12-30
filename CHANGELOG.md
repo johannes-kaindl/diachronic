@@ -8,13 +8,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Koda can no longer add or change commands or queries meant for other plugins, neither in a proposal nor in a comment. A refusal says why, and nothing is written. What the note already holds stays as it is.
 - AI correction applies the model profiles of LLM Endpoint Manager. Without the manager, or without profiles, nothing changes.
-- Text from the other side stays text in the properties of stand notes and in stand files: other plugins do not run it. If you use a vault on several devices, update Diachronic on all of them; an older version reads such a stand file in full but reports it as changed from outside.
+- An API key in Diachronic's own endpoint list belongs to the server it was entered for. If the address of an entry changes to another server, also through sync, the row says which server the key belongs to and offers **Use it here too**. Keys that are set up keep working. The list also says when a key is not stored on this device.
+- Text from the other side stays text in the properties of stand notes, in stand files, and in the properties of a note when you take over, combine, hold as incoming or restore: other plugins do not run their name or version. The other side gets both back character for character, and comparing versions does not count this as a change. If you use a vault on several devices, update Diachronic on all of them; an older version reads such a stand file in full but reports it as changed from outside.
 
 ### Fixed
 
 - Marking, accepting and rejecting, commenting, holding as incoming, sending back, releasing, restoring a stand and taking over a returned file report success only when the change is on disk. If the note cannot be saved, for example on a full disk, the message names the note, the change is taken out of the editor again, and a second try does not count the round up twice.
 - A returned file goes to the trash, and the "incoming" stand is stored, only after the note was saved. Until now a full disk could leave the old note and no returned file.
 - Restoring a stand no longer replaces text that you typed while the current text was being saved as a stand.
+- A note that is being edited in a Canvas card or in the page preview is changed in that editor. Until now the card or preview could save its old text over the change.
+- A change in several places of an open note is written piece by piece, so the cursor stays where you work and a table cell you are typing in stays open.
+- A comment by Koda keeps text such as `std::vector` or `fe80::1` as it is, so a search finds it.
 - While a note is still loading or saving, nothing is written, and a message or the side panel says so. Until now such a click could end without any message.
 - When a note is shown in two views, the one you type in saves first. Until now an open table cell could close and what you typed afterwards was lost.
 - On the command line, a busy note and a change that could not be saved are named with the note and what to do next.

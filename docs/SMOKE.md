@@ -1,12 +1,12 @@
 ---
 plugin: diachronic
 bereich: internal
-summary: "npm run smoke:gui -- --port <n> runs S1 to S38 against a running second instance of Obsidian (recipe in the header of scripts/gui-smoke.ts)."
+summary: "npm run smoke:gui -- --port <n> runs S1 to S39 against a running second instance of Obsidian (recipe in the header of scripts/gui-smoke.ts)."
 ---
 
 # GUI smoke
 
-`npm run smoke:gui -- --port <n>` runs S1 to S38 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. `--only S34,S12` runs only the groups with these checks, for example to show that a check fails on an older build; the others count as not measured. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 38 points.
+`npm run smoke:gui -- --port <n>` runs S1 to S39 against a running second instance of Obsidian (recipe in the header of `scripts/gui-smoke.ts`). The fixture vault comes from `fixtures/vault/` (`--setup`); the driver resets notes, stands and settings before and after the run. `--only S34,S12` runs only the groups with these checks, for example to show that a check fails on an older build; the others count as not measured. The result is a four-state balance (green, red, skipped, nothing measured) against the fixed list of 39 points.
 
 Texts are checked in English and German because `bereiteInstanzVor(sprache: "en")` only switches the surface after a reload; `--lang=en-US` at start sets English at once.
 
@@ -50,6 +50,7 @@ Texts are checked in English and German because `bereiteInstanzVor(sprache: "en"
 | S36 | a note with template syntax is held as incoming; the stand file holds no `<%` but its masked form, the note is unchanged | `<%` in the stand file |
 | S37 | a proposal through the Koda interface that adds a query is refused with a message, and the note is unchanged | the proposal is written |
 | S38 | a returned file is taken over while the note cannot be saved; the message says so, the returned file stays and the note is as sent | the returned file is in the trash, or the note differs |
+| S39 | a returned file whose version and participant name contain template and query syntax is taken over; the note's properties keep both as text, and sending back returns them unchanged | an open marker in the properties of the note, or a changed value in the sent copy |
 
 Measured against mutants of the plugin (build, `--setup`, fresh instance): writing always through the editor turns S17 red (`18 green · 1 red`); removing the open-changes check turns S14 and S15 red (`17 green · 2 red`). The other points are guarded at unit level (`npm test`, one mutation probe per rule); a GUI-level mutant for each is open.
 
