@@ -700,6 +700,8 @@ async function s33(cdp: Cdp): Promise<void> {
   await setzeEditorText(cdp, eingang.replace(LETTER_BODY, applyLetterEdits(LETTER_BODY)));
   await befehl(cdp, "diachronic:mark-changes");
   await warte(cdp, `(${EDITOR}).getValue().includes("%% diachronic:begin")`);
+  // Das Plugin schreibt zuerst die Notiz und danach den Stand „markiert“: erst mit ihm ist der Ausgangswert für den Vergleich nach Esc vollständig.
+  await warte(cdp, `(await app.vault.adapter.list(${q(`Diachronic/${docId}`)})).files.some((f) => f.includes("-marked-"))`);
   const vorher = { text: await editorText(cdp), staende: (await standDateien(cdp, docId)).length };
   await cdp.evaluate(`window.__diachronicSaved = { open: app.openWithDefaultApp, canShare: navigator.canShare }; app.openWithDefaultApp = async () => {}; navigator.canShare = () => false; return true;`);
   try {
