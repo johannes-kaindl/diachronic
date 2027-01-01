@@ -1,4 +1,4 @@
-// vendored from code-kit@0.152.0, src/ts/pure/note-path-arg.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.153.0, src/ts/pure/note-path-arg.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** A note path from a tool argument (a model calls with values it made up): when it stays inside the vault and names a Markdown file it comes back as given, only
  *  trimmed, otherwise `null`. Nothing is rewritten, no path is repaired.
  *

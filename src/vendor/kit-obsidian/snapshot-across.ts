@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/obsidian/snapshot-across.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Die Stände und Läufe ALLER Plugins eines Vaults, nur lesend (Welle 42, K-A, Design Runde A, F3: jedes Plugin zeigt seine eigenen Stände, Diachronic alle).
 //
 // Gelesen werden `<configDir>/plugins/<id>/snapshots/by-file/` (Stände je Datei) und `by-run/` (Läufe), dazu mit `legacy` je Plugin ein alter Lauf-Ordner (`run-snapshot`).
@@ -53,6 +53,19 @@ async function walkTree(adapter: DataAdapter, tree: string, id: (rel: string) =>
   return { files, unreadable };
 }
 
+const newestFirst = (files: FileStand[]): FileStand[] => files.sort((a, b) => b.time - a.time || (a.id < b.id ? 1 : -1));
+const fileTree = (root: string, pluginId: string): string => `${root}/${pluginId}/snapshots/by-file`;
+const fileId = (rel: string): string => `snapshots/by-file/${rel}`;
+
+/** Die Stände je Datei EINES Plugins, neueste zuerst. Anders als `listSnapshotsAcross` wirft ein Lesefehler: wer daraus ableitet, was vor dem Ausdünnen geschützt ist, darf eine halbe Liste nicht für die ganze halten. */
+export async function listPluginStands(app: App, pluginId: string): Promise<FileStand[]> {
+  if (!isValidPluginId(pluginId)) throw new Error(`not a safe plugin id: ${JSON.stringify(pluginId)}`);
+  const adapter = app.vault.adapter;
+  const tree = fileTree(`${app.vault.configDir}/plugins`, pluginId);
+  if (!(await adapter.exists(tree))) return [];
+  return newestFirst((await walkTree(adapter, tree, fileId)).files);
+}
+
 /** Die Stände und Läufe je Plugin, nach Plugin-ID sortiert; Plugins ohne beides fehlen. Wirft bei unsicherem `path`; Fehler eines einzelnen Plugins zählen in dessen `unreadable`. */
 export async function listSnapshotsAcross(app: App, o: SnapshotsAcrossOptions = {}): Promise<PluginSnapshots[]> {
   if (o.path !== undefined && !isSafeRunPath(o.path)) throw new Error(`not a safe vault path: ${JSON.stringify(o.path)}`);
@@ -71,10 +84,10 @@ export async function listSnapshotsAcross(app: App, o: SnapshotsAcrossOptions = 
         entry.files = r.stands;
         entry.unreadable += r.unreadable;
       } else {
-        const tree = `${root}/${pluginId}/snapshots/by-file`;
+        const tree = fileTree(root, pluginId);
         if (await adapter.exists(tree)) {
-          const r = await walkTree(adapter, tree, (rel) => `snapshots/by-file/${rel}`);
-          entry.files = r.files.sort((a, b) => b.time - a.time || (a.id < b.id ? 1 : -1));
+          const r = await walkTree(adapter, tree, fileId);
+          entry.files = newestFirst(r.files);
           entry.unreadable += r.unreadable;
         }
       }

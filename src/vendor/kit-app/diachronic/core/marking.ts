@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/diachronic/core/marking.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { markChanges, verifyMarked, type MarkChangesRefusal, type MarkChangesResult } from "../../../kit/critic-compare";
 import { parseCritic, resolveAll, resolveMarks, type CriticKind, type CriticMark } from "../../../kit/critic-markup";
 import type { FrontmatterPatchResult } from "../../../kit/frontmatter-patch";

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/diachronic/core/commit-note.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { serializeFrontmatter, wikilinkOf, type FmValue } from "../../../kit/frontmatter";
 import { quietHead, type ParseYaml } from "../../../kit/quiet-marks";
 import { oneLine } from "../../../kit/visible-line";

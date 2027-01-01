@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/diachronic/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // The plugin's actions at the Obsidian CLI (`diachronic:<name>`), under the contract of the kit (`cli-actions`).
 // Each action translates parameters into the call the surface makes and the result into an answer; the work itself is in
 // `commands.ts`, `stands-panel.ts` and the core. The answers are English and do not go through the plugin's i18n.
@@ -234,6 +234,7 @@ function writtenOutcome(w: Writing, note: string, summary: string, data: Record<
 /** Why Obsidian did not take a change to the note, in the words of the command line. */
 function notWritten(path: string, reason: string): CliActionError {
   if (reason === "busy") return new CliActionError("refused", `${path} is still being loaded or saved by Obsidian; nothing was written`, "Wait a moment and repeat the call.");
+  if (reason === "unconfirmed") return new CliActionError("refused", `${path} was changed, but a property in the sidebar may bring the old value back`, "Look at the note before you repeat the call, or something may be written twice.");
   if (reason === "unsaved") return new CliActionError("refused", `the change to ${path} was not saved`, "Check that Obsidian can save the note (disk space, write access) and look at the note before you repeat the call.");
   return new CliActionError("refused", `${path} could not be written (${reason}); nothing was written`, "Open the note and try again.");
 }
@@ -291,7 +292,7 @@ type Marking =
   | { kind: "marks"; read: Read; name: string; base: Extract<MarkBase, { ok: true }>; text: string; count: number; exact: boolean };
 
 function markRefusal(path: string, reason: string): CliActionError {
-  if (reason === "busy" || reason === "unsaved") return notWritten(path, reason);
+  if (reason === "busy" || reason === "unsaved" || reason === "unconfirmed") return notWritten(path, reason);
   if (reason === "zone-broken" || reason === "zone-unreadable") return unreadableBlock(path, reason);
   return new CliActionError("refused", `the changes in ${path} cannot be written as suggestions (${reason}); nothing was written`, "Open the note and look at the passage.");
 }

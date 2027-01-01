@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.172.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.178.0, src/apps/diachronic/obsidian/commands.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import { Notice, parseYaml, type App, type TFile } from "obsidian";
 import { quietDocHead, readDocMeta } from "../core/doc-meta";
 import { markRound, settledBase, startDocument, type MarkResult } from "../core/marking";
